@@ -1,0 +1,130 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { PERMISSIONS, USER_ROLES } from '@tankerseva/shared-constants';
+import { createSubscriptionPlanSchema, objectIdSchema } from '@tankerseva/shared-schemas';
+import { recordAuditLog } from '../../middlewares/audit.js';
+import {
+  authenticate,
+  requireAdminPermissions,
+  requireRoles,
+  type AuthenticatedRequest,
+} from '../../middlewares/auth.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { BadRequestError, NotFoundError } from '../../utils/errors.js';
+import { sendSuccess } from '../../utils/response.js';
+import { SubscriptionPlanModel } from './subscriptionPlan.model.js';
+import { SupplierSubscriptionModel } from './supplierSubscription.model.js';
+import { SubscriptionUsageModel } from './subscriptionUsage.model.js';
+
+export const subscriptionRouter = Router();
+
+subscriptionRouter.get('/plans', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const plans = await SubscriptionPlanModel.find({ isActive: true }).sort({ priceMinor: 1 }).lean();
+    sendSuccess(
+      res,
+      plans.map((p) => ({ ...p, id: String(p._id), cityIds: p.cityIds.map(String) }))
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+subscriptionRouter.post(
+  '/plans',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_WRITE),
+  validateBody(createSubscriptionPlanSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const plan = await SubscriptionPlanModel.create(req.body);
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'CREATE_SUBSCRIPTION_PLAN',
+        resourceType: 'SubscriptionPlan',
+        resourceId: String(plan._id),
+        afterState: req.body,
+      });
+      sendSuccess(res, { ...plan.toObject(), id: String(plan._id) }, 'Subscription plan created', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+subscriptionRouter.post(
+  '/subscribe',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(z.object({ planId: objectIdSchema, autoRenew: z.boolean().default(false) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.actor!.supplierId) throw new BadRequestError('Supplier profile required');
+      const plan = await SubscriptionPlanModel.findOne({ _id: req.body.planId, isActive: true });
+      if (!plan) throw new NotFoundError('Subscription plan');
+
+      const startsAt = new Date();
+      const expiresAt = new Date(startsAt.getTime() + plan.durationDays * 86400 * 1000);
+      const graceEndsAt = new Date(expiresAt.getTime() + plan.gracePeriodDays * 86400 * 1000);
+
+      // Cancel previous active subscriptions before activating new plan
+      await SupplierSubscriptionModel.updateMany(
+        { supplierId: req.actor!.supplierId, status: { $in: ['ACTIVE', 'GRACE_PERIOD'] } },
+        { $set: { status: 'CANCELLED' } }
+      );
+
+      const subscription = await SupplierSubscriptionModel.create({
+        supplierId: req.actor!.supplierId,
+        planId: plan._id,
+        planSnapshotName: plan.name,
+        status: 'ACTIVE',
+        startsAt,
+        expiresAt,
+        graceEndsAt,
+        zeroCommissionQuotaTotal: plan.zeroCommissionQuota,
+        zeroCommissionQuotaUsed: 0,
+        commissionPercent: plan.commissionPercent,
+        priorityBoost: plan.priorityBoost,
+        eligibleTankerCapacities: plan.eligibleTankerCapacities,
+        autoRenew: req.body.autoRenew,
+      });
+
+      sendSuccess(
+        res,
+        { subscription: { ...subscription.toObject(), id: String(subscription._id) } },
+        'Subscribed successfully',
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+subscriptionRouter.get(
+  '/me',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const subscription = await SupplierSubscriptionModel.findOne({
+        supplierId: req.actor!.supplierId,
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+
+      const usage = subscription
+        ? await SubscriptionUsageModel.find({ supplierSubscriptionId: subscription._id })
+            .sort({ consumedAt: -1 })
+            .lean()
+        : [];
+
+      sendSuccess(res, {
+        subscription: subscription ? { ...subscription, id: String(subscription._id) } : null,
+        usage,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

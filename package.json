@@ -1,0 +1,42 @@
+{
+  "name": "water-tanker-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-ready multi-city Water Tanker Booking Marketplace monorepo",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=20.19.4",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --concurrency=15",
+    "dev:backend": "pnpm --filter @tankerseva/backend dev",
+    "dev:customer-web": "pnpm --filter @tankerseva/customer-web dev",
+    "dev:admin-web": "pnpm --filter @tankerseva/admin-web dev",
+    "dev:customer-mobile": "pnpm --filter @tankerseva/customer-mobile start",
+    "dev:supplier-mobile": "pnpm --filter @tankerseva/supplier-mobile start",
+    "build": "turbo run build",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
+    "build:backend": "pnpm --filter @tankerseva/backend build",
+    "build:customer-web": "pnpm --filter @tankerseva/customer-web build",
+    "build:admin-web": "pnpm --filter @tankerseva/admin-web build",
+    "test": "turbo run test",
+    "test:backend": "pnpm --filter @tankerseva/backend test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "seed": "pnpm --filter @tankerseva/backend seed",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "eslint": "^9.21.0",
+    "prettier": "^3.5.3",
+    "turbo": "^2.4.4",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "mongodb-memory-server"
+    ]
+  }
+}

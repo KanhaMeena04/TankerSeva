@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "TankerSeva",
+    "slug": "tankerseva-customer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tankerseva-customer",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tankerseva.customer",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "TankerSeva uses your location to pin accurate water tanker delivery addresses."
+      }
+    },
+    "android": {
+      "package": "com.tankerseva.customer",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow TankerSeva to detect your delivery location."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

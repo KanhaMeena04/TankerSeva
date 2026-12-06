@@ -1,0 +1,41 @@
+{
+  "name": "@tankerseva/customer-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src app",
+    "clean": "node -e \"require('fs').rmSync('.expo', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@tankerseva/api-client": "workspace:*",
+    "@tankerseva/shared-constants": "workspace:*",
+    "@tankerseva/shared-schemas": "workspace:*",
+    "@tankerseva/shared-types": "workspace:*",
+    "@tanstack/react-query": "^5.66.0",
+    "expo": "~56.0.0",
+    "expo-constants": "~56.0.0",
+    "expo-location": "~56.0.0",
+    "expo-notifications": "~56.0.0",
+    "expo-router": "~56.0.0",
+    "expo-secure-store": "~56.0.0",
+    "expo-status-bar": "~56.0.0",
+    "react": "19.2.0",
+    "react-hook-form": "^7.54.2",
+    "react-native": "0.85.0",
+    "react-native-maps": "^1.20.1",
+    "react-native-safe-area-context": "^5.3.0",
+    "react-native-screens": "^4.9.0",
+    "socket.io-client": "^4.8.1",
+    "zod": "^3.24.2",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "~19.0.10",
+    "typescript": "^5.8.2"
+  }
+}

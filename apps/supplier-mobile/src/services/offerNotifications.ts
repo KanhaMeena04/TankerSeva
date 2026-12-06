@@ -1,0 +1,106 @@
+import * as Notifications from 'expo-notifications';
+import { Platform, Vibration } from 'react-native';
+import { io, type Socket } from 'socket.io-client';
+import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
+import { SOCKET_URL, supplierApi, supplierTokenStorage } from './api';
+
+export const OFFER_NOTIFICATION_CATEGORY = 'BOOKING_OFFER';
+export const OFFER_CHANNEL_ID = 'tanker-offers-high';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
+export async function configureSupplierNotifications(): Promise<void> {
+  await Notifications.requestPermissionsAsync();
+
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(OFFER_CHANNEL_ID, {
+      name: 'Incoming Tanker Booking Alerts',
+      importance: Notifications.AndroidImportance.MAX,
+      sound: 'default',
+      vibrationPattern: [0, 600, 300, 600, 300, 600],
+      enableVibrate: true,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    });
+  }
+
+  await Notifications.setNotificationCategoryAsync(OFFER_NOTIFICATION_CATEGORY, [
+    {
+      identifier: 'ACCEPT_OFFER',
+      buttonTitle: 'Accept',
+      options: { opensAppToForeground: true },
+    },
+    {
+      identifier: 'REJECT_OFFER',
+      buttonTitle: 'Reject',
+      options: { isDestructive: true, opensAppToForeground: false },
+    },
+  ]);
+}
+
+export async function triggerIncomingBookingRing(offer: {
+  bookingItemId: string;
+  waterCategory: string;
+  capacityLiters: number;
+}): Promise<void> {
+  Vibration.vibrate([0, 700, 300, 700, 300, 700]);
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'New Tanker Booking Request!',
+      body: `${offer.capacityLiters}L ${offer.waterCategory} tanker requested. Tap to Accept or Reject.`,
+      sound: 'default',
+      categoryIdentifier: OFFER_NOTIFICATION_CATEGORY,
+      data: { bookingItemId: offer.bookingItemId },
+    },
+    trigger: null,
+  });
+}
+
+export async function connectSupplierOfferSocket(
+  supplierId: string,
+  onOfferReceived: () => void
+): Promise<() => void> {
+  const token = await supplierTokenStorage.getAccessToken();
+  if (!token || !supplierId) return () => {};
+
+  const socket: Socket = io(SOCKET_URL, {
+    auth: { token },
+    reconnection: true,
+  });
+
+  socket.on('connect', () => {
+    socket.emit(SOCKET_EVENTS.JOIN_SUPPLIER_ROOM, supplierId);
+  });
+
+  socket.on(
+    SOCKET_EVENTS.SUPPLIER_OFFER_RECEIVED,
+    (payload: { bookingItemId: string; waterCategory: string; capacityLiters: number }) => {
+      void triggerIncomingBookingRing(payload);
+      onOfferReceived();
+    }
+  );
+
+  const sub = Notifications.addNotificationResponseReceivedListener(async (response) => {
+    const actionId = response.actionIdentifier;
+    const itemId = response.notification.request.content.data?.bookingItemId as string | undefined;
+    if (actionId === 'REJECT_OFFER' && itemId) {
+      try {
+        await supplierApi.suppliers.rejectOffer(itemId, 'Rejected from notification');
+        onOfferReceived();
+      } catch {
+        // Ignore if already expired or accepted
+      }
+    }
+  });
+
+  return () => {
+    sub.remove();
+    socket.disconnect();
+  };
+}

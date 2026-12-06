@@ -1,0 +1,51 @@
+export const NOTIFICATION_EVENTS = {
+  BOOKING_CREATED: 'BOOKING_CREATED',
+  BOOKING_CONFIRMED: 'BOOKING_CONFIRMED',
+  SUPPLIER_REQUEST: 'SUPPLIER_REQUEST',
+  SUPPLIER_ACCEPTED: 'SUPPLIER_ACCEPTED',
+  DRIVER_ASSIGNED: 'DRIVER_ASSIGNED',
+  TRIP_STARTED: 'TRIP_STARTED',
+  APPROACHING_CUSTOMER: 'APPROACHING_CUSTOMER',
+  DELIVERY_COMPLETED: 'DELIVERY_COMPLETED',
+  PAYMENT_RECEIVED: 'PAYMENT_RECEIVED',
+  REFUND_PROCESSED: 'REFUND_PROCESSED',
+  BOOKING_CANCELLED: 'BOOKING_CANCELLED',
+  SUBSCRIPTION_EXPIRING: 'SUBSCRIPTION_EXPIRING',
+  DOCUMENT_EXPIRING: 'DOCUMENT_EXPIRING',
+} as const;
+export type NotificationEvent =
+  (typeof NOTIFICATION_EVENTS)[keyof typeof NOTIFICATION_EVENTS];
+
+export const NOTIFICATION_CHANNELS = {
+  PUSH: 'PUSH',
+  IN_APP: 'IN_APP',
+  SMS: 'SMS',
+  EMAIL: 'EMAIL',
+  WHATSAPP: 'WHATSAPP',
+} as const;
+export type NotificationChannel =
+  (typeof NOTIFICATION_CHANNELS)[keyof typeof NOTIFICATION_CHANNELS];
+
+export const SOCKET_EVENTS = {
+  JOIN_BOOKING_ROOM: 'booking:join',
+  LEAVE_BOOKING_ROOM: 'booking:leave',
+  JOIN_SUPPLIER_ROOM: 'supplier:join',
+  BOOKING_STATUS_UPDATED: 'booking:status_updated',
+  SUPPLIER_OFFER_RECEIVED: 'supplier:offer_received',
+  SUPPLIER_OFFER_EXPIRED: 'supplier:offer_expired',
+  DRIVER_LOCATION_UPDATE: 'tracking:location_update',
+  DRIVER_LOCATION_BROADCAST: 'tracking:location_broadcast',
+  NOTIFICATION_NEW: 'notification:new',
+} as const;
+
+export const SUPPORTED_LANGUAGES = ['en', 'hi'] as const;
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
+export const SUPPORT_TICKET_STATUSES = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED',
+} as const;
+export type SupportTicketStatus =
+  (typeof SUPPORT_TICKET_STATUSES)[keyof typeof SUPPORT_TICKET_STATUSES];

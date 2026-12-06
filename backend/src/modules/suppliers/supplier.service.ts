@@ -1,0 +1,271 @@
+import mongoose from 'mongoose';
+import {
+  BOOKING_ITEM_STATUSES,
+  SUPPLIER_VERIFICATION_STATUSES,
+  USER_ROLES,
+  type SupplierVerificationStatus,
+} from '@tankerseva/shared-constants';
+import { encryptSensitiveField, generateCode, hashPassword } from '../../utils/crypto.js';
+import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { getPlatformBusinessConfig } from '../admin/settings.service.js';
+import { DriverModel } from '../drivers/driver.model.js';
+import { TankerModel } from '../tankers/tanker.model.js';
+import { UserModel } from '../users/user.model.js';
+import { WalletAccountModel } from '../wallets/walletAccount.model.js';
+import { SupplierProfileModel } from './supplierProfile.model.js';
+
+function maskPan(pan: string): string {
+  return `${pan.slice(0, 2)}XXXXX${pan.slice(-3)}`;
+}
+
+function maskAccountNumber(acc: string): string {
+  return `XXXX${acc.slice(-4)}`;
+}
+
+export async function onboardSupplier(params: {
+  userId?: string;
+  onboardingMode: 'SELF' | 'ADMIN';
+  ownerName: string;
+  mobile: string;
+  email?: string;
+  residentialAddress?: string;
+  businessName: string;
+  businessType: string;
+  businessAddress: string;
+  cityId: string;
+  zoneIds: string[];
+  serviceLocation: { type: 'Point'; coordinates: [number, number] };
+  panNumber: string;
+  gstNumber?: string;
+  bankDetails: {
+    accountHolderName: string;
+    bankName: string;
+    accountNumber: string;
+    ifscCode: string;
+    upiId?: string;
+  };
+  temporaryPassword?: string;
+  autoApproved?: boolean;
+}) {
+  let user = params.userId
+    ? await UserModel.findById(params.userId)
+    : await UserModel.findOne({ mobile: params.mobile, role: USER_ROLES.SUPPLIER_OWNER, isDeleted: false });
+
+  if (!user) {
+    const tempPass = params.temporaryPassword ?? generateCode('TS');
+    user = await UserModel.create({
+      mobile: params.mobile,
+      email: params.email,
+      name: params.ownerName,
+      role: USER_ROLES.SUPPLIER_OWNER,
+      passwordHash: await hashPassword(tempPass),
+      mustChangePassword: params.onboardingMode === 'ADMIN',
+    });
+  }
+
+  const existingProfile = await SupplierProfileModel.findOne({ userId: user._id });
+  if (existingProfile) {
+    throw new ConflictError('Supplier profile already exists for this account');
+  }
+
+  const config = await getPlatformBusinessConfig();
+  let initialStatus: SupplierVerificationStatus =
+    params.onboardingMode === 'ADMIN'
+      ? SUPPLIER_VERIFICATION_STATUSES.APPROVED
+      : SUPPLIER_VERIFICATION_STATUSES.PENDING_VERIFICATION;
+
+  if (params.onboardingMode === 'SELF' && params.autoApproved && config.autoApproveNonDrinkingSuppliers) {
+    initialStatus = SUPPLIER_VERIFICATION_STATUSES.APPROVED;
+  }
+
+  const profile = await SupplierProfileModel.create({
+    userId: user._id,
+    ownerName: params.ownerName,
+    mobile: params.mobile,
+    email: params.email,
+    residentialAddress: params.residentialAddress,
+    businessName: params.businessName,
+    businessType: params.businessType,
+    businessAddress: params.businessAddress,
+    cityId: new mongoose.Types.ObjectId(params.cityId),
+    zoneIds: params.zoneIds.map((id) => new mongoose.Types.ObjectId(id)),
+    serviceLocation: params.serviceLocation,
+    panEncrypted: encryptSensitiveField(params.panNumber.toUpperCase()),
+    panMasked: maskPan(params.panNumber.toUpperCase()),
+    gstNumber: params.gstNumber,
+    bankDetails: {
+      accountHolderName: params.bankDetails.accountHolderName,
+      bankName: params.bankDetails.bankName,
+      accountNumberEncrypted: encryptSensitiveField(params.bankDetails.accountNumber),
+      accountNumberMasked: maskAccountNumber(params.bankDetails.accountNumber),
+      ifscCode: params.bankDetails.ifscCode.toUpperCase(),
+      upiId: params.bankDetails.upiId,
+    },
+    verificationStatus: initialStatus,
+    onboardingMode: params.onboardingMode,
+    verifiedAt: initialStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED ? new Date() : undefined,
+  });
+
+  user.supplierId = profile._id;
+  user.name = params.ownerName;
+  if (params.email) user.email = params.email;
+  await user.save();
+
+  await WalletAccountModel.create({ supplierId: profile._id });
+
+  return { profile, userId: String(user._id) };
+}
+
+export async function createDriverAccount(params: {
+  supplierId: string;
+  name: string;
+  mobile: string;
+  licenceNumber: string;
+  licenceExpiryAt?: string;
+  address?: string;
+  assignedTankerId?: string;
+  temporaryPin?: string;
+}) {
+  const existing = await UserModel.findOne({
+    mobile: params.mobile,
+    role: USER_ROLES.DRIVER,
+    isDeleted: false,
+  });
+  if (existing) {
+    throw new ConflictError('A driver with this mobile number already exists');
+  }
+
+  const pin = params.temporaryPin ?? '123456';
+  const user = await UserModel.create({
+    mobile: params.mobile,
+    name: params.name,
+    role: USER_ROLES.DRIVER,
+    supplierId: new mongoose.Types.ObjectId(params.supplierId),
+    passwordHash: await hashPassword(pin),
+    mustChangePassword: true,
+  });
+
+  const driver = await DriverModel.create({
+    userId: user._id,
+    supplierId: new mongoose.Types.ObjectId(params.supplierId),
+    name: params.name,
+    mobile: params.mobile,
+    licenceNumber: params.licenceNumber,
+    licenceExpiryAt: params.licenceExpiryAt ? new Date(params.licenceExpiryAt) : undefined,
+    address: params.address,
+    assignedTankerId: params.assignedTankerId
+      ? new mongoose.Types.ObjectId(params.assignedTankerId)
+      : undefined,
+  });
+
+  user.driverId = driver._id;
+  await user.save();
+
+  if (params.assignedTankerId) {
+    await TankerModel.updateOne(
+      { _id: params.assignedTankerId, supplierId: params.supplierId },
+      { $set: { assignedDriverId: driver._id } }
+    );
+  }
+
+  return driver;
+}
+
+export async function getSupplierDashboardMetrics(supplierId: string): Promise<{
+  profile: Record<string, unknown>;
+  metrics: {
+    todayBookings: number;
+    newRequests: number;
+    acceptedBookings: number;
+    scheduledBookings: number;
+    activeTrips: number;
+    completedBookings: number;
+    totalEarningsMinor: number;
+  };
+  wallet: Record<string, unknown>;
+  subscription?: Record<string, unknown>;
+}> {
+  const { BookingItemModel } = await import('../bookings/bookingItem.model.js');
+  const { BookingAssignmentModel } = await import('../allocations/bookingAssignment.model.js');
+  const { SupplierSubscriptionModel } = await import('../subscriptions/supplierSubscription.model.js');
+
+  const profile = await SupplierProfileModel.findById(supplierId).lean();
+  if (!profile) throw new NotFoundError('Supplier profile');
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const [
+    todayBookings,
+    newRequests,
+    acceptedBookings,
+    scheduledBookings,
+    activeTrips,
+    completedBookings,
+    wallet,
+    subscription,
+  ] = await Promise.all([
+    BookingItemModel.countDocuments({
+      assignedSupplierId: supplierId,
+      createdAt: { $gte: startOfDay },
+    }),
+    BookingAssignmentModel.countDocuments({ supplierId, status: 'OFFERED' }),
+    BookingItemModel.countDocuments({
+      assignedSupplierId: supplierId,
+      status: { $in: [BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED, BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED] },
+    }),
+    BookingItemModel.countDocuments({
+      assignedSupplierId: supplierId,
+      supplierVisibleToCustomerAt: { $gt: new Date() },
+    }),
+    BookingItemModel.countDocuments({
+      assignedSupplierId: supplierId,
+      status: {
+        $in: [
+          BOOKING_ITEM_STATUSES.TRIP_STARTED,
+          BOOKING_ITEM_STATUSES.APPROACHING,
+          BOOKING_ITEM_STATUSES.ARRIVED,
+        ],
+      },
+    }),
+    BookingItemModel.countDocuments({
+      assignedSupplierId: supplierId,
+      status: BOOKING_ITEM_STATUSES.COMPLETED,
+    }),
+    WalletAccountModel.findOne({ supplierId }).lean(),
+    SupplierSubscriptionModel.findOne({
+      supplierId,
+      status: { $in: ['ACTIVE', 'GRACE_PERIOD'] },
+    })
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  const totalEarningsMinor =
+    (wallet?.availableBalanceMinor ?? 0) +
+    (wallet?.pendingBalanceMinor ?? 0) +
+    (wallet?.settledTotalMinor ?? 0);
+
+  return {
+    profile: { ...profile, id: String(profile._id), cityId: String(profile.cityId) },
+    metrics: {
+      todayBookings,
+      newRequests,
+      acceptedBookings,
+      scheduledBookings,
+      activeTrips,
+      completedBookings,
+      totalEarningsMinor,
+    },
+    wallet: wallet ?? {
+      supplierId,
+      pendingBalanceMinor: 0,
+      availableBalanceMinor: 0,
+      onHoldBalanceMinor: 0,
+      settledTotalMinor: 0,
+      directCashPendingReconciliationMinor: 0,
+      currency: 'INR',
+    },
+    subscription: subscription ? { ...subscription, id: String(subscription._id) } : undefined,
+  };
+}

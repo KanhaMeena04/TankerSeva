@@ -1,0 +1,113 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { PERMISSIONS } from '@tankerseva/shared-constants';
+import { createPricingRuleSchema, priceQuoteRequestSchema } from '@tankerseva/shared-schemas';
+import { recordAuditLog } from '../../middlewares/audit.js';
+import {
+  authenticate,
+  requireAdminPermissions,
+  type AuthenticatedRequest,
+} from '../../middlewares/auth.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { sendSuccess } from '../../utils/response.js';
+import { calculateBookingQuote } from './pricing.service.js';
+import { PricingRuleModel } from './pricingRule.model.js';
+
+export const pricingRouter = Router();
+
+pricingRouter.post(
+  '/quote',
+  validateBody(priceQuoteRequestSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const quote = await calculateBookingQuote({
+        cityId: req.body.cityId,
+        zoneId: req.body.zoneId,
+        bookingType: req.body.bookingType,
+        items: req.body.items,
+        deliveryCoordinates: req.body.deliveryLocation.coordinates,
+        couponCode: req.body.couponCode,
+      });
+      sendSuccess(res, quote, 'Price quote calculated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.get(
+  '/rules',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PRICING_READ),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const filter: Record<string, unknown> = {};
+      if (typeof req.query.cityId === 'string' && req.query.cityId) {
+        filter.cityId = req.query.cityId;
+      }
+      const rules = await PricingRuleModel.find(filter).sort({ createdAt: -1 }).lean();
+      sendSuccess(
+        res,
+        rules.map((r) => ({ ...r, id: String(r._id), cityId: String(r.cityId) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.post(
+  '/rules',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PRICING_WRITE),
+  validateBody(createPricingRuleSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const rule = await PricingRuleModel.create({
+        ...req.body,
+        effectiveFrom: new Date(req.body.effectiveFrom),
+        effectiveTo: req.body.effectiveTo ? new Date(req.body.effectiveTo) : undefined,
+      });
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'CREATE_PRICING_RULE',
+        resourceType: 'PricingRule',
+        resourceId: String(rule._id),
+        cityId: req.body.cityId,
+        afterState: req.body,
+      });
+      sendSuccess(res, { ...rule.toObject(), id: String(rule._id) }, 'Pricing rule created', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.patch(
+  '/rules/:ruleId',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PRICING_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await PricingRuleModel.findByIdAndUpdate(
+        String(req.params.ruleId),
+        { $set: req.body },
+        { new: true }
+      );
+      if (!updated) {
+        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Pricing rule not found' } });
+        return;
+      }
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'UPDATE_PRICING_RULE',
+        resourceType: 'PricingRule',
+        resourceId: String(updated._id),
+        cityId: String(updated.cityId),
+        afterState: req.body,
+      });
+      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Pricing rule updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);

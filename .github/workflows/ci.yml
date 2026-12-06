@@ -1,0 +1,28 @@
+name: TankerSeva CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install
+      - name: Typecheck all packages and apps
+        run: pnpm typecheck
+      - name: Run backend unit and integration tests
+        run: pnpm test:backend
+      - name: Build packages, backend, and web apps
+        run: pnpm build

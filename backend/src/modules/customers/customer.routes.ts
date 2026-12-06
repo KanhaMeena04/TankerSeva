@@ -1,0 +1,201 @@
+import { Router, type NextFunction, type Response } from 'express';
+import { z } from 'zod';
+import { SUPPORTED_LANGUAGES, USER_ROLES } from '@tankerseva/shared-constants';
+import { deliveryAddressSchema } from '@tankerseva/shared-schemas';
+import { authenticate, requireRoles, type AuthenticatedRequest } from '../../middlewares/auth.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { generateNumericOtp } from '../../utils/crypto.js';
+import { NotFoundError } from '../../utils/errors.js';
+import { sendSuccess } from '../../utils/response.js';
+import { mapUserToDTO } from '../auth/auth.service.js';
+import { UserModel } from '../users/user.model.js';
+import { CustomerProfileModel } from './customerProfile.model.js';
+
+export const customerRouter = Router();
+
+customerRouter.use(authenticate, requireRoles(USER_ROLES.CUSTOMER));
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  email: z.string().trim().email().optional(),
+  language: z.enum(SUPPORTED_LANGUAGES).optional(),
+  fcmToken: z.string().trim().min(10).optional(),
+});
+
+const addAddressSchema = deliveryAddressSchema.extend({
+  isDefault: z.boolean().optional(),
+});
+
+customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const [user, profile] = await Promise.all([
+      UserModel.findById(req.actor!.userId),
+      CustomerProfileModel.findOne({ userId: req.actor!.userId }).lean(),
+    ]);
+    if (!user) throw new NotFoundError('Customer');
+
+    const addresses = (profile?.savedAddresses ?? []).map((addr) => ({
+      ...addr,
+      id: String(addr._id),
+      cityId: String(addr.cityId),
+      zoneId: addr.zoneId ? String(addr.zoneId) : undefined,
+    }));
+
+    let fixedDeliveryPin = profile?.fixedDeliveryPin;
+    if (!fixedDeliveryPin) {
+      fixedDeliveryPin = generateNumericOtp(4);
+      await CustomerProfileModel.findOneAndUpdate(
+        { userId: req.actor!.userId },
+        { $set: { fixedDeliveryPin } },
+        { upsert: true }
+      );
+    }
+
+    sendSuccess(res, { user: mapUserToDTO(user), addresses, fixedDeliveryPin });
+  } catch (err) {
+    next(err);
+  }
+});
+
+customerRouter.patch(
+  '/profile',
+  validateBody(updateProfileSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const update: Record<string, unknown> = {};
+      if (req.body.name) update.name = req.body.name;
+      if (req.body.email) update.email = req.body.email;
+      if (req.body.language) update.language = req.body.language;
+
+      const queryUpdate: Record<string, unknown> = { $set: update };
+      if (req.body.fcmToken) {
+        queryUpdate.$addToSet = { fcmTokens: req.body.fcmToken };
+      }
+
+      const user = await UserModel.findByIdAndUpdate(req.actor!.userId, queryUpdate, { new: true });
+      if (!user) throw new NotFoundError('Customer');
+      sendSuccess(res, mapUserToDTO(user), 'Profile updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+customerRouter.get('/addresses', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const profile = await CustomerProfileModel.findOne({ userId: req.actor!.userId }).lean();
+    const addresses = (profile?.savedAddresses ?? []).map((addr) => ({
+      ...addr,
+      id: String(addr._id),
+      cityId: String(addr.cityId),
+      zoneId: addr.zoneId ? String(addr.zoneId) : undefined,
+    }));
+    sendSuccess(res, addresses);
+  } catch (err) {
+    next(err);
+  }
+});
+
+customerRouter.post(
+  '/addresses',
+  validateBody(addAddressSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      let profile = await CustomerProfileModel.findOne({ userId: req.actor!.userId });
+      if (!profile) {
+        profile = await CustomerProfileModel.create({ userId: req.actor!.userId });
+      }
+
+      if (req.body.isDefault) {
+        for (const existing of profile.savedAddresses) {
+          existing.isDefault = false;
+        }
+      }
+
+      profile.savedAddresses.push({
+        ...req.body,
+        isDefault: Boolean(req.body.isDefault) || profile.savedAddresses.length === 0,
+      });
+      await profile.save();
+
+      const saved = profile.savedAddresses[profile.savedAddresses.length - 1];
+      sendSuccess(
+        res,
+        {
+          id: String(saved._id),
+          label: saved.label,
+          houseOrFlat: saved.houseOrFlat,
+          societyOrBuilding: saved.societyOrBuilding,
+          street: saved.street,
+          landmark: saved.landmark,
+          localityName: saved.localityName,
+          cityId: String(saved.cityId),
+          zoneId: saved.zoneId ? String(saved.zoneId) : undefined,
+          pincode: saved.pincode,
+          location: saved.location,
+          contactName: saved.contactName,
+          contactMobile: saved.contactMobile,
+          deliveryInstructions: saved.deliveryInstructions,
+          parkingRestrictions: saved.parkingRestrictions,
+          isDefault: saved.isDefault,
+        },
+        'Address saved',
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+customerRouter.delete(
+  '/addresses/:addressId',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await CustomerProfileModel.updateOne(
+        { userId: req.actor!.userId },
+        { $pull: { savedAddresses: { _id: req.params.addressId } } }
+      );
+      sendSuccess(res, { deleted: true }, 'Address removed');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+customerRouter.post(
+  '/regenerate-pin',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const fixedDeliveryPin = generateNumericOtp(4);
+      await CustomerProfileModel.findOneAndUpdate(
+        { userId: req.actor!.userId },
+        { $set: { fixedDeliveryPin } },
+        { upsert: true }
+      );
+      sendSuccess(res, { fixedDeliveryPin }, 'Delivery PIN updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+customerRouter.post(
+  '/account-deletion',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await UserModel.updateOne(
+        { _id: req.actor!.userId },
+        {
+          $set: {
+            deletionRequestedAt: new Date(),
+            deletionReason: req.body?.reason ?? 'User requested deletion',
+          },
+        }
+      );
+      sendSuccess(res, { requested: true }, 'Account deletion request submitted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);

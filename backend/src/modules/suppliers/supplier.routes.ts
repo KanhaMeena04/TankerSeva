@@ -1,0 +1,342 @@
+import { Router, type NextFunction, type Response } from 'express';
+import { z } from 'zod';
+import { PERMISSIONS, USER_ROLES } from '@tankerseva/shared-constants';
+import {
+  createDriverSchema,
+  createTankerSchema,
+  supplierOnboardingSchema,
+  updateSupplierAvailabilitySchema,
+  updateTankerStatusSchema,
+} from '@tankerseva/shared-schemas';
+import {
+  authenticate,
+  requireAdminPermissions,
+  requireRoles,
+  type AuthenticatedRequest,
+} from '../../middlewares/auth.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { NotFoundError } from '../../utils/errors.js';
+import { sendSuccess } from '../../utils/response.js';
+import { BookingItemModel } from '../bookings/bookingItem.model.js';
+import { DriverModel } from '../drivers/driver.model.js';
+import { SettlementModel } from '../settlements/settlement.model.js';
+import { TankerModel } from '../tankers/tanker.model.js';
+import { WalletAccountModel } from '../wallets/walletAccount.model.js';
+import { WalletTransactionModel } from '../wallets/walletTransaction.model.js';
+import { runDailySettlementBatch } from '../wallets/wallet.service.js';
+import { SupplierDocumentModel } from './supplierDocument.model.js';
+import { SupplierProfileModel } from './supplierProfile.model.js';
+import {
+  createDriverAccount,
+  getSupplierDashboardMetrics,
+  onboardSupplier,
+} from './supplier.service.js';
+
+export const supplierRouter = Router();
+
+// Self-registration for Supplier Owner
+supplierRouter.post(
+  '/suppliers/register',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(supplierOnboardingSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { profile } = await onboardSupplier({
+        userId: req.actor!.userId,
+        onboardingMode: 'SELF',
+        ...req.body,
+      });
+      sendSuccess(res, { ...profile.toObject(), id: String(profile._id) }, 'Supplier registered', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/suppliers/dashboard',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.actor!.supplierId) throw new NotFoundError('Supplier profile');
+      const dashboard = await getSupplierDashboardMetrics(req.actor!.supplierId);
+      sendSuccess(res, dashboard);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/suppliers/availability',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(updateSupplierAvailabilitySchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await SupplierProfileModel.findByIdAndUpdate(
+        req.actor!.supplierId,
+        { $set: { availability: req.body.availability } },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('Supplier profile');
+      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Availability updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/suppliers/documents',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const doc = await SupplierDocumentModel.create({
+        supplierId: req.actor!.supplierId,
+        tankerId: req.body.tankerId,
+        driverId: req.body.driverId,
+        documentType: req.body.documentType,
+        documentNumber: req.body.documentNumber,
+        fileKey: req.body.fileKey,
+        expiryDate: req.body.expiryDate ? new Date(req.body.expiryDate) : undefined,
+      });
+      sendSuccess(res, doc, 'Document uploaded', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Fleet / Tankers
+supplierRouter.get(
+  '/tankers',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const tankers = await TankerModel.find({
+        supplierId: req.actor!.supplierId,
+        isDeleted: false,
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+      sendSuccess(
+        res,
+        tankers.map((t) => ({ ...t, id: String(t._id), supplierId: String(t.supplierId), cityId: String(t.cityId) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/tankers',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(createTankerSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const tanker = await TankerModel.create({
+        ...req.body,
+        supplierId: req.actor!.supplierId,
+        insuranceExpiryAt: req.body.insuranceExpiryAt ? new Date(req.body.insuranceExpiryAt) : undefined,
+        fitnessExpiryAt: req.body.fitnessExpiryAt ? new Date(req.body.fitnessExpiryAt) : undefined,
+        permitExpiryAt: req.body.permitExpiryAt ? new Date(req.body.permitExpiryAt) : undefined,
+      });
+      sendSuccess(res, { ...tanker.toObject(), id: String(tanker._id) }, 'Tanker registered', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/tankers/:tankerId/status',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(updateTankerStatusSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await TankerModel.findOneAndUpdate(
+        { _id: req.params.tankerId, supplierId: req.actor!.supplierId },
+        { $set: { status: req.body.status } },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('Tanker');
+      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Tanker status updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Drivers (Supplier management + Driver trip access)
+supplierRouter.get(
+  '/drivers',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const drivers = await DriverModel.find({
+        supplierId: req.actor!.supplierId,
+        isDeleted: false,
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+      sendSuccess(
+        res,
+        drivers.map((d) => ({ ...d, id: String(d._id), supplierId: String(d.supplierId) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/drivers',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(createDriverSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const driver = await createDriverAccount({
+        supplierId: req.actor!.supplierId!,
+        ...req.body,
+      });
+      sendSuccess(res, { ...driver.toObject(), id: String(driver._id) }, 'Driver created', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/drivers/me/trips',
+  authenticate,
+  requireRoles(USER_ROLES.DRIVER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const items = await BookingItemModel.find({ assignedDriverId: req.actor!.driverId })
+        .populate('bookingId', 'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress')
+        .sort({ createdAt: -1 })
+        .lean();
+
+      sendSuccess(
+        res,
+        items.map((i) => ({ ...i, id: String(i._id), bookingId: String(i.bookingId?._id ?? i.bookingId), booking: i.bookingId }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Supplier Wallet & Settlements (Drivers explicitly blocked!)
+supplierRouter.get(
+  '/wallets/me',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const account = await WalletAccountModel.findOne({ supplierId: req.actor!.supplierId }).lean();
+      if (!account) throw new NotFoundError('Wallet account');
+      const transactions = await WalletTransactionModel.find({ supplierId: req.actor!.supplierId })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean();
+
+      sendSuccess(res, {
+        account: { ...account, id: String(account._id) },
+        transactions: transactions.map((t) => ({ ...t, id: String(t._id) })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/settlements/me',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const settlements = await SettlementModel.find({ supplierId: req.actor!.supplierId })
+        .sort({ createdAt: -1 })
+        .lean();
+      sendSuccess(
+        res,
+        settlements.map((s) => ({ ...s, id: String(s._id) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/settlements',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SETTLEMENTS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const settlements = await SettlementModel.find()
+        .populate('supplierId', 'businessName ownerName mobile')
+        .sort({ createdAt: -1 })
+        .lean();
+      sendSuccess(
+        res,
+        settlements.map((s) => ({ ...s, id: String(s._id) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/settlements/run-daily',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SETTLEMENTS_APPROVE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const result = await runDailySettlementBatch(req.actor!.userId);
+      sendSuccess(res, result, 'Daily settlement batch generated', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/settlements/:id/payout',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SETTLEMENTS_APPROVE),
+  validateBody(z.object({ payoutReference: z.string().min(4).max(100) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const settlement = await SettlementModel.findByIdAndUpdate(
+        req.params.id,
+        {
+          $set: {
+            status: 'PAID',
+            payoutReference: req.body.payoutReference,
+            processedByUserId: req.actor!.userId,
+            processedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      if (!settlement) throw new NotFoundError('Settlement batch');
+      sendSuccess(res, { ...settlement.toObject(), id: String(settlement._id) }, 'Payout confirmed');
+    } catch (err) {
+      next(err);
+    }
+  }
+);

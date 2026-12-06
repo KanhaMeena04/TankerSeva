@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "TankerSeva Partner",
+    "slug": "tankerseva-supplier",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tankerseva-supplier",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tankerseva.supplier",
+      "infoPlist": {
+        "UIBackgroundModes": ["location"],
+        "NSLocationWhenInUseUsageDescription": "Used to track active tanker deliveries.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Used for live GPS tracking while delivering an active water tanker trip."
+      }
+    },
+    "android": {
+      "package": "com.tankerseva.supplier",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow TankerSeva Partner to transmit live GPS coordinates during active deliveries.",
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

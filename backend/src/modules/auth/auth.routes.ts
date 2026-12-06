@@ -1,0 +1,125 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import {
+  changePasswordSchema,
+  passwordLoginSchema,
+  refreshTokenSchema,
+  requestOtpSchema,
+  verifyOtpSchema,
+} from '@tankerseva/shared-schemas';
+import { authenticate, type AuthenticatedRequest } from '../../middlewares/auth.js';
+import { authRateLimiter } from '../../middlewares/rateLimiter.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { sendSuccess } from '../../utils/response.js';
+import { NotFoundError } from '../../utils/errors.js';
+import { UserModel } from '../users/user.model.js';
+import {
+  changeUserPassword,
+  loginWithPassword,
+  mapUserToDTO,
+  requestOtp,
+  revokeSession,
+  rotateRefreshToken,
+  verifyOtpAndAuthenticate,
+} from './auth.service.js';
+
+export const authRouter = Router();
+
+authRouter.post(
+  '/request-otp',
+  authRateLimiter,
+  validateBody(requestOtpSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await requestOtp(req.body);
+      sendSuccess(res, result, 'OTP sent successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/verify-otp',
+  authRateLimiter,
+  validateBody(verifyOtpSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await verifyOtpAndAuthenticate(req.body);
+      sendSuccess(res, result, 'Authenticated successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/login',
+  authRateLimiter,
+  validateBody(passwordLoginSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await loginWithPassword(req.body);
+      sendSuccess(res, result, 'Logged in successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/refresh',
+  validateBody(refreshTokenSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tokens = await rotateRefreshToken(req.body.refreshToken);
+      sendSuccess(res, tokens, 'Token refreshed');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/logout',
+  authenticate,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await revokeSession(req.actor!.userId, req.body?.refreshToken);
+      sendSuccess(res, { loggedOut: true }, 'Logged out');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.get(
+  '/me',
+  authenticate,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const user = await UserModel.findById(req.actor!.userId);
+      if (!user) throw new NotFoundError('User');
+      sendSuccess(res, { user: mapUserToDTO(user) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/change-password',
+  authenticate,
+  validateBody(changePasswordSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await changeUserPassword({
+        userId: req.actor!.userId,
+        currentPassword: req.body.currentPassword,
+        newPassword: req.body.newPassword,
+      });
+      sendSuccess(res, { updated: true }, 'Password updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
