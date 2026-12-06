@@ -1,4 +1,5 @@
 import http from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
@@ -8,10 +9,24 @@ import { startBackgroundJobs, stopBackgroundJobs } from './jobs/scheduler.js';
 import { clearAllDelayedTasks } from './queues/queueManager.js';
 import { initSocketServer } from './sockets/socketServer.js';
 
-async function bootstrap(): Promise<void> {
-  await connectDatabase();
+const app = createApp();
+let dbConnectPromise: Promise<void> | null = null;
 
-  const app = createApp();
+async function ensureDbConnected(): Promise<void> {
+  if (!dbConnectPromise) {
+    dbConnectPromise = connectDatabase()
+      .then(() => undefined)
+      .catch((err) => {
+        dbConnectPromise = null;
+        throw err;
+      });
+  }
+  await dbConnectPromise;
+}
+
+async function bootstrap(): Promise<void> {
+  await ensureDbConnected();
+
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);
   startBackgroundJobs();
@@ -39,7 +54,14 @@ async function bootstrap(): Promise<void> {
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-bootstrap().catch((err) => {
-  logger.fatal({ err }, 'Failed to start backend server');
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  bootstrap().catch((err) => {
+    logger.fatal({ err }, 'Failed to start backend server');
+    process.exit(1);
+  });
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  await ensureDbConnected();
+  return app(req, res);
+}
