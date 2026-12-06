@@ -27,11 +27,11 @@ export async function saveUploadedFile(
     form.append('folder', `/${folder}`);
 
     const authHeader = `Basic ${Buffer.from(`${integration.imagekitPrivateKey}:`).toString('base64')}`;
-    const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+    const res = (await fetch('https://upload.imagekit.io/api/v1/files/upload', {
       method: 'POST',
       headers: { Authorization: authHeader },
       body: form,
-    });
+    })) as unknown as { ok: boolean; json: () => Promise<unknown> };
     if (res.ok) {
       const json = (await res.json()) as { filePath?: string; url?: string };
       return {

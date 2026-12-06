@@ -1,5 +1,11 @@
-import rateLimit from 'express-rate-limit';
+import * as rateLimitNs from 'express-rate-limit';
+import type { RequestHandler } from 'express';
 import { env } from '../config/env.js';
+
+type RateLimitFn = (opts: Record<string, unknown>) => RequestHandler;
+const rateLimit =
+  (rateLimitNs as unknown as { default?: RateLimitFn }).default ??
+  (rateLimitNs as unknown as RateLimitFn);
 
 export const generalRateLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,

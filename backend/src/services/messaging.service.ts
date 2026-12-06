@@ -16,7 +16,7 @@ export async function sendSmsOtp(mobile: string, otp: string): Promise<boolean> 
 
   try {
     const recipient = normalizeSmsRecipient(mobile);
-    const res = await fetch('https://api.brevo.com/v3/transactionalSMS/sms', {
+    const res = (await fetch('https://api.brevo.com/v3/transactionalSMS/sms', {
       method: 'POST',
       headers: {
         'api-key': cfg.brevoApiKey,
@@ -29,7 +29,7 @@ export async function sendSmsOtp(mobile: string, otp: string): Promise<boolean> 
         content: `Your TankerSeva verification OTP is ${otp}. Valid for ${Math.round(env.OTP_EXPIRY_SECONDS / 60)} minutes. Do not share with anyone.`,
         type: 'transactional',
       }),
-    });
+    })) as unknown as { ok: boolean; status: number; text: () => Promise<string> };
 
     if (!res.ok) {
       const errText = await res.text();
@@ -56,7 +56,7 @@ export async function sendSecurityEmail(params: {
   if (!cfg.brevoApiKey || !cfg.brevoSenderEmail) return false;
 
   try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    const res = (await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
         'api-key': cfg.brevoApiKey,
@@ -77,7 +77,7 @@ export async function sendSecurityEmail(params: {
         subject: params.subject,
         htmlContent: params.htmlContent,
       }),
-    });
+    })) as unknown as { ok: boolean; status: number; text: () => Promise<string> };
 
     if (!res.ok) {
       const errText = await res.text();

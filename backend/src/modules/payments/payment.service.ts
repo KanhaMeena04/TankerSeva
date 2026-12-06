@@ -127,7 +127,7 @@ export async function createPaymentOrder(params: {
     const orderAmountInr = Number((amountMinor / 100).toFixed(2));
     const cleanPhone = (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
 
-    const cfRes = await fetch(cfBase, {
+    const cfRes = (await fetch(cfBase, {
       method: 'POST',
       headers: {
         'x-client-id': cfg.cashfreeAppId,
@@ -149,7 +149,7 @@ export async function createPaymentOrder(params: {
           return_url: `${env.PUBLIC_WEB_URL}/bookings/${params.bookingId}?order_id={order_id}`,
         },
       }),
-    });
+    })) as unknown as { ok: boolean; status: number; json: () => Promise<unknown>; text: () => Promise<string> };
 
     if (cfRes.ok) {
       const cfData = (await cfRes.json()) as { payment_session_id?: string };
@@ -204,13 +204,13 @@ export async function verifyCashfreeOrder(transactionId: string) {
       ? `https://sandbox.cashfree.com/pg/orders/${tx.gatewayOrderId}`
       : `https://api.cashfree.com/pg/orders/${tx.gatewayOrderId}`;
 
-  const res = await fetch(cfBase, {
+  const res = (await fetch(cfBase, {
     headers: {
       'x-client-id': cfg.cashfreeAppId,
       'x-client-secret': cfg.cashfreeSecretKey,
       'x-api-version': '2023-08-01',
     },
-  });
+  })) as unknown as { ok: boolean; json: () => Promise<unknown> };
 
   if (!res.ok) {
     throw new BadRequestError('Could not verify Cashfree order status');
