@@ -58,14 +58,38 @@ const envSchema = z.object({
   DEFAULT_SCHEDULED_VISIBILITY_MINUTES: z.coerce.number().int().positive().default(120),
   DEFAULT_TAX_PERCENT: z.coerce.number().min(0).max(50).default(18),
 
-  PAYMENT_GATEWAY_PROVIDER: z.enum(['razorpay', 'cashfree']).default('razorpay'),
+  PAYMENT_GATEWAY_PROVIDER: z.enum(['razorpay', 'cashfree']).default('cashfree'),
   RAZORPAY_KEY_ID: z.string().default('rzp_test_placeholder'),
   RAZORPAY_KEY_SECRET: z.string().default('rzp_test_secret_placeholder'),
   RAZORPAY_WEBHOOK_SECRET: z.string().default('rzp_webhook_secret_placeholder'),
 
-  STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('production'),
+  CASHFREE_APP_ID: z.string().optional(),
+  CASHFREE_SECRET_KEY: z.string().optional(),
+  CASHFREE_WEBHOOK_SECRET: z.string().optional(),
+  CASHFREE_PAYOUT_CLIENT_ID: z.string().optional(),
+  CASHFREE_PAYOUT_CLIENT_SECRET: z.string().optional(),
+  PUBLIC_WEB_URL: z.string().default('http://localhost:3000'),
+
+  STORAGE_PROVIDER: z.enum(['local', 's3', 'imagekit']).default('local'),
   LOCAL_UPLOAD_DIR: z.string().default('./uploads'),
   SIGNED_URL_EXPIRY_SECONDS: z.coerce.number().int().positive().default(900),
+
+  FIREBASE_PROJECT_ID: z.string().optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+
+  GOOGLE_MAPS_API_KEY: z.string().optional(),
+
+  IMAGEKIT_ID: z.string().optional(),
+  IMAGEKIT_PUBLIC_KEY: z.string().optional(),
+  IMAGEKIT_PRIVATE_KEY: z.string().optional(),
+  IMAGEKIT_URL_ENDPOINT: z.string().optional(),
+
+  BREVO_API_KEY: z.string().optional(),
+  BREVO_SENDER_EMAIL: z.string().email().optional(),
+  BREVO_SENDER_NAME: z.string().default('TankerSeva'),
+  BREVO_SMS_SENDER: z.string().default('TankerSeva'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

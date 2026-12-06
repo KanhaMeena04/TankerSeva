@@ -21,6 +21,7 @@ export const supplierOnboardingSchema = z.object({
   serviceLocation: geoPointSchema,
   panNumber: z.string().trim().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN format'),
   gstNumber: z.string().trim().max(20).optional(),
+  loginPin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits').optional(),
   bankDetails: z.object({
     accountHolderName: z.string().trim().min(2).max(120),
     bankName: z.string().trim().min(2).max(120),

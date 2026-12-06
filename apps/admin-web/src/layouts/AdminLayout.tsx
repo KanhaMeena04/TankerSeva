@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BadgePercent,
@@ -6,7 +6,6 @@ import {
   Building2,
   ClipboardList,
   Crown,
-  Droplets,
   Home,
   IndianRupee,
   LayoutDashboard,
@@ -199,9 +198,11 @@ export function AdminLayout() {
         {/* Brand Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4">
           <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#013328] to-[#024738] text-white shadow-sm shadow-[#013328]/20">
-              <Droplets className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="TankerSeva"
+              className="h-9 w-9 shrink-0 rounded-xl object-contain bg-white shadow-sm"
+            />
             {(!collapsed || mobileOpen) && (
               <div className="truncate">
                 <div className="text-base font-extrabold tracking-tight text-[#100C0D]">

@@ -165,7 +165,7 @@ export function AuditLogsPage() {
 }
 
 export function SettingsAdminPage() {
-  const { data } = useQuery({
+  const { data, refetch } = useQuery({
     queryKey: ['admin-settings'],
     queryFn: () => adminApi.admin.getSettings(),
   });
@@ -177,11 +177,40 @@ export function SettingsAdminPage() {
   const [timeoutSec, setTimeoutSec] = useState('120');
   const [visibilityMin, setVisibilityMin] = useState('120');
   const [autoApproveNonDrink, setAutoApproveNonDrink] = useState(false);
+
+  // Dynamic Third-Party Integrations
+  const [paymentProvider, setPaymentProvider] = useState('cashfree');
+  const [cashfreeEnv, setCashfreeEnv] = useState('production');
+  const [cashfreeAppId, setCashfreeAppId] = useState('');
+  const [cashfreeSecretKey, setCashfreeSecretKey] = useState('');
+  const [cashfreeWebhookSecret, setCashfreeWebhookSecret] = useState('');
+  const [cashfreePayoutClientId, setCashfreePayoutClientId] = useState('');
+  const [cashfreePayoutClientSecret, setCashfreePayoutClientSecret] = useState('');
+  const [razorpayKeyId, setRazorpayKeyId] = useState('');
+  const [razorpayKeySecret, setRazorpayKeySecret] = useState('');
+  const [razorpayWebhookSecret, setRazorpayWebhookSecret] = useState('');
+
+  const [brevoApiKey, setBrevoApiKey] = useState('');
+  const [brevoSenderEmail, setBrevoSenderEmail] = useState('');
+  const [brevoSenderName, setBrevoSenderName] = useState('TankerSeva');
+  const [brevoSmsSender, setBrevoSmsSender] = useState('TankerSeva');
+
+  const [firebaseProjectId, setFirebaseProjectId] = useState('');
+  const [firebaseClientEmail, setFirebaseClientEmail] = useState('');
+  const [firebasePrivateKey, setFirebasePrivateKey] = useState('');
+
+  const [storageProvider, setStorageProvider] = useState('imagekit');
+  const [imagekitId, setImagekitId] = useState('');
+  const [imagekitUrlEndpoint, setImagekitUrlEndpoint] = useState('');
+  const [imagekitPublicKey, setImagekitPublicKey] = useState('');
+  const [imagekitPrivateKey, setImagekitPrivateKey] = useState('');
+
+  const [googleMapsApiKey, setGoogleMapsApiKey] = useState('');
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data?.data) {
-      const s = data.data;
+      const s = data.data as Record<string, unknown>;
       if (s.instantAdvancePercent !== undefined) setInstantAdv(String(s.instantAdvancePercent));
       if (s.scheduledAdvancePercent !== undefined) setSchedAdv(String(s.scheduledAdvancePercent));
       if (s.platformFeePercent !== undefined) setPlatformFeePct(String(s.platformFeePercent));
@@ -192,6 +221,22 @@ export function SettingsAdminPage() {
       if (s.autoApproveNonDrinkingSuppliers !== undefined) {
         setAutoApproveNonDrink(Boolean(s.autoApproveNonDrinkingSuppliers));
       }
+
+      if (typeof s.paymentGatewayProvider === 'string') setPaymentProvider(s.paymentGatewayProvider);
+      if (typeof s.cashfreeEnv === 'string') setCashfreeEnv(s.cashfreeEnv);
+      if (typeof s.cashfreeAppId === 'string') setCashfreeAppId(s.cashfreeAppId);
+      if (typeof s.cashfreePayoutClientId === 'string') setCashfreePayoutClientId(s.cashfreePayoutClientId);
+      if (typeof s.razorpayKeyId === 'string') setRazorpayKeyId(s.razorpayKeyId);
+      if (typeof s.brevoSenderEmail === 'string') setBrevoSenderEmail(s.brevoSenderEmail);
+      if (typeof s.brevoSenderName === 'string') setBrevoSenderName(s.brevoSenderName);
+      if (typeof s.brevoSmsSender === 'string') setBrevoSmsSender(s.brevoSmsSender);
+      if (typeof s.firebaseProjectId === 'string') setFirebaseProjectId(s.firebaseProjectId);
+      if (typeof s.firebaseClientEmail === 'string') setFirebaseClientEmail(s.firebaseClientEmail);
+      if (typeof s.storageProvider === 'string') setStorageProvider(s.storageProvider);
+      if (typeof s.imagekitId === 'string') setImagekitId(s.imagekitId);
+      if (typeof s.imagekitUrlEndpoint === 'string') setImagekitUrlEndpoint(s.imagekitUrlEndpoint);
+      if (typeof s.imagekitPublicKey === 'string') setImagekitPublicKey(s.imagekitPublicKey);
+      if (typeof s.googleMapsApiKey === 'string') setGoogleMapsApiKey(s.googleMapsApiKey);
     }
   }, [data]);
 
@@ -206,65 +251,256 @@ export function SettingsAdminPage() {
         supplierResponseTimeoutSeconds: Number(timeoutSec),
         scheduledVisibilityMinutes: Number(visibilityMin),
         autoApproveNonDrinkingSuppliers: autoApproveNonDrink,
+
+        paymentGatewayProvider: paymentProvider,
+        cashfreeEnv,
+        cashfreeAppId: cashfreeAppId.trim(),
+        ...(cashfreeSecretKey.trim() ? { cashfreeSecretKey: cashfreeSecretKey.trim() } : {}),
+        ...(cashfreeWebhookSecret.trim() ? { cashfreeWebhookSecret: cashfreeWebhookSecret.trim() } : {}),
+        cashfreePayoutClientId: cashfreePayoutClientId.trim(),
+        ...(cashfreePayoutClientSecret.trim()
+          ? { cashfreePayoutClientSecret: cashfreePayoutClientSecret.trim() }
+          : {}),
+        razorpayKeyId: razorpayKeyId.trim(),
+        ...(razorpayKeySecret.trim() ? { razorpayKeySecret: razorpayKeySecret.trim() } : {}),
+        ...(razorpayWebhookSecret.trim() ? { razorpayWebhookSecret: razorpayWebhookSecret.trim() } : {}),
+
+        ...(brevoApiKey.trim() ? { brevoApiKey: brevoApiKey.trim() } : {}),
+        brevoSenderEmail: brevoSenderEmail.trim(),
+        brevoSenderName: brevoSenderName.trim(),
+        brevoSmsSender: brevoSmsSender.trim(),
+
+        firebaseProjectId: firebaseProjectId.trim(),
+        firebaseClientEmail: firebaseClientEmail.trim(),
+        ...(firebasePrivateKey.trim() ? { firebasePrivateKey: firebasePrivateKey.trim() } : {}),
+
+        storageProvider,
+        imagekitId: imagekitId.trim(),
+        imagekitUrlEndpoint: imagekitUrlEndpoint.trim(),
+        imagekitPublicKey: imagekitPublicKey.trim(),
+        ...(imagekitPrivateKey.trim() ? { imagekitPrivateKey: imagekitPrivateKey.trim() } : {}),
+
+        googleMapsApiKey: googleMapsApiKey.trim(),
       }),
-    onSuccess: () => setSaved(true),
+    onSuccess: () => {
+      setSaved(true);
+      setCashfreeSecretKey('');
+      setCashfreeWebhookSecret('');
+      setCashfreePayoutClientSecret('');
+      setRazorpayKeySecret('');
+      setRazorpayWebhookSecret('');
+      setBrevoApiKey('');
+      setFirebasePrivateKey('');
+      setImagekitPrivateKey('');
+      void refetch();
+    },
   });
 
+  const masked = (data?.data ?? {}) as Record<string, unknown>;
+
   return (
-    <div className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-      <h1 className="text-xl font-bold text-[#100C0D]">Global Platform Configuration (Live Business Rules)</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Default Instant Advance %</label>
-          <input type="number" value={instantAdv} onChange={(e) => setInstantAdv(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Default Scheduled Advance %</label>
-          <input type="number" value={schedAdv} onChange={(e) => setSchedAdv(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Default Platform Fee %</label>
-          <input type="number" value={platformFeePct} onChange={(e) => setPlatformFeePct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Default Supplier Commission %</label>
-          <input type="number" value={commissionPct} onChange={(e) => setCommissionPct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Default Tax (GST) %</label>
-          <input type="number" value={taxPct} onChange={(e) => setTaxPct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Supplier Offer Timeout (seconds)</label>
-          <input type="number" value={timeoutSec} onChange={(e) => setTimeoutSec(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600">Scheduled Supplier Visibility (mins before slot)</label>
-          <input type="number" value={visibilityMin} onChange={(e) => setVisibilityMin(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div className="flex items-center gap-2 pt-5">
-          <input
-            id="auto-approve"
-            type="checkbox"
-            checked={autoApproveNonDrink}
-            onChange={(e) => setAutoApproveNonDrink(e.target.checked)}
-          />
-          <label htmlFor="auto-approve" className="text-xs font-medium text-slate-700">
-            Auto-approve verified non-drinking suppliers
-          </label>
+    <div className="max-w-5xl space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <h1 className="text-xl font-bold text-[#100C0D]">Global Platform Configuration (Live Business Rules)</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Instant Advance %</label>
+            <input type="number" value={instantAdv} onChange={(e) => setInstantAdv(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Scheduled Advance %</label>
+            <input type="number" value={schedAdv} onChange={(e) => setSchedAdv(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Platform Fee %</label>
+            <input type="number" value={platformFeePct} onChange={(e) => setPlatformFeePct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Supplier Commission %</label>
+            <input type="number" value={commissionPct} onChange={(e) => setCommissionPct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Tax (GST) %</label>
+            <input type="number" value={taxPct} onChange={(e) => setTaxPct(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Supplier Offer Timeout (sec)</label>
+            <input type="number" value={timeoutSec} onChange={(e) => setTimeoutSec(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Scheduled Visibility (mins)</label>
+            <input type="number" value={visibilityMin} onChange={(e) => setVisibilityMin(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="flex items-center gap-2 pt-5">
+            <input
+              id="auto-approve"
+              type="checkbox"
+              checked={autoApproveNonDrink}
+              onChange={(e) => setAutoApproveNonDrink(e.target.checked)}
+            />
+            <label htmlFor="auto-approve" className="text-xs font-medium text-slate-700">
+              Auto-approve non-drinking suppliers
+            </label>
+          </div>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          updateMutation.mutate();
-        }}
-        className="rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white"
-      >
-        Save Global Settings
-      </button>
-      {saved && <p className="text-xs font-semibold text-emerald-700">Settings saved dynamically to MongoDB.</p>}
+
+      {/* Dynamic Third-Party APIs & Keys */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <div>
+          <h2 className="text-lg font-bold text-[#100C0D]">
+            Third-Party Integrations &amp; API Keys (Live Without Restart)
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Secrets are AES-256-GCM encrypted in MongoDB and override <code>.env</code> immediately
+            when saved. Leave any secret field blank to keep the currently saved key. (Note:
+            <code> MONGODB_URI</code> remains in <code>.env</code> as the bootstrap database.)
+          </p>
+        </div>
+
+        {/* Payment Gateway */}
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-[#013328]">
+            Payment Gateway — Cashfree (Pay-In &amp; Payouts) / Razorpay
+          </h3>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Active Provider</label>
+              <select value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="cashfree">Cashfree</option>
+                <option value="razorpay">Razorpay</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Cashfree Mode</label>
+              <select value={cashfreeEnv} onChange={(e) => setCashfreeEnv(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="production">Production</option>
+                <option value="sandbox">Sandbox</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Cashfree Pay-In App ID</label>
+              <input value={cashfreeAppId} onChange={(e) => setCashfreeAppId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Cashfree Pay-In Secret Key</label>
+              <input type="password" value={cashfreeSecretKey} onChange={(e) => setCashfreeSecretKey(e.target.value)} placeholder={String(masked.cashfreeSecretKeyMasked || 'cfsk_...')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Cashfree Payout Client ID</label>
+              <input value={cashfreePayoutClientId} onChange={(e) => setCashfreePayoutClientId(e.target.value)} placeholder="Payout Client ID" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Cashfree Payout Client Secret</label>
+              <input type="password" value={cashfreePayoutClientSecret} onChange={(e) => setCashfreePayoutClientSecret(e.target.value)} placeholder={String(masked.cashfreePayoutClientSecretMasked || 'Payout Secret')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Razorpay Key ID (Fallback)</label>
+              <input value={razorpayKeyId} onChange={(e) => setRazorpayKeyId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Razorpay Key Secret</label>
+              <input type="password" value={razorpayKeySecret} onChange={(e) => setRazorpayKeySecret(e.target.value)} placeholder={String(masked.razorpayKeySecretMasked || 'Enter new secret')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        {/* Brevo SMS & Email */}
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-[#013328]">Brevo (SMS OTP &amp; Security Emails)</h3>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Brevo API Key</label>
+              <input type="password" value={brevoApiKey} onChange={(e) => setBrevoApiKey(e.target.value)} placeholder={String(masked.brevoApiKeyMasked || 'xkeysib-...')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Sender Email</label>
+              <input type="email" value={brevoSenderEmail} onChange={(e) => setBrevoSenderEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Sender Name</label>
+              <input value={brevoSenderName} onChange={(e) => setBrevoSenderName(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">SMS Sender ID</label>
+              <input value={brevoSmsSender} onChange={(e) => setBrevoSmsSender(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        {/* Firebase Admin */}
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-[#013328]">Firebase Admin (FCM Push &amp; Auth)</h3>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Project ID</label>
+              <input value={firebaseProjectId} onChange={(e) => setFirebaseProjectId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Client Email</label>
+              <input value={firebaseClientEmail} onChange={(e) => setFirebaseClientEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Private Key</label>
+              <input type="password" value={firebasePrivateKey} onChange={(e) => setFirebasePrivateKey(e.target.value)} placeholder={String(masked.firebasePrivateKeyMasked || '-----BEGIN PRIVATE KEY-----...')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        {/* ImageKit & Google Maps */}
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-[#013328]">ImageKit.io Storage &amp; Google Maps</h3>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Storage Provider</label>
+              <select value={storageProvider} onChange={(e) => setStorageProvider(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="imagekit">ImageKit.io</option>
+                <option value="local">Local Disk</option>
+                <option value="s3">AWS S3</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">ImageKit ID</label>
+              <input value={imagekitId} onChange={(e) => setImagekitId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">ImageKit URL Endpoint</label>
+              <input value={imagekitUrlEndpoint} onChange={(e) => setImagekitUrlEndpoint(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">ImageKit Public Key</label>
+              <input value={imagekitPublicKey} onChange={(e) => setImagekitPublicKey(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">ImageKit Private Key</label>
+              <input type="password" value={imagekitPrivateKey} onChange={(e) => setImagekitPrivateKey(e.target.value)} placeholder={String(masked.imagekitPrivateKeyMasked || 'private_...')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Google Maps API Key</label>
+              <input value={googleMapsApiKey} onChange={(e) => setGoogleMapsApiKey(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-2">
+          <button
+            type="button"
+            disabled={updateMutation.isPending}
+            onClick={() => {
+              setSaved(false);
+              updateMutation.mutate();
+            }}
+            className="rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#024738]"
+          >
+            {updateMutation.isPending ? 'Saving...' : 'Save All Settings & API Keys'}
+          </button>
+          {saved && (
+            <p className="text-xs font-semibold text-emerald-700">
+              All business rules &amp; integration keys saved dynamically to MongoDB and live now.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

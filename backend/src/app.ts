@@ -1,7 +1,7 @@
 import compression from 'compression';
 import cors from 'cors';
-import express, { type Express } from 'express';
-import helmet from 'helmet';
+import express, { type Express, type RequestHandler } from 'express';
+import * as helmetNs from 'helmet';
 import * as pinoHttpNs from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { isDatabaseConnected } from './config/database.js';
@@ -35,6 +35,9 @@ export function createApp(): Express {
 
   const allowedOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
 
+  const helmet =
+    (helmetNs as unknown as { default?: () => RequestHandler }).default ??
+    (helmetNs as unknown as () => RequestHandler);
   app.use(correlationIdMiddleware);
   app.use(helmet());
   app.use(

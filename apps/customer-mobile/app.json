@@ -4,6 +4,12 @@
     "slug": "tankerseva-customer",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#013328"
+    },
     "scheme": "tankerseva-customer",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -15,6 +21,10 @@
     },
     "android": {
       "package": "com.tankerseva.customer",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#013328"
+      },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"

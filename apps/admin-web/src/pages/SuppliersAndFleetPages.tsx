@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { SupplierProfileDTO } from '@tankerseva/shared-types';
@@ -18,6 +18,7 @@ export function SuppliersPage() {
   const [panNumber, setPanNumber] = useState('ABCDE1234F');
   const [accountNumber, setAccountNumber] = useState('50100012345678');
   const [ifscCode, setIfscCode] = useState('HDFC0001234');
+  const [loginPin, setLoginPin] = useState('');
 
   const { data: supRes } = useQuery({
     queryKey: ['admin-suppliers'],
@@ -56,6 +57,7 @@ export function SuppliersPage() {
         zoneIds: targetZone ? [targetZone.id] : [],
         serviceLocation: targetCity.center,
         panNumber: panNumber.toUpperCase(),
+        loginPin: loginPin.trim() || undefined,
         bankDetails: {
           accountHolderName: ownerName,
           bankName: 'HDFC Bank',
@@ -63,11 +65,14 @@ export function SuppliersPage() {
           ifscCode: ifscCode.toUpperCase(),
         },
         autoApprove: true,
-      });
-      return res.data as unknown as { temporaryPin: string };
+      } as Parameters<typeof adminApi.admin.createSupplierManual>[0] & { loginPin?: string });
+      return res.data as unknown as { temporaryPin: string; mobile: string };
     },
     onSuccess: (data) => {
-      setCreatedCreds(`Supplier created! Temporary PIN: ${data.temporaryPin}`);
+      setCreatedCreds(
+        `Pre-Approved Supplier created! Login Mobile: ${data.mobile || mobile} · 4-Digit Login PIN: ${data.temporaryPin}`
+      );
+      setLoginPin('');
       setShowCreate(false);
       void queryClient.invalidateQueries({ queryKey: ['admin-suppliers'] });
     },
@@ -152,9 +157,19 @@ export function SuppliersPage() {
           <input required placeholder="PAN (ABCDE1234F)" value={panNumber} onChange={(e) => setPanNumber(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <input required placeholder="Bank Account No." value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <input required placeholder="IFSC Code" value={ifscCode} onChange={(e) => setIfscCode(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <div className="sm:col-span-3">
-            <button type="submit" disabled={manualCreateMutation.isPending} className="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white">
-              Create & Approve Supplier
+          <input
+            placeholder="4-Digit Login PIN (blank = auto-generate)"
+            value={loginPin}
+            maxLength={4}
+            onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <div className="sm:col-span-3 flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-emerald-700">
+              Admin-added partners are Pre-Approved for immediate PIN login.
+            </span>
+            <button type="submit" disabled={manualCreateMutation.isPending} className="rounded-lg bg-brand-primary px-5 py-2 text-sm font-semibold text-white">
+              Create & Pre-Approve Supplier
             </button>
           </div>
         </form>

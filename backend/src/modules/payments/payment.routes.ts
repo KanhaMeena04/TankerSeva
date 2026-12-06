@@ -17,6 +17,7 @@ import {
   createPaymentOrder,
   initiateRefund,
   recordDirectSupplierCollection,
+  verifyCashfreeOrder,
   verifyGatewayPayment,
   verifyWebhookHmac,
 } from './payment.service.js';
@@ -66,6 +67,20 @@ paymentRouter.post(
     try {
       const result = await verifyGatewayPayment(req.body);
       sendSuccess(res, result, 'Payment verified successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+paymentRouter.post(
+  '/payments/cashfree/verify',
+  authenticate,
+  validateBody(z.object({ transactionId: objectIdSchema })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const result = await verifyCashfreeOrder(req.body.transactionId);
+      sendSuccess(res, result, 'Cashfree payment verified successfully');
     } catch (err) {
       next(err);
     }

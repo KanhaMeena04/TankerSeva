@@ -1,6 +1,6 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplets, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { ApiClientError } from '@tankerseva/api-client';
 import { ADMIN_ROLES } from '@tankerseva/shared-constants';
 import { adminApi } from '../services/api';
@@ -37,9 +37,11 @@ export function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F7F4EF] px-4">
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200/80 bg-white p-8 shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#013328] to-[#024738] text-white shadow-sm shadow-[#013328]/20">
-            <Droplets className="h-6 w-6" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="TankerSeva"
+            className="h-11 w-11 rounded-xl object-contain shadow-sm"
+          />
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-[#100C0D]">
               TankerSeva Admin

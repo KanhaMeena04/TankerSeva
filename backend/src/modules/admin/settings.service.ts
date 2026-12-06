@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { decryptSensitiveField, encryptSensitiveField } from '../../utils/crypto.js';
 import { SystemSettingModel } from './systemSetting.model.js';
 
 export interface PlatformBusinessConfig {
@@ -10,6 +11,58 @@ export interface PlatformBusinessConfig {
   supplierResponseTimeoutSeconds: number;
   scheduledVisibilityMinutes: number;
   autoApproveNonDrinkingSuppliers: boolean;
+}
+
+export interface RuntimeIntegrationConfig {
+  paymentGatewayProvider: 'razorpay' | 'cashfree';
+  cashfreeEnv: 'sandbox' | 'production';
+  cashfreeAppId?: string;
+  cashfreeSecretKey?: string;
+  cashfreeWebhookSecret?: string;
+  cashfreePayoutClientId?: string;
+  cashfreePayoutClientSecret?: string;
+  razorpayKeyId: string;
+  razorpayKeySecret: string;
+  razorpayWebhookSecret: string;
+  firebaseProjectId?: string;
+  firebaseClientEmail?: string;
+  firebasePrivateKey?: string;
+  brevoApiKey?: string;
+  brevoSenderEmail?: string;
+  brevoSenderName: string;
+  brevoSmsSender: string;
+  storageProvider: 'local' | 's3' | 'imagekit';
+  imagekitId?: string;
+  imagekitPublicKey?: string;
+  imagekitPrivateKey?: string;
+  imagekitUrlEndpoint?: string;
+  googleMapsApiKey?: string;
+}
+
+export const INTEGRATION_SECRET_KEYS = new Set([
+  'razorpayKeySecret',
+  'razorpayWebhookSecret',
+  'cashfreeSecretKey',
+  'cashfreeWebhookSecret',
+  'cashfreePayoutClientSecret',
+  'firebasePrivateKey',
+  'brevoApiKey',
+  'imagekitPrivateKey',
+]);
+
+function safeDecrypt(val: unknown): string | undefined {
+  if (typeof val !== 'string' || !val) return undefined;
+  try {
+    return decryptSensitiveField(val);
+  } catch {
+    return val;
+  }
+}
+
+function maskSecret(val?: string): string {
+  if (!val) return '';
+  if (val.length <= 8) return '••••••••';
+  return `${val.slice(0, 4)}••••${val.slice(-4)}`;
 }
 
 export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfig> {
@@ -50,4 +103,142 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
     ),
     autoApproveNonDrinkingSuppliers: Boolean(map.get('autoApproveNonDrinkingSuppliers') ?? false),
   };
+}
+
+export async function getIntegrationConfig(): Promise<RuntimeIntegrationConfig> {
+  const keys = [
+    'paymentGatewayProvider',
+    'cashfreeEnv',
+    'cashfreeAppId',
+    'cashfreeSecretKey',
+    'cashfreeWebhookSecret',
+    'cashfreePayoutClientId',
+    'cashfreePayoutClientSecret',
+    'razorpayKeyId',
+    'razorpayKeySecret',
+    'razorpayWebhookSecret',
+    'firebaseProjectId',
+    'firebaseClientEmail',
+    'firebasePrivateKey',
+    'brevoApiKey',
+    'brevoSenderEmail',
+    'brevoSenderName',
+    'brevoSmsSender',
+    'storageProvider',
+    'imagekitId',
+    'imagekitPublicKey',
+    'imagekitPrivateKey',
+    'imagekitUrlEndpoint',
+    'googleMapsApiKey',
+  ];
+  const rows = await SystemSettingModel.find({ key: { $in: keys } }).lean();
+  const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+
+  const str = (key: string, fallback?: string): string | undefined => {
+    const v = map.get(key);
+    return typeof v === 'string' && v.trim() ? v.trim() : fallback;
+  };
+
+  const sec = (key: string, fallback?: string): string | undefined => {
+    const v = safeDecrypt(map.get(key));
+    return v && v.trim() ? v.trim() : fallback;
+  };
+
+  return {
+    paymentGatewayProvider:
+      (str('paymentGatewayProvider', env.PAYMENT_GATEWAY_PROVIDER) as 'razorpay' | 'cashfree') ??
+      'cashfree',
+    cashfreeEnv: (str('cashfreeEnv', env.CASHFREE_ENV) as 'sandbox' | 'production') ?? 'production',
+    cashfreeAppId: str('cashfreeAppId', env.CASHFREE_APP_ID),
+    cashfreeSecretKey: sec('cashfreeSecretKey', env.CASHFREE_SECRET_KEY),
+    cashfreeWebhookSecret: sec('cashfreeWebhookSecret', env.CASHFREE_WEBHOOK_SECRET),
+    cashfreePayoutClientId: str('cashfreePayoutClientId', env.CASHFREE_PAYOUT_CLIENT_ID),
+    cashfreePayoutClientSecret: sec('cashfreePayoutClientSecret', env.CASHFREE_PAYOUT_CLIENT_SECRET),
+    razorpayKeyId: str('razorpayKeyId', env.RAZORPAY_KEY_ID) ?? env.RAZORPAY_KEY_ID,
+    razorpayKeySecret:
+      sec('razorpayKeySecret', env.RAZORPAY_KEY_SECRET) ?? env.RAZORPAY_KEY_SECRET,
+    razorpayWebhookSecret:
+      sec('razorpayWebhookSecret', env.RAZORPAY_WEBHOOK_SECRET) ?? env.RAZORPAY_WEBHOOK_SECRET,
+    firebaseProjectId: str('firebaseProjectId', env.FIREBASE_PROJECT_ID),
+    firebaseClientEmail: str('firebaseClientEmail', env.FIREBASE_CLIENT_EMAIL),
+    firebasePrivateKey: sec('firebasePrivateKey', env.FIREBASE_PRIVATE_KEY),
+    brevoApiKey: sec('brevoApiKey', env.BREVO_API_KEY),
+    brevoSenderEmail: str('brevoSenderEmail', env.BREVO_SENDER_EMAIL),
+    brevoSenderName: str('brevoSenderName', env.BREVO_SENDER_NAME) ?? 'TankerSeva',
+    brevoSmsSender: str('brevoSmsSender', env.BREVO_SMS_SENDER) ?? 'TankerSeva',
+    storageProvider:
+      (str('storageProvider', env.STORAGE_PROVIDER) as 'local' | 's3' | 'imagekit') ?? 'local',
+    imagekitId: str('imagekitId', env.IMAGEKIT_ID),
+    imagekitPublicKey: str('imagekitPublicKey', env.IMAGEKIT_PUBLIC_KEY),
+    imagekitPrivateKey: sec('imagekitPrivateKey', env.IMAGEKIT_PRIVATE_KEY),
+    imagekitUrlEndpoint: str('imagekitUrlEndpoint', env.IMAGEKIT_URL_ENDPOINT),
+    googleMapsApiKey: str('googleMapsApiKey', env.GOOGLE_MAPS_API_KEY),
+  };
+}
+
+export async function getAdminSettingsOverview(): Promise<Record<string, unknown>> {
+  const [business, integrations] = await Promise.all([
+    getPlatformBusinessConfig(),
+    getIntegrationConfig(),
+  ]);
+
+  return {
+    ...business,
+    paymentGatewayProvider: integrations.paymentGatewayProvider,
+    cashfreeEnv: integrations.cashfreeEnv,
+    cashfreeAppId: integrations.cashfreeAppId ?? '',
+    cashfreeSecretKeyMasked: maskSecret(integrations.cashfreeSecretKey),
+    cashfreeWebhookSecretMasked: maskSecret(integrations.cashfreeWebhookSecret),
+    cashfreePayoutClientId: integrations.cashfreePayoutClientId ?? '',
+    cashfreePayoutClientSecretMasked: maskSecret(integrations.cashfreePayoutClientSecret),
+    razorpayKeyId: integrations.razorpayKeyId,
+    razorpayKeySecretMasked: maskSecret(integrations.razorpayKeySecret),
+    razorpayWebhookSecretMasked: maskSecret(integrations.razorpayWebhookSecret),
+    firebaseProjectId: integrations.firebaseProjectId ?? '',
+    firebaseClientEmail: integrations.firebaseClientEmail ?? '',
+    firebasePrivateKeyMasked: maskSecret(integrations.firebasePrivateKey),
+    brevoApiKeyMasked: maskSecret(integrations.brevoApiKey),
+    brevoSenderEmail: integrations.brevoSenderEmail ?? '',
+    brevoSenderName: integrations.brevoSenderName,
+    brevoSmsSender: integrations.brevoSmsSender,
+    storageProvider: integrations.storageProvider,
+    imagekitId: integrations.imagekitId ?? '',
+    imagekitPublicKey: integrations.imagekitPublicKey ?? '',
+    imagekitPrivateKeyMasked: maskSecret(integrations.imagekitPrivateKey),
+    imagekitUrlEndpoint: integrations.imagekitUrlEndpoint ?? '',
+    googleMapsApiKey: integrations.googleMapsApiKey ?? '',
+  };
+}
+
+export async function saveAdminSettings(
+  payload: Record<string, unknown>,
+  updatedBy: string
+): Promise<Record<string, unknown>> {
+  const redactedForAudit: Record<string, unknown> = {};
+
+  for (const [key, rawValue] of Object.entries(payload)) {
+    if (INTEGRATION_SECRET_KEYS.has(key)) {
+      if (typeof rawValue !== 'string' || !rawValue.trim()) {
+        // Keep existing secret untouched if admin left the secret input blank
+        continue;
+      }
+      const encrypted = encryptSensitiveField(rawValue.trim());
+      await SystemSettingModel.findOneAndUpdate(
+        { key },
+        { $set: { key, value: encrypted, updatedBy } },
+        { upsert: true }
+      );
+      redactedForAudit[key] = '[ENCRYPTED_UPDATED]';
+      continue;
+    }
+
+    await SystemSettingModel.findOneAndUpdate(
+      { key },
+      { $set: { key, value: rawValue, updatedBy } },
+      { upsert: true }
+    );
+    redactedForAudit[key] = rawValue;
+  }
+
+  return redactedForAudit;
 }

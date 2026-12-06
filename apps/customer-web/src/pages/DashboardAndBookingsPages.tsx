@@ -230,14 +230,65 @@ export function BookingDetailsPage() {
     },
   });
 
+  const runGatewayCheckout = async (orderData: {
+    transaction: { id: string };
+    gatewayOrder: {
+      provider: string;
+      paymentSessionId?: string;
+      cashfreeEnv?: 'sandbox' | 'production';
+    };
+  }) => {
+    const { transaction, gatewayOrder } = orderData;
+    if (gatewayOrder.provider === 'CASHFREE' && gatewayOrder.paymentSessionId) {
+      await new Promise<void>((resolve, reject) => {
+        const win = window as unknown as {
+          Cashfree?: (opts: { mode: string }) => {
+            checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+          };
+        };
+        const launch = async () => {
+          try {
+            const cf = win.Cashfree?.({ mode: gatewayOrder.cashfreeEnv || 'production' });
+            if (!cf) {
+              reject(new Error('Cashfree SDK unavailable'));
+              return;
+            }
+            const res = await cf.checkout({
+              paymentSessionId: gatewayOrder.paymentSessionId!,
+              redirectTarget: '_modal',
+            });
+            if (res?.error) {
+              reject(new Error(res.error.message || 'Cashfree payment cancelled'));
+              return;
+            }
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        };
+        if (win.Cashfree) {
+          void launch();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+        script.onload = () => void launch();
+        script.onerror = () => reject(new Error('Failed to load Cashfree SDK'));
+        document.body.appendChild(script);
+      });
+      await api.payments.verifyCashfree(transaction.id);
+      return;
+    }
+    await api.payments.sandboxComplete(transaction.id);
+  };
+
   const payAdvanceMutation = useMutation({
     mutationFn: async () => {
       const orderRes = await api.payments.createOrder(
         { bookingId: id!, purpose: 'ADVANCE' },
         `adv-${id}-${Date.now()}`
       );
-      const tx = orderRes.data.transaction;
-      await api.payments.sandboxComplete(tx.id);
+      await runGatewayCheckout(orderRes.data);
       return orderRes.data;
     },
     onSuccess: () => {
@@ -255,7 +306,7 @@ export function BookingDetailsPage() {
         { bookingId: id!, bookingItemId, purpose: 'BALANCE' },
         `bal-${bookingItemId}-${Date.now()}`
       );
-      await api.payments.sandboxComplete(orderRes.data.transaction.id);
+      await runGatewayCheckout(orderRes.data);
       return orderRes.data;
     },
     onSuccess: (res) => {

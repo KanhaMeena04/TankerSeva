@@ -7,6 +7,7 @@ import {
 } from '@tankerseva/shared-constants';
 import { encryptSensitiveField, generateCode, hashPassword } from '../../utils/crypto.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { sendSecurityEmail } from '../../services/messaging.service.js';
 import { getPlatformBusinessConfig } from '../admin/settings.service.js';
 import { DriverModel } from '../drivers/driver.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
@@ -45,21 +46,35 @@ export async function onboardSupplier(params: {
     upiId?: string;
   };
   temporaryPassword?: string;
+  loginPin?: string;
   autoApproved?: boolean;
 }) {
   let user = params.userId
     ? await UserModel.findById(params.userId)
     : await UserModel.findOne({ mobile: params.mobile, role: USER_ROLES.SUPPLIER_OWNER, isDeleted: false });
 
+  if (params.email) {
+    const emailConflict = await UserModel.findOne({
+      email: params.email.toLowerCase(),
+      isDeleted: false,
+      ...(user ? { _id: { $ne: user._id } } : {}),
+    });
+    if (emailConflict) {
+      throw new ConflictError('This email is already registered with another account.');
+    }
+  }
+
   if (!user) {
-    const tempPass = params.temporaryPassword ?? generateCode('TS');
+    const tempPass = params.loginPin ?? params.temporaryPassword ?? generateCode('TS');
+    const hashed = await hashPassword(tempPass);
     user = await UserModel.create({
       mobile: params.mobile,
       email: params.email,
       name: params.ownerName,
       role: USER_ROLES.SUPPLIER_OWNER,
-      passwordHash: await hashPassword(tempPass),
-      mustChangePassword: params.onboardingMode === 'ADMIN',
+      passwordHash: hashed,
+      loginPinHash: params.loginPin ? hashed : undefined,
+      mustChangePassword: params.onboardingMode === 'ADMIN' && !params.loginPin,
     });
   }
 
@@ -108,6 +123,18 @@ export async function onboardSupplier(params: {
 
   user.supplierId = profile._id;
   user.name = params.ownerName;
+
+  if (params.email) {
+    void sendSecurityEmail({
+      toEmail: params.email.toLowerCase(),
+      toName: params.ownerName,
+      subject:
+        initialStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED
+          ? 'TankerSeva Partner Approved — Ready for Dispatch'
+          : 'TankerSeva Partner Onboarding Submitted',
+      htmlContent: `<p>Hi ${params.ownerName},</p><p>Your supplier profile for <strong>${params.businessName}</strong> has been created with status: <strong>${initialStatus}</strong>.</p>`,
+    });
+  }
   if (params.email) user.email = params.email;
   await user.save();
 

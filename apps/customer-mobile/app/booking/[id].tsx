@@ -27,13 +27,52 @@ export default function MobileBookingDetailScreen() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] }),
   });
 
+  const completeOrder = async (orderData: {
+    transaction: { id: string };
+    gatewayOrder: { provider: string; paymentSessionId?: string; cashfreeEnv?: 'sandbox' | 'production' };
+  }) => {
+    if (orderData.gatewayOrder.provider === 'CASHFREE' && orderData.gatewayOrder.paymentSessionId) {
+      const g = globalThis as { document?: { createElement: (t: string) => { src: string; onload: () => void; onerror: () => void }; body: { appendChild: (el: unknown) => void } }; Cashfree?: (opts: { mode: string }) => { checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }> } };
+      if (g.document) {
+        await new Promise<void>((resolve, reject) => {
+          const launch = async () => {
+            try {
+              const cf = g.Cashfree?.({ mode: orderData.gatewayOrder.cashfreeEnv || 'production' });
+              if (!cf) return reject(new Error('Cashfree SDK unavailable'));
+              const res = await cf.checkout({
+                paymentSessionId: orderData.gatewayOrder.paymentSessionId!,
+                redirectTarget: '_modal',
+              });
+              if (res?.error) return reject(new Error(res.error.message || 'Payment cancelled'));
+              resolve();
+            } catch (e) {
+              reject(e);
+            }
+          };
+          if (g.Cashfree) {
+            void launch();
+            return;
+          }
+          const script = g.document!.createElement('script');
+          script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+          script.onload = () => void launch();
+          script.onerror = () => reject(new Error('Failed to load Cashfree SDK'));
+          g.document!.body.appendChild(script);
+        });
+        await customerApi.payments.verifyCashfree(orderData.transaction.id);
+        return;
+      }
+    }
+    await customerApi.payments.sandboxComplete(orderData.transaction.id);
+  };
+
   const payAdvanceMutation = useMutation({
     mutationFn: async () => {
       const orderRes = await customerApi.payments.createOrder(
         { bookingId: id!, purpose: 'ADVANCE' },
         `mob-adv-${id}-${Date.now()}`
       );
-      await customerApi.payments.sandboxComplete(orderRes.data.transaction.id);
+      await completeOrder(orderRes.data);
       return orderRes.data;
     },
     onSuccess: () => {
@@ -52,7 +91,7 @@ export default function MobileBookingDetailScreen() {
         { bookingId: id!, bookingItemId, purpose: 'BALANCE' },
         `mob-bal-${bookingItemId}-${Date.now()}`
       );
-      await customerApi.payments.sandboxComplete(orderRes.data.transaction.id);
+      await completeOrder(orderRes.data);
       return orderRes.data;
     },
     onSuccess: (data) => {

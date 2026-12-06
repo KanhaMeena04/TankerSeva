@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { LiveMap } from '../../src/components/LiveMap';
 import { io } from 'socket.io-client';
 import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
 import type { TrackingPointDTO } from '@tankerseva/shared-types';
@@ -48,17 +48,7 @@ export default function LiveTrackingMapScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        region={{
-          latitude: lat,
-          longitude: lon,
-          latitudeDelta: 0.03,
-          longitudeDelta: 0.03,
-        }}
-      >
-        <Marker coordinate={{ latitude: lat, longitude: lon }} title="Water Tanker" />
-      </MapView>
+      <LiveMap latitude={lat} longitude={lon} title="Water Tanker" />
 
       <View style={styles.overlay}>
         <Text style={styles.title}>Live Tanker Tracking</Text>

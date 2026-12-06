@@ -42,6 +42,21 @@ export const passwordLoginSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
+export const pinLoginSchema = z.object({
+  mobile: mobileSchema,
+  pin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits'),
+  role: z
+    .enum([USER_ROLES.CUSTOMER, USER_ROLES.SUPPLIER_OWNER, USER_ROLES.DRIVER])
+    .default(USER_ROLES.SUPPLIER_OWNER),
+});
+
+export const supplierPinRegisterSchema = z.object({
+  name: z.string().trim().min(2, 'Name is required').max(100),
+  mobile: mobileSchema,
+  pin: z.string().trim().regex(/^\d{4}$/, 'Set a 4-digit login PIN'),
+  email: z.string().trim().email().optional(),
+});
+
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(20),
 });

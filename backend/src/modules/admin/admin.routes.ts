@@ -25,7 +25,7 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
-import { generateCode, hashPassword } from '../../utils/crypto.js';
+import { generateCode, generateNumericOtp, hashPassword } from '../../utils/crypto.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { parsePagination } from '../../utils/pagination.js';
 import { sendPaginated, sendSuccess } from '../../utils/response.js';
@@ -52,8 +52,7 @@ import { WalletTransactionModel } from '../wallets/walletTransaction.model.js';
 import { getOrCreateWallet } from '../wallets/wallet.service.js';
 import { ServiceZoneModel } from '../zones/serviceZone.model.js';
 import { AuditLogModel } from './auditLog.model.js';
-import { getPlatformBusinessConfig } from './settings.service.js';
-import { SystemSettingModel } from './systemSetting.model.js';
+import { getAdminSettingsOverview, saveAdminSettings } from './settings.service.js';
 
 export const adminRouter = Router();
 adminRouter.use(authenticate);
@@ -329,10 +328,11 @@ adminRouter.post(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       assertCityScope(req.actor, req.body.cityId);
-      const temporaryPassword = generateCode('TS');
+      const loginPin: string = req.body.loginPin || generateNumericOtp(4);
       const { profile } = await onboardSupplier({
         onboardingMode: 'ADMIN',
-        temporaryPassword,
+        loginPin,
+        temporaryPassword: loginPin,
         ...req.body,
       });
       await recordAuditLog({
@@ -348,10 +348,11 @@ adminRouter.post(
         {
           ...profile.toObject(),
           id: String(profile._id),
-          temporaryPassword,
-          temporaryPin: temporaryPassword,
+          temporaryPassword: loginPin,
+          temporaryPin: loginPin,
+          loginPin,
         },
-        'Supplier onboarded',
+        'Supplier onboarded (Pre-Approved)',
         201
       );
     } catch (err) {
@@ -578,7 +579,7 @@ adminRouter.get(
   requireAdminPermissions(PERMISSIONS.DASHBOARD_VIEW),
   async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const config = await getPlatformBusinessConfig();
+      const config = await getAdminSettingsOverview();
       sendSuccess(res, config);
     } catch (err) {
       next(err);
@@ -591,22 +592,18 @@ adminRouter.patch(
   requireAdminPermissions(PERMISSIONS.SETTINGS_WRITE),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const entries = Object.entries(req.body as Record<string, unknown>);
-      for (const [key, value] of entries) {
-        await SystemSettingModel.findOneAndUpdate(
-          { key },
-          { $set: { key, value, updatedBy: req.actor!.userId } },
-          { upsert: true }
-        );
-      }
+      const redacted = await saveAdminSettings(
+        req.body as Record<string, unknown>,
+        req.actor!.userId
+      );
       await recordAuditLog({
         actor: req.actor,
         action: 'UPDATE_SYSTEM_SETTINGS',
         resourceType: 'SystemSetting',
         resourceId: 'global',
-        afterState: req.body,
+        afterState: redacted,
       });
-      sendSuccess(res, await getPlatformBusinessConfig(), 'Settings updated');
+      sendSuccess(res, await getAdminSettingsOverview(), 'Settings updated');
     } catch (err) {
       next(err);
     }

@@ -10,7 +10,8 @@ import {
 import type { AuthTokens, UserDTO } from '@tankerseva/shared-types';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
-import { BadRequestError, ForbiddenError, UnauthorizedError } from '../../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, UnauthorizedError } from '../../utils/errors.js';
+import { sendSecurityEmail, sendSmsOtp } from '../../services/messaging.service.js';
 import {
   generateNumericOtp,
   hashOtp,
@@ -89,6 +90,17 @@ export async function requestOtp(params: {
   role: UserRole;
   purpose: 'LOGIN' | 'REGISTER' | 'PASSWORD_RESET';
 }): Promise<{ expiresInSeconds: number; devOtp?: string }> {
+  if (params.purpose === 'REGISTER') {
+    const existing = await UserModel.findOne({
+      mobile: params.mobile,
+      role: params.role,
+      isDeleted: false,
+    });
+    if (existing) {
+      throw new ConflictError('Mobile number is already registered. Please login instead.');
+    }
+  }
+
   const otp = generateNumericOtp(6);
   const subject = `${params.mobile}:${params.role}`;
   const otpHash = hashOtp(otp, subject);
@@ -102,6 +114,7 @@ export async function requestOtp(params: {
     expiresAt: new Date(Date.now() + env.OTP_EXPIRY_SECONDS * 1000),
   });
 
+  await sendSmsOtp(params.mobile, otp);
   logger.info({ mobile: params.mobile, role: params.role }, 'OTP generated and queued for SMS');
 
   return {
@@ -192,6 +205,89 @@ export async function loginWithPassword(params: {
   const matched = await verifyPassword(params.password, user.passwordHash);
   if (!matched) {
     throw new UnauthorizedError('Invalid credentials');
+  }
+
+  const tokens = await issueAuthTokens(user);
+  return { user: mapUserToDTO(user), tokens };
+}
+
+export async function registerSupplierWithPin(params: {
+  name: string;
+  mobile: string;
+  pin: string;
+  email?: string;
+}): Promise<{ user: UserDTO; tokens: AuthTokens }> {
+  const existing = await UserModel.findOne({
+    mobile: params.mobile,
+    role: USER_ROLES.SUPPLIER_OWNER,
+    isDeleted: false,
+  });
+
+  if (existing) {
+    throw new ConflictError('Supplier account already exists for this mobile. Please login.');
+  }
+
+  if (params.email) {
+    const emailConflict = await UserModel.findOne({
+      email: params.email.toLowerCase(),
+      isDeleted: false,
+    });
+    if (emailConflict) {
+      throw new ConflictError('This email is already registered with another account.');
+    }
+  }
+
+  const loginPinHash = await hashPassword(params.pin);
+  const user = await UserModel.create({
+    mobile: params.mobile,
+    email: params.email?.toLowerCase(),
+    name: params.name,
+    role: USER_ROLES.SUPPLIER_OWNER,
+    loginPinHash,
+    passwordHash: loginPinHash,
+    language: 'en',
+  });
+
+  if (params.email) {
+    await sendSecurityEmail({
+      toEmail: params.email.toLowerCase(),
+      toName: params.name,
+      subject: 'TankerSeva Partner Account Created',
+      htmlContent: `<p>Hi ${params.name},</p><p>Your TankerSeva Partner account for <strong>${params.mobile}</strong> has been created with a 4-digit security PIN.</p><p>Please complete your business &amp; KYC onboarding in the app. Admin approval is required before receiving bookings.</p>`,
+    });
+  }
+
+  const tokens = await issueAuthTokens(user);
+  return { user: mapUserToDTO(user), tokens };
+}
+
+export async function loginWithPin(params: {
+  mobile: string;
+  pin: string;
+  role: UserRole;
+}): Promise<{ user: UserDTO; tokens: AuthTokens }> {
+  const user = await UserModel.findOne({
+    mobile: params.mobile,
+    role: params.role,
+    isDeleted: false,
+  }).select('+loginPinHash +passwordHash');
+
+  if (!user) {
+    throw new UnauthorizedError('Invalid mobile number or 4-digit PIN');
+  }
+
+  if (user.isBlocked || !user.isActive) {
+    throw new ForbiddenError('Account is suspended or blocked');
+  }
+
+  const hashToCheck = user.loginPinHash ?? user.passwordHash;
+  if (!hashToCheck) {
+    throw new UnauthorizedError('4-digit PIN is not set for this account. Please use OTP login.');
+  }
+
+  const matched = await verifyPassword(params.pin, hashToCheck);
+  if (!matched) {
+    throw new UnauthorizedError('Invalid mobile number or 4-digit PIN');
   }
 
   const tokens = await issueAuthTokens(user);

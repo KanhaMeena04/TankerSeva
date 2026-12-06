@@ -40,6 +40,10 @@ export function createTankerSevaApi(client: HttpClient) {
       }) => client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/verify-otp', body),
       passwordLogin: (body: { identifier: string; password: string }) =>
         client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/login', body),
+      pinLogin: (body: { mobile: string; pin: string; role?: string }) =>
+        client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/pin-login', body),
+      supplierRegister: (body: { name: string; mobile: string; pin: string; email?: string }) =>
+        client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/supplier-register', body),
       me: () => client.get<{ user: UserDTO }>('/auth/me'),
       logout: (refreshToken?: string) => client.post<{ loggedOut: boolean }>('/auth/logout', { refreshToken }),
       changePassword: (body: { currentPassword?: string; newPassword: string }) =>
@@ -125,7 +129,15 @@ export function createTankerSevaApi(client: HttpClient) {
       ) =>
         client.post<{
           transaction: PaymentTransactionDTO;
-          gatewayOrder: { orderId: string; amountMinor: number; currency: string; keyId: string; provider: string };
+          gatewayOrder: {
+            orderId: string;
+            amountMinor: number;
+            currency: string;
+            keyId: string;
+            provider: string;
+            paymentSessionId?: string;
+            cashfreeEnv?: 'sandbox' | 'production';
+          };
         }>('/payments/create-order', body, { 'Idempotency-Key': idempotencyKey }),
       verifyOrder: (body: {
         transactionId: string;
@@ -133,6 +145,11 @@ export function createTankerSevaApi(client: HttpClient) {
         gatewayPaymentId: string;
         gatewaySignature: string;
       }) => client.post<{ verified: boolean; transaction: PaymentTransactionDTO }>('/payments/verify', body),
+      verifyCashfree: (transactionId: string) =>
+        client.post<{ verified: boolean; transaction: PaymentTransactionDTO }>(
+          '/payments/cashfree/verify',
+          { transactionId }
+        ),
       sandboxComplete: (transactionId: string) =>
         client.post<{ verified: boolean; transaction: PaymentTransactionDTO }>(
           '/payments/sandbox-complete',

@@ -1,7 +1,6 @@
-﻿import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   Clock,
-  Droplets,
   MapPin,
   Menu,
   MessageCircle,
@@ -86,9 +85,11 @@ export function MainLayout() {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#013328] text-white shadow-sm">
-              <Droplets className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="TankerSeva"
+              className="h-10 w-10 rounded-xl object-contain shadow-sm"
+            />
             <div>
               <span className="text-xl font-extrabold tracking-tight text-[#100C0D]">
                 TankerSeva
@@ -237,8 +238,12 @@ export function MainLayout() {
       <footer className="border-t border-slate-800 bg-[#100C0D] text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
-            <div className="flex items-center gap-2 text-white">
-              <Droplets className="h-5 w-5 text-[#CC8B65]" />
+            <div className="flex items-center gap-2.5 text-white">
+              <img
+                src="/logo.png"
+                alt="TankerSeva"
+                className="h-9 w-9 rounded-lg object-contain bg-white/95 p-0.5"
+              />
               <span className="text-lg font-bold">TankerSeva</span>
             </div>
             <p className="mt-3 text-sm text-slate-400">

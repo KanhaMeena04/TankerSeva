@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
+import { getIntegrationConfig } from '../modules/admin/settings.service.js';
 
 export interface StoredFileResult {
   fileKey: string;
@@ -17,6 +18,29 @@ export async function saveUploadedFile(
 ): Promise<StoredFileResult> {
   const safeExt = path.extname(originalName).replace(/[^a-zA-Z0-9.]/g, '') || '.bin';
   const fileKey = `${folder}/${Date.now()}-${crypto.randomUUID()}${safeExt}`;
+
+  const integration = await getIntegrationConfig();
+  if (integration.storageProvider === 'imagekit' && integration.imagekitPrivateKey) {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(buffer)], { type: mimeType }), path.basename(fileKey));
+    form.append('fileName', path.basename(fileKey));
+    form.append('folder', `/${folder}`);
+
+    const authHeader = `Basic ${Buffer.from(`${integration.imagekitPrivateKey}:`).toString('base64')}`;
+    const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+      method: 'POST',
+      headers: { Authorization: authHeader },
+      body: form,
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { filePath?: string; url?: string };
+      return {
+        fileKey: json.url || json.filePath || fileKey,
+        sizeBytes: buffer.length,
+        mimeType,
+      };
+    }
+  }
 
   const baseDir = path.resolve(env.LOCAL_UPLOAD_DIR);
   const fullPath = path.join(baseDir, fileKey);

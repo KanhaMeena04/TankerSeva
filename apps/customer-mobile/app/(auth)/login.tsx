@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiClientError } from '@tankerseva/api-client';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
@@ -52,6 +52,11 @@ export default function CustomerLoginScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.hero}>
+        <Image
+          source={require('../../assets/logo.png')}
+          style={{ width: 68, height: 68, borderRadius: 16, marginBottom: 10 }}
+          resizeMode="contain"
+        />
         <Text style={styles.brand}>TankerSeva</Text>
         <Text style={styles.subtitle}>Clean Water Tankers Delivered On Time</Text>
       </View>

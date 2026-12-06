@@ -2,8 +2,10 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import {
   changePasswordSchema,
   passwordLoginSchema,
+  pinLoginSchema,
   refreshTokenSchema,
   requestOtpSchema,
+  supplierPinRegisterSchema,
   verifyOtpSchema,
 } from '@tankerseva/shared-schemas';
 import { authenticate, type AuthenticatedRequest } from '../../middlewares/auth.js';
@@ -15,7 +17,9 @@ import { UserModel } from '../users/user.model.js';
 import {
   changeUserPassword,
   loginWithPassword,
+  loginWithPin,
   mapUserToDTO,
+  registerSupplierWithPin,
   requestOtp,
   revokeSession,
   rotateRefreshToken,
@@ -60,6 +64,34 @@ authRouter.post(
     try {
       const result = await loginWithPassword(req.body);
       sendSuccess(res, result, 'Logged in successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/pin-login',
+  authRateLimiter,
+  validateBody(pinLoginSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await loginWithPin(req.body);
+      sendSuccess(res, result, 'Logged in with PIN');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/supplier-register',
+  authRateLimiter,
+  validateBody(supplierPinRegisterSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await registerSupplierWithPin(req.body);
+      sendSuccess(res, result, 'Supplier account created', 201);
     } catch (err) {
       next(err);
     }

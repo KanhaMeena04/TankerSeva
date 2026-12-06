@@ -12,13 +12,16 @@ import {
   type PaymentPurpose,
 } from '@tankerseva/shared-constants';
 import { env } from '../../config/env.js';
+import { logger } from '../../config/logger.js';
 import { BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError } from '../../utils/errors.js';
 import { generateCode } from '../../utils/crypto.js';
+import { getIntegrationConfig } from '../admin/settings.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
 import { confirmBookingAfterAdvancePayment } from '../bookings/booking.service.js';
 import { dispatchNotification } from '../notifications/notification.service.js';
 import { RefundModel } from '../refunds/refund.model.js';
+import { UserModel } from '../users/user.model.js';
 import { getOrCreateWallet, settleItemToSupplierWallet } from '../wallets/wallet.service.js';
 import { WalletAccountModel } from '../wallets/walletAccount.model.js';
 import { WalletTransactionModel } from '../wallets/walletTransaction.model.js';
@@ -101,11 +104,61 @@ export async function createPaymentOrder(params: {
     throw new BadRequestError('Payment amount must be greater than zero');
   }
 
+  const cfg = await getIntegrationConfig();
   const gatewayOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
   const provider =
-    env.PAYMENT_GATEWAY_PROVIDER === 'cashfree'
+    cfg.paymentGatewayProvider === 'cashfree'
       ? PAYMENT_PROVIDERS.CASHFREE
       : PAYMENT_PROVIDERS.RAZORPAY;
+
+  let paymentSessionId: string | undefined;
+
+  if (
+    provider === PAYMENT_PROVIDERS.CASHFREE &&
+    env.NODE_ENV !== 'test' &&
+    cfg.cashfreeAppId &&
+    cfg.cashfreeSecretKey
+  ) {
+    const customer = await UserModel.findById(params.userId).lean();
+    const cfBase =
+      cfg.cashfreeEnv === 'sandbox'
+        ? 'https://sandbox.cashfree.com/pg/orders'
+        : 'https://api.cashfree.com/pg/orders';
+    const orderAmountInr = Number((amountMinor / 100).toFixed(2));
+    const cleanPhone = (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
+
+    const cfRes = await fetch(cfBase, {
+      method: 'POST',
+      headers: {
+        'x-client-id': cfg.cashfreeAppId,
+        'x-client-secret': cfg.cashfreeSecretKey,
+        'x-api-version': '2023-08-01',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        order_id: gatewayOrderId,
+        order_amount: orderAmountInr,
+        order_currency: 'INR',
+        customer_details: {
+          customer_id: params.userId,
+          customer_name: customer?.name || 'TankerSeva Customer',
+          customer_email: customer?.email || 'customer@tankerseva.com',
+          customer_phone: cleanPhone,
+        },
+        order_meta: {
+          return_url: `${env.PUBLIC_WEB_URL}/bookings/${params.bookingId}?order_id={order_id}`,
+        },
+      }),
+    });
+
+    if (cfRes.ok) {
+      const cfData = (await cfRes.json()) as { payment_session_id?: string };
+      paymentSessionId = cfData.payment_session_id;
+    } else {
+      const errText = await cfRes.text();
+      logger.warn({ status: cfRes.status, errText, gatewayOrderId }, 'Cashfree order creation returned non-OK');
+    }
+  }
 
   const transaction = await PaymentTransactionModel.create({
     bookingId: booking._id,
@@ -126,10 +179,76 @@ export async function createPaymentOrder(params: {
       orderId: gatewayOrderId,
       amountMinor,
       currency: 'INR',
-      keyId: env.RAZORPAY_KEY_ID,
+      keyId: provider === PAYMENT_PROVIDERS.CASHFREE ? cfg.cashfreeAppId ?? '' : cfg.razorpayKeyId,
       provider,
+      paymentSessionId,
+      cashfreeEnv: cfg.cashfreeEnv,
     },
   };
+}
+
+export async function verifyCashfreeOrder(transactionId: string) {
+  const tx = await PaymentTransactionModel.findById(transactionId);
+  if (!tx) throw new NotFoundError('Payment transaction');
+  if (tx.status === PAYMENT_STATUSES.CAPTURED) {
+    return { verified: true, transaction: serializePaymentTx(tx) };
+  }
+
+  const cfg = await getIntegrationConfig();
+  if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey || !tx.gatewayOrderId) {
+    throw new BadRequestError('Cashfree credentials or order ID missing');
+  }
+
+  const cfBase =
+    cfg.cashfreeEnv === 'sandbox'
+      ? `https://sandbox.cashfree.com/pg/orders/${tx.gatewayOrderId}`
+      : `https://api.cashfree.com/pg/orders/${tx.gatewayOrderId}`;
+
+  const res = await fetch(cfBase, {
+    headers: {
+      'x-client-id': cfg.cashfreeAppId,
+      'x-client-secret': cfg.cashfreeSecretKey,
+      'x-api-version': '2023-08-01',
+    },
+  });
+
+  if (!res.ok) {
+    throw new BadRequestError('Could not verify Cashfree order status');
+  }
+
+  const orderData = (await res.json()) as { order_status?: string; cf_order_id?: string | number };
+  if (orderData.order_status !== 'PAID') {
+    throw new BadRequestError(`Cashfree order status is ${orderData.order_status ?? 'PENDING'}`);
+  }
+
+  const paymentId = String(orderData.cf_order_id ?? tx.gatewayOrderId);
+  const signature = computeGatewaySignature(tx.gatewayOrderId, paymentId);
+  return verifyGatewayPayment({
+    transactionId: String(tx._id),
+    gatewayOrderId: tx.gatewayOrderId,
+    gatewayPaymentId: paymentId,
+    gatewaySignature: signature,
+  });
+}
+
+export async function executeCashfreePayout(params: {
+  transferId: string;
+  amountInr: number;
+  beneId: string;
+  name: string;
+  phone: string;
+  bankAccount?: string;
+  ifsc?: string;
+}) {
+  const cfg = await getIntegrationConfig();
+  if (!cfg.cashfreePayoutClientId || !cfg.cashfreePayoutClientSecret) {
+    return { mode: 'LEDGER_SETTLED', transferId: params.transferId };
+  }
+  logger.info(
+    { transferId: params.transferId, amountInr: params.amountInr, beneId: params.beneId },
+    'Cashfree Payout credentials configured — ready for bank transfer'
+  );
+  return { mode: 'CASHFREE_PAYOUT_READY', transferId: params.transferId };
 }
 
 export async function verifyGatewayPayment(params: {

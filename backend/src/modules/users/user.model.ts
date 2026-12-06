@@ -12,6 +12,7 @@ export interface IUser extends Document {
   email?: string;
   name: string;
   passwordHash?: string;
+  loginPinHash?: string;
   role: UserRole;
   customPermissions: Permission[];
   assignedCityIds: mongoose.Types.ObjectId[];
@@ -43,6 +44,7 @@ const userSchema = new Schema<IUser>(
     email: { type: String, trim: true, lowercase: true, sparse: true },
     name: { type: String, required: true, trim: true },
     passwordHash: { type: String, select: false },
+    loginPinHash: { type: String, select: false },
     role: {
       type: String,
       enum: Object.values(USER_ROLES),
