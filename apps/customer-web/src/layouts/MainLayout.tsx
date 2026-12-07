@@ -84,20 +84,12 @@ export function MainLayout() {
       {/* Main Sticky Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center">
             <img
               src="/logo.png"
               alt="TankerSeva"
-              className="h-10 w-10 rounded-xl object-contain shadow-sm"
+              className="h-10 w-auto object-contain"
             />
-            <div>
-              <span className="text-xl font-extrabold tracking-tight text-[#100C0D]">
-                TankerSeva
-              </span>
-              <span className="block text-[11px] font-medium text-[#CC8B65]">
-                Verified Water Tankers
-              </span>
-            </div>
           </Link>
 
           <nav className="hidden items-center gap-7 lg:flex">
@@ -238,13 +230,12 @@ export function MainLayout() {
       <footer className="border-t border-slate-800 bg-[#100C0D] text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
-            <div className="flex items-center gap-2.5 text-white">
+            <div className="flex items-center">
               <img
                 src="/logo.png"
                 alt="TankerSeva"
-                className="h-9 w-9 rounded-lg object-contain bg-white/95 p-0.5"
+                className="h-10 w-auto rounded-lg bg-white/95 px-2.5 py-1 object-contain"
               />
-              <span className="text-lg font-bold">TankerSeva</span>
             </div>
             <p className="mt-3 text-sm text-slate-400">
               Multi-city on-demand and scheduled water tanker marketplace with verified suppliers,
