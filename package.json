@@ -25,7 +25,8 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "seed": "pnpm --filter @tankerseva/backend seed",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "eas-build-pre-install": "pnpm build:packages"
   },
   "devDependencies": {
     "eslint": "^9.21.0",
