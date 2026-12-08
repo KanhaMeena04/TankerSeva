@@ -23,7 +23,7 @@ function StatusBadge({ status }: { status: string }) {
       : status === 'CANCELLED'
         ? 'bg-red-100 text-red-700'
         : status === 'IN_TRANSIT' || status === 'TRIP_STARTED' || status === 'ARRIVED'
-          ? 'bg-[#E3DCD2] text-[#013328]'
+          ? 'bg-[#D9E8EF] text-[#0878C9]'
           : 'bg-amber-100 text-amber-800';
   return (
     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}`}>
@@ -53,7 +53,7 @@ export function CustomerDashboardPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#100C0D]">Welcome, {user?.name ?? 'Customer'}</h1>
+          <h1 className="text-2xl font-bold text-[#123456]">Welcome, {user?.name ?? 'Customer'}</h1>
           <p className="text-sm text-slate-600">Manage your water tanker deliveries, payments, and addresses.</p>
         </div>
         <Link
@@ -68,7 +68,7 @@ export function CustomerDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Link to="/bookings" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
           <div className="text-xs font-medium text-slate-500">Total Recent Orders</div>
-          <div className="mt-1 text-2xl font-bold text-[#100C0D]">{bookings.length}</div>
+          <div className="mt-1 text-2xl font-bold text-[#123456]">{bookings.length}</div>
         </Link>
         <Link to="/payments" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
           <div className="text-xs font-medium text-slate-500">Payments & Receipts</div>
@@ -86,7 +86,7 @@ export function CustomerDashboardPage() {
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="text-base font-bold text-[#100C0D]">Recent Bookings</h2>
+          <h2 className="text-base font-bold text-[#123456]">Recent Bookings</h2>
           <Link to="/bookings" className="text-xs font-semibold text-brand-primary hover:underline">
             View All
           </Link>
@@ -108,11 +108,11 @@ export function CustomerDashboardPage() {
               <Link
                 key={b.id}
                 to={`/bookings/${b.id}`}
-                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#F7F4EF] transition"
+                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#F2FAFD] transition"
               >
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-sm font-bold text-[#100C0D]">{b.bookingCode}</span>
+                    <span className="font-mono text-sm font-bold text-[#123456]">{b.bookingCode}</span>
                     <StatusBadge status={b.status} />
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
@@ -120,7 +120,7 @@ export function CustomerDashboardPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold text-[#100C0D]">
+                  <div className="text-sm font-bold text-[#123456]">
                     {formatCurrencyMinor(b.totalAmountMinor)}
                   </div>
                   <div className="text-xs text-slate-500">
@@ -150,7 +150,7 @@ export function MyBookingsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-[#100C0D]">My Bookings</h1>
+        <h1 className="text-2xl font-bold text-[#123456]">My Bookings</h1>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -178,7 +178,7 @@ export function MyBookingsPage() {
             <div key={b.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono font-bold text-[#100C0D]">{b.bookingCode}</span>
+                  <span className="font-mono font-bold text-[#123456]">{b.bookingCode}</span>
                   <StatusBadge status={b.status} />
                   <span className="text-xs rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
                     {b.bookingType}
@@ -191,12 +191,12 @@ export function MyBookingsPage() {
               </div>
               <div className="flex items-center gap-4">
                 <div className="text-right">
-                  <div className="text-sm font-bold text-[#100C0D]">{formatCurrencyMinor(b.totalAmountMinor)}</div>
+                  <div className="text-sm font-bold text-[#123456]">{formatCurrencyMinor(b.totalAmountMinor)}</div>
                   <div className="text-xs text-slate-500">{b.items.length} Tanker(s)</div>
                 </div>
                 <Link
                   to={`/bookings/${b.id}`}
-                  className="rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-[#E3DCD2]/60"
+                  className="rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-[#D9E8EF]/60"
                 >
                   Details
                 </Link>
@@ -343,7 +343,7 @@ export function BookingDetailsPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold font-mono text-[#100C0D]">{booking.bookingCode}</h1>
+            <h1 className="text-xl font-bold font-mono text-[#123456]">{booking.bookingCode}</h1>
             <StatusBadge status={booking.status} />
           </div>
           <p className="mt-1 text-xs text-slate-500">
@@ -400,7 +400,7 @@ export function BookingDetailsPage() {
               <div className="flex items-center gap-2.5">
                 <Truck className="h-5 w-5 text-brand-primary" />
                 <div>
-                  <div className="font-bold text-[#100C0D]">
+                  <div className="font-bold text-[#123456]">
                     {item.waterCategory === 'DRINKING' ? 'Drinking Water' : 'Non-Drinking Water'} —{' '}
                     {item.capacityLiters.toLocaleString()} L
                   </div>
@@ -408,7 +408,7 @@ export function BookingDetailsPage() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-[#100C0D]">{formatCurrencyMinor(item.pricing.totalMinor)}</div>
+                <div className="font-bold text-[#123456]">{formatCurrencyMinor(item.pricing.totalMinor)}</div>
                 <div className="text-xs text-slate-500">
                   Balance: {formatCurrencyMinor(item.pricing.remainingAmountMinor)} ({item.remainingPaymentStatus})
                 </div>
@@ -427,8 +427,8 @@ export function BookingDetailsPage() {
             )}
 
             {item.supplierDetailsVisible && item.supplierSnapshot ? (
-              <div className="rounded-xl bg-[#F7F4EF] p-4 text-xs space-y-1">
-                <div className="font-semibold text-[#100C0D]">
+              <div className="rounded-xl bg-[#F2FAFD] p-4 text-xs space-y-1">
+                <div className="font-semibold text-[#123456]">
                   Assigned Supplier: {item.supplierSnapshot.businessName}
                 </div>
                 <div className="text-slate-600">
@@ -442,7 +442,7 @@ export function BookingDetailsPage() {
                 )}
               </div>
             ) : booking.bookingType === 'SCHEDULED' && item.supplierVisibleToCustomerAt ? (
-              <div className="rounded-xl bg-[#E3DCD2]/60 px-4 py-3 text-xs text-[#013328] flex items-center gap-2">
+              <div className="rounded-xl bg-[#D9E8EF]/60 px-4 py-3 text-xs text-[#0878C9] flex items-center gap-2">
                 <Clock className="h-4 w-4" />
                 <span>
                   Supplier & vehicle details become visible 2 hours before your slot (

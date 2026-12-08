@@ -44,7 +44,7 @@ export function CustomersAdminPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[#100C0D]">Customer Management</h1>
+      <h1 className="text-xl font-bold text-[#123456]">Customer Management</h1>
       <DataTable columns={columns} data={data?.data.items ?? []} searchPlaceholder="Search customers..." />
     </div>
   );
@@ -71,7 +71,7 @@ export function SupportAdminPage() {
       header: 'Issue & Reply',
       cell: ({ row }) => (
         <div className="space-y-1 max-w-md">
-          <div className="font-semibold text-[#100C0D]">{row.original.subject}</div>
+          <div className="font-semibold text-[#123456]">{row.original.subject}</div>
           <div className="text-xs text-slate-600">{row.original.description}</div>
           {row.original.resolutionNotes && (
             <div className="text-xs text-emerald-700 bg-emerald-50 rounded px-2 py-1">
@@ -105,7 +105,7 @@ export function SupportAdminPage() {
                     notes: replyText[tid] || 'Under review by support team',
                   })
                 }
-                className="rounded bg-[#CC8B65] px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded bg-[#0878C9] px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Reply
               </button>
@@ -133,7 +133,7 @@ export function SupportAdminPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[#100C0D]">Support Tickets</h1>
+      <h1 className="text-xl font-bold text-[#123456]">Support Tickets</h1>
       <DataTable columns={columns} data={data?.data ?? []} searchPlaceholder="Search tickets..." />
     </div>
   );
@@ -158,7 +158,7 @@ export function AuditLogsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[#100C0D]">Administrative Audit Logs</h1>
+      <h1 className="text-xl font-bold text-[#123456]">Administrative Audit Logs</h1>
       <DataTable columns={columns} data={data?.data.items ?? []} searchPlaceholder="Filter logs..." />
     </div>
   );
@@ -301,7 +301,7 @@ export function SettingsAdminPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h1 className="text-xl font-bold text-[#100C0D]">Global Platform Configuration (Live Business Rules)</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Global Platform Configuration (Live Business Rules)</h1>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-medium text-slate-600">Default Instant Advance %</label>
@@ -348,7 +348,7 @@ export function SettingsAdminPage() {
       {/* Dynamic Third-Party APIs & Keys */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
         <div>
-          <h2 className="text-lg font-bold text-[#100C0D]">
+          <h2 className="text-lg font-bold text-[#123456]">
             Third-Party Integrations &amp; API Keys (Live Without Restart)
           </h2>
           <p className="mt-1 text-xs text-slate-500">
@@ -360,7 +360,7 @@ export function SettingsAdminPage() {
 
         {/* Payment Gateway */}
         <div className="border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-bold text-[#013328]">
+          <h3 className="text-sm font-bold text-[#0878C9]">
             Payment Gateway — Cashfree (Pay-In &amp; Payouts) / Razorpay
           </h3>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -407,7 +407,7 @@ export function SettingsAdminPage() {
 
         {/* Brevo SMS & Email */}
         <div className="border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-bold text-[#013328]">Brevo (SMS OTP &amp; Security Emails)</h3>
+          <h3 className="text-sm font-bold text-[#0878C9]">Brevo (SMS OTP &amp; Security Emails)</h3>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600">Brevo API Key</label>
@@ -430,7 +430,7 @@ export function SettingsAdminPage() {
 
         {/* Firebase Admin */}
         <div className="border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-bold text-[#013328]">Firebase Admin (FCM Push &amp; Auth)</h3>
+          <h3 className="text-sm font-bold text-[#0878C9]">Firebase Admin (FCM Push &amp; Auth)</h3>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600">Project ID</label>
@@ -449,7 +449,7 @@ export function SettingsAdminPage() {
 
         {/* ImageKit & Google Maps */}
         <div className="border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-bold text-[#013328]">ImageKit.io Storage &amp; Google Maps</h3>
+          <h3 className="text-sm font-bold text-[#0878C9]">ImageKit.io Storage &amp; Google Maps</h3>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600">Storage Provider</label>

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { CityDTO } from '@tankerseva/shared-types';
@@ -162,7 +162,7 @@ export function CitiesPage() {
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <h2 className="text-base font-bold text-[#100C0D]">Add / Configure City (Zero Code Expansion)</h2>
+        <h2 className="text-base font-bold text-[#123456]">Add / Configure City (Zero Code Expansion)</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <input required placeholder="City Name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <input required placeholder="Code (e.g. DEL)" value={code} onChange={(e) => setCode(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
@@ -189,7 +189,7 @@ export function CitiesPage() {
             }}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
           >
-            <h3 className="text-base font-bold text-[#100C0D]">Add Service Zone & Geofence</h3>
+            <h3 className="text-base font-bold text-[#123456]">Add Service Zone & Geofence</h3>
             <div className="grid grid-cols-2 gap-3">
               <select value={activeCityId} onChange={(e) => setSelectedCityId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {citiesList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -225,7 +225,7 @@ export function CitiesPage() {
             }}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
           >
-            <h3 className="text-base font-bold text-[#100C0D]">Scheduled Slots, Cutoff & Blackout Dates</h3>
+            <h3 className="text-base font-bold text-[#123456]">Scheduled Slots, Cutoff & Blackout Dates</h3>
             <div className="grid grid-cols-2 gap-3">
               <select value={activeCityId} onChange={(e) => setSelectedCityId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 {citiesList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

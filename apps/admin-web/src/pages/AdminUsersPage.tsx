@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { ADMIN_ROLES, type UserRole } from '@tankerseva/shared-constants';
@@ -60,7 +60,7 @@ export function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-brand-primary" />
-        <h1 className="text-xl font-bold text-[#100C0D]">Admin Users & Role-Based Permissions</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Admin Users & Role-Based Permissions</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
@@ -118,8 +118,8 @@ export function AdminUsersPage() {
           <tbody className="divide-y divide-slate-100">
             {admins.map((a) => (
               <tr key={a.id}>
-                <td className="px-4 py-3 font-semibold text-[#100C0D]">{a.name}</td>
-                <td className="px-4 py-3"><span className="rounded bg-[#E3DCD2] px-2 py-0.5 text-xs font-semibold text-brand-primary">{a.role}</span></td>
+                <td className="px-4 py-3 font-semibold text-[#123456]">{a.name}</td>
+                <td className="px-4 py-3"><span className="rounded bg-[#D9E8EF] px-2 py-0.5 text-xs font-semibold text-brand-primary">{a.role}</span></td>
                 <td className="px-4 py-3 text-xs text-slate-600">{a.email} · {a.mobile}</td>
                 <td className="px-4 py-3 text-xs text-slate-500">{a.permissions.length} granted</td>
                 <td className="px-4 py-3">

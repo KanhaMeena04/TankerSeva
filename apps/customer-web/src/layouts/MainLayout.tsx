@@ -39,13 +39,13 @@ export function MainLayout() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F4EF] text-[#100C0D]">
+    <div className="flex min-h-screen flex-col bg-[#F2FAFD] text-[#123456]">
       {/* Top Utility Bar */}
-      <div className="bg-[#100C0D] text-xs text-slate-200">
+      <div className="bg-[#123456] text-xs text-slate-200">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-[#CC8B65]" />
+              <MapPin className="h-3.5 w-3.5 text-[#0878C9]" />
               <span>
                 Serving <strong className="font-semibold text-white">{primaryCity}</strong>
                 {extraCitiesCount > 0
@@ -55,7 +55,7 @@ export function MainLayout() {
             </span>
             <span className="hidden text-slate-600 sm:inline">|</span>
             <span className="hidden items-center gap-1.5 sm:inline-flex">
-              <Clock className="h-3.5 w-3.5 text-[#CC8B65]" />
+              <Clock className="h-3.5 w-3.5 text-[#0878C9]" />
               <span>Deliveries 6 AM – 11 PM, 7 days a week</span>
             </span>
           </div>
@@ -63,9 +63,9 @@ export function MainLayout() {
           <div className="flex items-center gap-4">
             <a
               href="tel:+9118001028265"
-              className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#CC8B65]"
+              className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#0878C9]"
             >
-              <PhoneCall className="h-3.5 w-3.5 text-[#CC8B65]" />
+              <PhoneCall className="h-3.5 w-3.5 text-[#0878C9]" />
               <span>+91 1800-102-8265</span>
             </a>
             <a
@@ -100,8 +100,8 @@ export function MainLayout() {
                 className={({ isActive }) =>
                   `text-sm font-medium transition ${
                     isActive
-                      ? 'font-semibold text-[#013328]'
-                      : 'text-slate-600 hover:text-[#013328]'
+                      ? 'font-semibold text-[#0878C9]'
+                      : 'text-slate-600 hover:text-[#0878C9]'
                   }`
                 }
               >
@@ -113,9 +113,9 @@ export function MainLayout() {
           <div className="hidden items-center gap-3 lg:flex">
             <Link
               to={user ? '/bookings' : '/login'}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-[#013328]"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0878C9]"
             >
-              <Navigation className="h-4 w-4 text-[#013328]" />
+              <Navigation className="h-4 w-4 text-[#0878C9]" />
               Track order
             </Link>
 
@@ -123,9 +123,9 @@ export function MainLayout() {
               <>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-[#F7F4EF]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-[#F2FAFD]"
                 >
-                  <User className="h-4 w-4 text-[#013328]" />
+                  <User className="h-4 w-4 text-[#0878C9]" />
                   {user.name.split(' ')[0]}
                 </Link>
                 <button
@@ -141,7 +141,7 @@ export function MainLayout() {
             ) : (
               <Link
                 to="/login"
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#F7F4EF]"
+                className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#F2FAFD]"
               >
                 Login
               </Link>
@@ -149,7 +149,7 @@ export function MainLayout() {
 
             <Link
               to="/book"
-              className="rounded-lg bg-[#013328] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#024738]"
+              className="rounded-lg bg-[#0878C9] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#024738]"
             >
               Book now
             </Link>
@@ -175,7 +175,7 @@ export function MainLayout() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     `rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      isActive ? 'bg-[#E3DCD2]/60 text-[#013328]' : 'text-slate-700 hover:bg-[#F7F4EF]'
+                      isActive ? 'bg-[#D9E8EF]/60 text-[#0878C9]' : 'text-slate-700 hover:bg-[#F2FAFD]'
                     }`
                   }
                 >
@@ -185,9 +185,9 @@ export function MainLayout() {
               <Link
                 to={user ? '/bookings' : '/login'}
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#F7F4EF]"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#F2FAFD]"
               >
-                <Navigation className="h-4 w-4 text-[#013328]" />
+                <Navigation className="h-4 w-4 text-[#0878C9]" />
                 Track order
               </Link>
               <div className="mt-2 flex gap-2 border-t border-slate-100 pt-3">
@@ -201,7 +201,7 @@ export function MainLayout() {
                 <Link
                   to="/book"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-[#013328] py-2.5 text-center text-sm font-semibold text-white"
+                  className="flex-1 rounded-lg bg-[#0878C9] py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Book now
                 </Link>
@@ -227,7 +227,7 @@ export function MainLayout() {
       </a>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 bg-[#100C0D] text-slate-300">
+      <footer className="border-t border-slate-800 bg-[#123456] text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
             <div className="flex items-center">
@@ -274,7 +274,7 @@ export function MainLayout() {
               <li><Link to="/terms" className="hover:text-white">Terms & Conditions</Link></li>
               <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
               <li><Link to="/refund-policy" className="hover:text-white">Refund & Cancellation</Link></li>
-              <li className="flex items-center gap-1.5 pt-1 text-[#CC8B65]">
+              <li className="flex items-center gap-1.5 pt-1 text-[#0878C9]">
                 <PhoneCall className="h-4 w-4" /> +91 1800-102-8265
               </li>
             </ul>

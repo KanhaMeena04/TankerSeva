@@ -1,4 +1,4 @@
-﻿import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   CalendarClock,
@@ -115,9 +115,9 @@ export function PricingShowcasePage() {
   return (
     <div className="bg-white pb-16">
       {/* Header Band */}
-      <section className="border-b border-slate-200 bg-[#E3DCD2] py-12 text-center">
+      <section className="border-b border-slate-200 bg-[#D9E8EF] py-12 text-center">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#100C0D] sm:text-5xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
             Water tanker prices — 5,000 to 20,000 litres
           </h1>
           <p className="mt-4 text-sm text-slate-600 sm:text-base">
@@ -132,7 +132,7 @@ export function PricingShowcasePage() {
               <select
                 value={cityId}
                 onChange={(e) => setCityId(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#100C0D] shadow-sm focus:border-[#013328] focus:outline-none"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#123456] shadow-sm focus:border-[#0878C9] focus:outline-none"
               >
                 {cities.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -148,8 +148,8 @@ export function PricingShowcasePage() {
                 onClick={() => setWaterCategory('DRINKING')}
                 className={`rounded-lg px-6 py-2 text-sm font-semibold transition ${
                   waterCategory === 'DRINKING'
-                    ? 'bg-[#013328] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-[#100C0D]'
+                    ? 'bg-[#0878C9] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#123456]'
                 }`}
               >
                 Drinking
@@ -159,8 +159,8 @@ export function PricingShowcasePage() {
                 onClick={() => setWaterCategory('NON_DRINKING')}
                 className={`rounded-lg px-6 py-2 text-sm font-semibold transition ${
                   waterCategory === 'NON_DRINKING'
-                    ? 'bg-[#013328] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-[#100C0D]'
+                    ? 'bg-[#0878C9] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#123456]'
                 }`}
               >
                 Non-drinking
@@ -182,19 +182,19 @@ export function PricingShowcasePage() {
                 key={cap}
                 className={`relative flex flex-col justify-between rounded-2xl bg-white p-6 ${
                   isHighlighted
-                    ? 'border-2 border-[#013328] shadow-md'
+                    ? 'border-2 border-[#0878C9] shadow-md'
                     : 'border border-slate-200 shadow-sm'
                 }`}
               >
                 {meta.badge && (
-                  <span className="absolute -top-3 left-5 rounded-full bg-[#013328] px-3 py-0.5 text-xs font-bold text-white">
+                  <span className="absolute -top-3 left-5 rounded-full bg-[#0878C9] px-3 py-0.5 text-xs font-bold text-white">
                     {meta.badge}
                   </span>
                 )}
 
                 <div>
                   <p className="text-xs font-semibold text-slate-600">{meta.title}</p>
-                  <p className="mt-2 text-4xl font-extrabold tracking-tight text-[#100C0D]">
+                  <p className="mt-2 text-4xl font-extrabold tracking-tight text-[#123456]">
                     {formatCurrencyMinor(priceMinor)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -223,8 +223,8 @@ export function PricingShowcasePage() {
                   to={`/book?capacity=${cap}&category=${waterCategory}`}
                   className={`mt-6 block w-full rounded-xl py-2.5 text-center text-sm font-semibold transition ${
                     isHighlighted
-                      ? 'bg-[#013328] text-white hover:bg-[#024738]'
-                      : 'border border-[#013328] text-[#013328] hover:bg-[#E3DCD2]/60'
+                      ? 'bg-[#0878C9] text-white hover:bg-[#024738]'
+                      : 'border border-[#0878C9] text-[#0878C9] hover:bg-[#D9E8EF]/60'
                   }`}
                 >
                   Book {cap / 1000} KL
@@ -236,7 +236,7 @@ export function PricingShowcasePage() {
 
         {/* All Prices at a Glance Table */}
         <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-[#100C0D]">All prices at a glance</h2>
+          <h2 className="text-lg font-bold text-[#123456]">All prices at a glance</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
@@ -251,7 +251,7 @@ export function PricingShowcasePage() {
               <tbody className="divide-y divide-slate-100">
                 {CAPACITIES.map((cap) => (
                   <tr key={cap}>
-                    <td className="py-3.5 pr-4 font-bold text-[#100C0D]">{cap / 1000} KL</td>
+                    <td className="py-3.5 pr-4 font-bold text-[#123456]">{cap / 1000} KL</td>
                     <td className="py-3.5 pr-4 font-medium text-slate-800">
                       {formatCurrencyMinor(getPriceMinor('DRINKING', cap))}
                     </td>
@@ -262,7 +262,7 @@ export function PricingShowcasePage() {
                     <td className="py-3.5 text-right">
                       <Link
                         to={`/book?capacity=${cap}&category=${waterCategory}`}
-                        className="inline-block rounded-lg border border-[#013328] px-3.5 py-1.5 text-xs font-semibold text-[#013328] hover:bg-[#E3DCD2]/60"
+                        className="inline-block rounded-lg border border-[#0878C9] px-3.5 py-1.5 text-xs font-semibold text-[#0878C9] hover:bg-[#D9E8EF]/60"
                       >
                         Book
                       </Link>
@@ -278,25 +278,25 @@ export function PricingShowcasePage() {
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3DCD2]/60 text-[#013328]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D9E8EF]/60 text-[#0878C9]">
                 <Navigation className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-[#100C0D]">Distance charge</h3>
+              <h3 className="text-lg font-bold text-[#123456]">Distance charge</h3>
             </div>
             <p className="mt-3 text-sm text-slate-600">
               Delivery is included up to 5 km from the supplier&apos;s filling point. Beyond that, a
               per-km charge applies transparently based on your zone pricing rule.
             </p>
 
-            <div className="mt-5 rounded-xl bg-[#E3DCD2] p-5">
-              <p className="text-xs font-bold text-[#013328]">Work out your price</p>
+            <div className="mt-5 rounded-xl bg-[#D9E8EF] p-5">
+              <p className="text-xs font-bold text-[#0878C9]">Work out your price</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Size</label>
                   <select
                     value={calcSize}
                     onChange={(e) => setCalcSize(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#100C0D]"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#123456]"
                   >
                     {CAPACITIES.map((c) => (
                       <option key={c} value={c}>
@@ -315,11 +315,11 @@ export function PricingShowcasePage() {
                     max={50}
                     value={calcDistanceKm}
                     onChange={(e) => setCalcDistanceKm(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#100C0D]"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#123456]"
                   />
                 </div>
               </div>
-              <p className="mt-4 text-3xl font-extrabold text-[#100C0D]">
+              <p className="mt-4 text-3xl font-extrabold text-[#123456]">
                 {formatCurrencyMinor(calcTotalMinor)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -336,7 +336,7 @@ export function PricingShowcasePage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Sun className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-[#100C0D]">Summer peak pricing</h3>
+                <h3 className="text-lg font-bold text-[#123456]">Summer peak pricing</h3>
               </div>
               <p className="mt-3 text-sm text-slate-600">
                 During peak summer months when demand surges, a zone-level peak multiplier configured
@@ -350,7 +350,7 @@ export function PricingShowcasePage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <RefreshCw className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-[#100C0D]">Cancellations &amp; refunds</h3>
+                <h3 className="text-lg font-bold text-[#123456]">Cancellations &amp; refunds</h3>
               </div>
               <p className="mt-3 text-sm text-slate-600">
                 Cancel free of charge until a tanker is assigned. Advance payments are refunded to
@@ -421,13 +421,13 @@ export function SocietiesPage() {
 
   return (
     <div className="bg-white pb-16">
-      <section className="border-b border-slate-200 bg-[#E3DCD2] py-12 text-center">
+      <section className="border-b border-slate-200 bg-[#D9E8EF] py-12 text-center">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3DCD2] px-3 py-1 text-xs font-semibold text-[#013328]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D9E8EF] px-3 py-1 text-xs font-semibold text-[#0878C9]">
             <Building2 className="h-3.5 w-3.5" />
             For Apartments, Gated Communities &amp; Commercial Sites
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#100C0D] sm:text-5xl">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
             Built for facility managers and associations
           </h1>
           <p className="mt-4 text-sm text-slate-600 sm:text-base">
@@ -446,10 +446,10 @@ export function SocietiesPage() {
                 key={f.title}
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3DCD2]/60 text-[#013328]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D9E8EF]/60 text-[#0878C9]">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#100C0D]">{f.title}</h3>
+                <h3 className="mt-4 text-base font-bold text-[#123456]">{f.title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{f.desc}</p>
               </div>
             );
@@ -457,10 +457,10 @@ export function SocietiesPage() {
         </div>
 
         {/* Monthly Bill Estimator */}
-        <div className="mt-14 rounded-3xl border border-slate-200 bg-[#E3DCD2] p-6 sm:p-10">
+        <div className="mt-14 rounded-3xl border border-slate-200 bg-[#D9E8EF] p-6 sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <h2 className="text-2xl font-extrabold text-[#100C0D] sm:text-3xl">
+              <h2 className="text-2xl font-extrabold text-[#123456] sm:text-3xl">
                 Estimate your monthly water bill
               </h2>
               <p className="mt-3 text-sm text-slate-600">
@@ -469,19 +469,19 @@ export function SocietiesPage() {
               </p>
               <ol className="mt-6 space-y-3 text-sm text-slate-700">
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                     1
                   </span>
                   Share your flats, sump size and current usage
                 </li>
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                     2
                   </span>
                   We propose days, slot and number of tankers
                 </li>
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                     3
                   </span>
                   Track every gate delivery with live GPS &amp; PIN
@@ -499,8 +499,8 @@ export function SocietiesPage() {
                     onClick={() => setDeliveriesPerWeek(d)}
                     className={`rounded-xl border py-2 text-sm font-bold transition ${
                       deliveriesPerWeek === d
-                        ? 'border-[#013328] bg-[#013328] text-white'
-                        : 'border-slate-200 text-slate-700 hover:bg-[#F7F4EF]'
+                        ? 'border-[#0878C9] bg-[#0878C9] text-white'
+                        : 'border-slate-200 text-slate-700 hover:bg-[#F2FAFD]'
                     }`}
                   >
                     {d}
@@ -516,7 +516,7 @@ export function SocietiesPage() {
                   <select
                     value={tankerSize}
                     onChange={(e) => setTankerSize(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#100C0D]"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#123456]"
                   >
                     <option value={5000}>5 KL</option>
                     <option value={10000}>10 KL</option>
@@ -530,7 +530,7 @@ export function SocietiesPage() {
                   <select
                     value={tankersPerDelivery}
                     onChange={(e) => setTankersPerDelivery(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#100C0D]"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#123456]"
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>
@@ -544,7 +544,7 @@ export function SocietiesPage() {
                   <select
                     value={waterType}
                     onChange={(e) => setWaterType(e.target.value as 'DRINKING' | 'NON_DRINKING')}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#100C0D]"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#123456]"
                   >
                     <option value="DRINKING">Drinking</option>
                     <option value="NON_DRINKING">Non-drinking</option>
@@ -557,13 +557,13 @@ export function SocietiesPage() {
                   <p className="text-xs text-slate-500">
                     Estimated monthly total ({monthlyTrips} tankers/month)
                   </p>
-                  <p className="text-3xl font-extrabold text-[#100C0D]">
+                  <p className="text-3xl font-extrabold text-[#123456]">
                     {formatCurrencyMinor(monthlyEstimateMinor)}
                   </p>
                 </div>
                 <Link
                   to={`/book?type=SCHEDULED&category=${waterType}&capacity=${tankerSize}`}
-                  className="rounded-xl bg-[#013328] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#024738]"
+                  className="rounded-xl bg-[#0878C9] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#024738]"
                 >
                   Schedule first delivery
                 </Link>
@@ -598,10 +598,10 @@ export function SuppliersLandingPage() {
   return (
     <div className="bg-white pb-16">
       {/* Dark Navy Hero */}
-      <section className="bg-[#100C0D] py-16 text-white">
+      <section className="bg-[#123456] py-16 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-7">
-            <span className="inline-block rounded-full bg-[#E3DCD2]/600/20 px-3.5 py-1 text-xs font-semibold text-[#CC8B65]">
+            <span className="inline-block rounded-full bg-[#D9E8EF]/600/20 px-3.5 py-1 text-xs font-semibold text-[#0878C9]">
               For water tanker suppliers
             </span>
             <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
@@ -614,7 +614,7 @@ export function SuppliersLandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/contact"
-                className="rounded-xl bg-[#E3DCD2]/600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#b97a54]"
+                className="rounded-xl bg-[#D9E8EF]/600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#b97a54]"
               >
                 Register as a supplier
               </Link>
@@ -622,7 +622,7 @@ export function SuppliersLandingPage() {
                 href="tel:+9118001028265"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
               >
-                <PhoneCall className="h-4 w-4 text-[#CC8B65]" />
+                <PhoneCall className="h-4 w-4 text-[#0878C9]" />
                 Call our partner team
               </a>
             </div>
@@ -638,13 +638,13 @@ export function SuppliersLandingPage() {
                 Accepting orders
               </div>
 
-              <div className="mt-4 rounded-2xl bg-white p-4 text-[#100C0D]">
+              <div className="mt-4 rounded-2xl bg-white p-4 text-[#123456]">
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-slate-100 bg-[#F7F4EF] p-2.5">
+                  <div className="rounded-xl border border-slate-100 bg-[#F2FAFD] p-2.5">
                     <p className="text-[10px] text-slate-500">Trips today</p>
-                    <p className="text-sm font-bold text-[#100C0D]">4 active</p>
+                    <p className="text-sm font-bold text-[#123456]">4 active</p>
                   </div>
-                  <div className="rounded-xl border border-slate-100 bg-[#F7F4EF] p-2.5">
+                  <div className="rounded-xl border border-slate-100 bg-[#F2FAFD] p-2.5">
                     <p className="text-[10px] text-slate-500">Daily payout</p>
                     <p className="text-sm font-bold text-emerald-700">9 PM Auto</p>
                   </div>
@@ -652,18 +652,18 @@ export function SuppliersLandingPage() {
 
                 <div className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50/40 p-3">
                   <p className="text-[10px] font-bold uppercase text-amber-700">New request</p>
-                  <p className="mt-0.5 text-sm font-bold text-[#100C0D]">
+                  <p className="mt-0.5 text-sm font-bold text-[#123456]">
                     Drinking water · your zone
                   </p>
                   <p className="text-xs text-slate-500">10 KL · Advance confirmed</p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F7F4EF] p-3">
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F2FAFD] p-3">
                   <div>
-                    <p className="text-xs font-bold text-[#100C0D]">Your tanker</p>
+                    <p className="text-xs font-bold text-[#123456]">Your tanker</p>
                     <p className="text-[11px] text-slate-500">One active trip per driver</p>
                   </div>
-                  <span className="rounded-full bg-[#E3DCD2] px-2.5 py-1 text-[11px] font-semibold text-[#013328]">
+                  <span className="rounded-full bg-[#D9E8EF] px-2.5 py-1 text-[11px] font-semibold text-[#0878C9]">
                     On the way
                   </span>
                 </div>
@@ -675,7 +675,7 @@ export function SuppliersLandingPage() {
 
       {/* Benefits Grid */}
       <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-extrabold text-[#100C0D] sm:text-3xl">
+        <h2 className="text-2xl font-extrabold text-[#123456] sm:text-3xl">
           Why suppliers join TankerSeva
         </h2>
         <div className="mt-7 grid gap-6 md:grid-cols-3">
@@ -686,10 +686,10 @@ export function SuppliersLandingPage() {
                 key={b.title}
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3DCD2]/60 text-[#013328]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D9E8EF]/60 text-[#0878C9]">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#100C0D]">{b.title}</h3>
+                <h3 className="mt-4 text-base font-bold text-[#123456]">{b.title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{b.desc}</p>
               </div>
             );

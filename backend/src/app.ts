@@ -21,6 +21,7 @@ import { engagementRouter } from './modules/engagement/engagement.routes.js';
 import { paymentRouter } from './modules/payments/payment.routes.js';
 import { pricingRouter } from './modules/pricing/pricing.routes.js';
 import { schedulingRouter } from './modules/scheduling/scheduling.routes.js';
+import { societyRouter } from './modules/societies/society.routes.js';
 import { subscriptionRouter } from './modules/subscriptions/subscription.routes.js';
 import { supplierRouter } from './modules/suppliers/supplier.routes.js';
 import { deliveryRouter } from './modules/tracking/delivery.routes.js';
@@ -94,6 +95,7 @@ export function createApp(): Express {
   app.use(`${apiBase}/pricing`, pricingRouter);
   app.use(`${apiBase}/scheduling`, schedulingRouter);
   app.use(`${apiBase}/bookings`, bookingRouter);
+  app.use(`${apiBase}/societies`, societyRouter);
   app.use(`${apiBase}/allocations`, allocationRouter);
   app.use(apiBase, deliveryRouter);
   app.use(apiBase, paymentRouter);

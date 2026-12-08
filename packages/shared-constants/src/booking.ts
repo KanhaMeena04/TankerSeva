@@ -18,15 +18,12 @@ export const ITEM_WATER_CATEGORIES = {
 export type ItemWaterCategory = (typeof ITEM_WATER_CATEGORIES)[keyof typeof ITEM_WATER_CATEGORIES];
 
 export const TANKER_CAPACITIES = [
-  { code: 'SMALL', label: 'Small', liters: 2000 },
-  { code: 'MEDIUM', label: 'Medium', liters: 5000 },
+  { code: 'SMALL', label: 'Small', liters: 3000 },
+  { code: 'MEDIUM', label: 'Medium', liters: 6000 },
   { code: 'LARGE', label: 'Large', liters: 10000 },
-  { code: 'XL', label: 'XL', liters: 12000 },
-  { code: 'HEAVY', label: 'Heavy', liters: 16000 },
-  { code: 'INDUSTRIAL', label: 'Industrial', liters: 20000 },
 ] as const;
 
-export const TANKER_CAPACITY_LITERS = [2000, 5000, 10000, 12000, 16000, 20000] as const;
+export const TANKER_CAPACITY_LITERS = [3000, 6000, 10000] as const;
 
 export const BOOKING_STATUSES = {
   DRAFT: 'DRAFT',

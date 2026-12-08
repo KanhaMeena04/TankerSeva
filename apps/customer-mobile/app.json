@@ -18,7 +18,7 @@
       "package": "com.tankerseva.customer",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#013328"
+        "backgroundColor": "#0878C9"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",

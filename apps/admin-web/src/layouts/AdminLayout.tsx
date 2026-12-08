@@ -51,6 +51,13 @@ const NAV_ITEMS: NavItem[] = [
     section: 'OPERATIONS',
   },
   {
+    to: '/society-plans',
+    label: 'Society Plans',
+    icon: ShieldCheck,
+    permission: PERMISSIONS.BOOKINGS_READ,
+    section: 'OPERATIONS',
+  },
+  {
     to: '/cities',
     label: 'Cities & Zones',
     icon: Building2,
@@ -180,11 +187,11 @@ export function AdminLayout() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F7F4EF] text-[#100C0D]">
+    <div className="min-h-screen bg-[#F2FAFD] text-[#123456]">
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#100C0D]/40 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-[#123456]/40 backdrop-blur-sm md:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -205,10 +212,10 @@ export function AdminLayout() {
             />
             {(!collapsed || mobileOpen) && (
               <div className="truncate">
-                <div className="text-base font-extrabold tracking-tight text-[#100C0D]">
+                <div className="text-base font-extrabold tracking-tight text-[#123456]">
                   TankerSeva
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#013328]">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#0878C9]">
                   Admin Tower
                 </div>
               </div>
@@ -250,8 +257,8 @@ export function AdminLayout() {
                         className={({ isActive }) =>
                           `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
                             isActive
-                              ? 'bg-gradient-to-r from-[#013328] to-[#013328] text-white shadow-sm shadow-[#013328]/20'
-                              : 'text-slate-600 hover:bg-slate-50 hover:text-[#100C0D]'
+                              ? 'bg-gradient-to-r from-[#0878C9] to-[#0878C9] text-white shadow-sm shadow-[#0878C9]/20'
+                              : 'text-slate-600 hover:bg-slate-50 hover:text-[#123456]'
                           }`
                         }
                       >
@@ -326,30 +333,30 @@ export function AdminLayout() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               to="/support"
-              className="hidden rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-[#E3DCD2]/60 hover:text-[#013328] sm:inline-flex"
+              className="hidden rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-[#D9E8EF]/60 hover:text-[#0878C9] sm:inline-flex"
               title="Support Tickets"
             >
               <LifeBuoy className="h-4 w-4" />
             </Link>
             <Link
               to="/bookings"
-              className="relative rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-[#E3DCD2]/60 hover:text-[#013328]"
+              className="relative rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-[#D9E8EF]/60 hover:text-[#0878C9]"
               title="Live Bookings"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#CC8B65]" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0878C9]" />
             </Link>
 
             {user && (
               <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/60 py-1 pl-1.5 pr-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#013328] to-[#013328] text-xs font-bold text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#0878C9] to-[#0878C9] text-xs font-bold text-white">
                   {initials}
                 </div>
                 <div className="hidden text-left sm:block">
                   <div className="text-xs font-semibold leading-tight text-slate-800">
                     {user.name}
                   </div>
-                  <div className="text-[10px] font-medium uppercase tracking-wide text-[#013328]">
+                  <div className="text-[10px] font-medium uppercase tracking-wide text-[#0878C9]">
                     {user.role.replace(/_/g, ' ')}
                   </div>
                 </div>
@@ -360,15 +367,15 @@ export function AdminLayout() {
 
         {/* Page Title & Breadcrumb Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-5 sm:px-6">
-          <h1 className="text-xl font-bold tracking-tight text-[#100C0D]">{currentTitle}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#123456]">{currentTitle}</h1>
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#013328]">
+            <Link to="/" className="hover:text-[#0878C9]">
               <Home className="h-3.5 w-3.5" />
             </Link>
             <span>/</span>
             <span>Admin</span>
             <span>/</span>
-            <span className="font-medium text-[#013328]">{currentTitle}</span>
+            <span className="font-medium text-[#0878C9]">{currentTitle}</span>
           </div>
         </div>
 

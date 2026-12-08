@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Check,
   CheckCircle2,
@@ -236,37 +236,37 @@ export function BookingPage() {
     slots.find((s) => s.code === scheduledSlotCode)?.label || scheduledSlotCode || 'Select slot';
 
   return (
-    <div className="bg-[#F7F4EF] pb-16">
+    <div className="bg-[#F2FAFD] pb-16">
       {/* Page Header Band */}
-      <section className="border-b border-slate-200 bg-[#E3DCD2] py-8 sm:py-10">
+      <section className="border-b border-slate-200 bg-[#D9E8EF] py-8 sm:py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-xs font-medium text-slate-500">
-            <Link to="/" className="hover:text-[#013328]">
+            <Link to="/" className="hover:text-[#0878C9]">
               Home
             </Link>{' '}
             <span className="mx-1">/</span>
             <span className="text-slate-700">Book a tanker</span>
           </div>
 
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#100C0D] sm:text-4xl">
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#123456] sm:text-4xl">
             Book a water tanker online
           </h1>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm font-medium text-slate-700">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 1
               </span>
               <span>Choose location, tanker &amp; slot</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 2
               </span>
               <span>Pay 20% advance to confirm dispatch</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#013328] text-xs font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 3
               </span>
               <span>Live GPS track &amp; verify 4-digit gate PIN</span>
@@ -282,7 +282,7 @@ export function BookingPage() {
           <div className="space-y-6 lg:col-span-8">
             {/* Step 1 Card: Delivery Location */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-              <h2 className="text-lg font-bold text-[#100C0D]">1. Where should we deliver?</h2>
+              <h2 className="text-lg font-bold text-[#123456]">1. Where should we deliver?</h2>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
                 <div>
@@ -295,7 +295,7 @@ export function BookingPage() {
                       const nextCity = cities.find((c) => c.id === nextId);
                       if (nextCity) setCoords(nextCity.center.coordinates);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                   >
                     {cities.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -317,7 +317,7 @@ export function BookingPage() {
                         setCoords(z.center.coordinates);
                       }
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                   >
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
@@ -336,13 +336,13 @@ export function BookingPage() {
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
                     placeholder="e.g. KPHB Colony / Indiranagar"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Map / GPS Box */}
-              <div className="mt-4 rounded-xl border border-slate-200 bg-[#F7F4EF]/70 p-4">
+              <div className="mt-4 rounded-xl border border-slate-200 bg-[#F2FAFD]/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-700">
@@ -356,9 +356,9 @@ export function BookingPage() {
                   <button
                     type="button"
                     onClick={detectGps}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#100C0D] shadow-sm transition hover:bg-slate-100"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#123456] shadow-sm transition hover:bg-slate-100"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-[#013328]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#0878C9]" />
                     Use current GPS location
                   </button>
                 </div>
@@ -375,7 +375,7 @@ export function BookingPage() {
                     value={houseOrFlat}
                     onChange={(e) => setHouseOrFlat(e.target.value)}
                     placeholder="e.g. Flat 302, Sri Venkateswara Residency, Road 4"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                   />
                 </div>
 
@@ -390,7 +390,7 @@ export function BookingPage() {
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="6-digit pincode"
                       maxLength={6}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -402,7 +402,7 @@ export function BookingPage() {
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                       placeholder="e.g. Sump at the back — side lane"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -417,7 +417,7 @@ export function BookingPage() {
                       value={landmark}
                       onChange={(e) => setLandmark(e.target.value)}
                       placeholder="Near Main Gate"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -429,7 +429,7 @@ export function BookingPage() {
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="Full name"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -441,7 +441,7 @@ export function BookingPage() {
                       value={contactMobile}
                       onChange={(e) => setContactMobile(e.target.value)}
                       placeholder="10-digit mobile"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -450,14 +450,14 @@ export function BookingPage() {
 
             {/* Step 2 Card: Tanker & Slot */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-              <h2 className="text-lg font-bold text-[#100C0D]">2. Choose tanker &amp; slot</h2>
+              <h2 className="text-lg font-bold text-[#123456]">2. Choose tanker &amp; slot</h2>
 
               {/* Water Category */}
               <div className="mt-5">
                 <label className="mb-2 block text-xs font-semibold text-slate-700">
                   Water Category
                 </label>
-                <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-[#F7F4EF] p-1.5">
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-[#F2FAFD] p-1.5">
                   {[
                     { value: WATER_CATEGORIES.DRINKING, label: 'Drinking' },
                     { value: WATER_CATEGORIES.NON_DRINKING, label: 'Non-Drinking' },
@@ -469,8 +469,8 @@ export function BookingPage() {
                       onClick={() => setWaterCategory(opt.value)}
                       className={`rounded-lg py-2.5 text-xs font-semibold transition sm:text-sm ${
                         waterCategory === opt.value
-                          ? 'bg-[#013328] text-white shadow-sm'
-                          : 'text-slate-600 hover:text-[#100C0D]'
+                          ? 'bg-[#0878C9] text-white shadow-sm'
+                          : 'text-slate-600 hover:text-[#123456]'
                       }`}
                     >
                       {opt.label}
@@ -495,7 +495,7 @@ export function BookingPage() {
                           onClick={() => setDrinkingCapacity(cap)}
                           className={`rounded-xl border py-2.5 text-xs font-semibold transition sm:text-sm ${
                             drinkingCapacity === cap
-                              ? 'border-[#013328] bg-[#E3DCD2]/60 text-[#013328]'
+                              ? 'border-[#0878C9] bg-[#D9E8EF]/60 text-[#0878C9]'
                               : 'border-slate-200 text-slate-700 hover:border-slate-300'
                           }`}
                         >
@@ -520,7 +520,7 @@ export function BookingPage() {
                           onClick={() => setNonDrinkingCapacity(cap)}
                           className={`rounded-xl border py-2.5 text-xs font-semibold transition sm:text-sm ${
                             nonDrinkingCapacity === cap
-                              ? 'border-[#013328] bg-[#E3DCD2]/60 text-[#013328]'
+                              ? 'border-[#0878C9] bg-[#D9E8EF]/60 text-[#0878C9]'
                               : 'border-slate-200 text-slate-700 hover:border-slate-300'
                           }`}
                         >
@@ -543,7 +543,7 @@ export function BookingPage() {
                     onClick={() => setBookingType(BOOKING_TYPES.INSTANT)}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       bookingType === BOOKING_TYPES.INSTANT
-                        ? 'border-[#013328] bg-[#E3DCD2]/60 text-[#013328]'
+                        ? 'border-[#0878C9] bg-[#D9E8EF]/60 text-[#0878C9]'
                         : 'border-slate-200 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -555,7 +555,7 @@ export function BookingPage() {
                     onClick={() => setBookingType(BOOKING_TYPES.SCHEDULED)}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       bookingType === BOOKING_TYPES.SCHEDULED
-                        ? 'border-[#013328] bg-[#E3DCD2]/60 text-[#013328]'
+                        ? 'border-[#0878C9] bg-[#D9E8EF]/60 text-[#0878C9]'
                         : 'border-slate-200 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -566,7 +566,7 @@ export function BookingPage() {
               </div>
 
               {bookingType === BOOKING_TYPES.SCHEDULED && (
-                <div className="mt-5 grid gap-4 rounded-xl border border-slate-200 bg-[#F7F4EF] p-4 sm:grid-cols-2">
+                <div className="mt-5 grid gap-4 rounded-xl border border-slate-200 bg-[#F2FAFD] p-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       Delivery Date
@@ -576,7 +576,7 @@ export function BookingPage() {
                       value={scheduledDate}
                       min={new Date().toISOString().slice(0, 10)}
                       onChange={(e) => setScheduledDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -586,7 +586,7 @@ export function BookingPage() {
                     <select
                       value={scheduledSlotCode}
                       onChange={(e) => setScheduledSlotCode(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#100C0D] focus:border-[#013328] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#0878C9] focus:outline-none"
                     >
                       <option value="">Select a slot</option>
                       {slots.map((s) => (
@@ -602,7 +602,7 @@ export function BookingPage() {
               {/* Coupon */}
               <div className="mt-5">
                 <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <Tag className="h-3.5 w-3.5 text-[#013328]" />
+                  <Tag className="h-3.5 w-3.5 text-[#0878C9]" />
                   Promo / Coupon Code (optional)
                 </label>
                 <input
@@ -610,7 +610,7 @@ export function BookingPage() {
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="Enter coupon code e.g. FIRST50"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase text-[#100C0D] focus:border-[#013328] focus:outline-none sm:max-w-xs"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase text-[#123456] focus:border-[#0878C9] focus:outline-none sm:max-w-xs"
                 />
               </div>
             </div>
@@ -620,12 +620,12 @@ export function BookingPage() {
           <div className="lg:col-span-4">
             <div className="space-y-4 lg:sticky lg:top-24">
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-[#100C0D]">Your order</h2>
+                <h2 className="text-lg font-bold text-[#123456]">Your order</h2>
 
                 <div className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Tanker</span>
-                    <span className="font-semibold text-[#100C0D]">
+                    <span className="font-semibold text-[#123456]">
                       {activeCapacityLabel} ·{' '}
                       {waterCategory === 'BOTH'
                         ? 'Drinking + Non-Drinking'
@@ -636,7 +636,7 @@ export function BookingPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Deliver to</span>
-                    <span className="text-right font-semibold text-[#100C0D]">
+                    <span className="text-right font-semibold text-[#123456]">
                       {[locality.trim(), selectedZone?.name, selectedCity?.name]
                         .filter(Boolean)
                         .join(', ') || 'Select city & zone'}
@@ -644,7 +644,7 @@ export function BookingPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">When</span>
-                    <span className="font-semibold text-[#100C0D]">
+                    <span className="font-semibold text-[#123456]">
                       {bookingType === BOOKING_TYPES.INSTANT
                         ? 'Instant dispatch'
                         : `${scheduledDate} · ${selectedSlotLabel}`}
@@ -656,7 +656,7 @@ export function BookingPage() {
                 <div className="mt-4">
                   {quoteLoading ? (
                     <div className="flex items-center gap-2 py-3 text-xs text-slate-500">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#013328]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#0878C9]" />
                       Calculating live zone pricing...
                     </div>
                   ) : quoteError ? (
@@ -694,11 +694,11 @@ export function BookingPage() {
                         </div>
                       ))}
 
-                      <div className="flex items-center justify-between pt-1 text-base font-extrabold text-[#100C0D]">
+                      <div className="flex items-center justify-between pt-1 text-base font-extrabold text-[#123456]">
                         <span>Total</span>
                         <span>{formatCurrencyMinor(quote.totalMinor)}</span>
                       </div>
-                      <div className="flex justify-between font-semibold text-[#013328]">
+                      <div className="flex justify-between font-semibold text-[#0878C9]">
                         <span>Advance due to confirm</span>
                         <span>{formatCurrencyMinor(quote.advanceAmountMinor)}</span>
                       </div>
@@ -725,7 +725,7 @@ export function BookingPage() {
                     type="button"
                     disabled={createBookingMutation.isPending || Boolean(quoteError) || !cityId}
                     onClick={() => createBookingMutation.mutate()}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#013328] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#024738] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0878C9] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#024738] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {createBookingMutation.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -753,7 +753,7 @@ export function BookingPage() {
 
                   <p className="text-center text-xs text-slate-500">
                     Or call{' '}
-                    <a href="tel:+9118001028265" className="font-semibold text-[#013328]">
+                    <a href="tel:+9118001028265" className="font-semibold text-[#0878C9]">
                       +91 1800-102-8265
                     </a>{' '}
                     · 6 AM – 11 PM

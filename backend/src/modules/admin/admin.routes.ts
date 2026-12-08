@@ -41,6 +41,8 @@ import { PaymentTransactionModel } from '../payments/paymentTransaction.model.js
 import { RefundModel } from '../refunds/refund.model.js';
 import { ScheduledSlotConfigModel } from '../scheduling/slotConfig.model.js';
 import { SettlementModel } from '../settlements/settlement.model.js';
+import { mapSocietyPlanToDTO } from '../societies/society.routes.js';
+import { SocietyPlanRequestModel } from '../societies/societyPlanRequest.model.js';
 import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription.model.js';
 import { SupplierDocumentModel } from '../suppliers/supplierDocument.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
@@ -968,6 +970,65 @@ adminRouter.patch(
       );
       if (!updated) throw new NotFoundError('Cash collection');
       sendSuccess(res, updated, 'Cash collection reconciliation updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/society-plans',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const filter: Record<string, unknown> = {};
+      if (typeof req.query.status === 'string' && req.query.status) {
+        filter.status = req.query.status;
+      }
+      applyCityAdminFilter(req.actor, filter);
+
+      const rows = await SocietyPlanRequestModel.find(filter).sort({ createdAt: -1 }).limit(150);
+      sendSuccess(res, rows.map(mapSocietyPlanToDTO));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.patch(
+  '/society-plans/:requestId/review',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(
+    z.object({
+      status: z.enum(['APPROVED', 'REJECTED']),
+      adminReviewNotes: z.string().trim().max(400).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const doc = await SocietyPlanRequestModel.findById(String(req.params.requestId));
+      if (!doc) throw new NotFoundError('Society plan request');
+      assertCityScope(req.actor, String(doc.cityId));
+
+      const beforeStatus = doc.status;
+      doc.status = req.body.status;
+      doc.adminReviewNotes = req.body.adminReviewNotes;
+      doc.reviewedBy = new mongoose.Types.ObjectId(req.actor!.userId);
+      doc.reviewedAt = new Date();
+      await doc.save();
+
+      await recordAuditLog({
+        actor: req.actor,
+        correlationId: req.correlationId,
+        action: `SOCIETY_PLAN_${req.body.status}`,
+        resourceType: 'SocietyPlanRequest',
+        resourceId: String(doc._id),
+        cityId: String(doc.cityId),
+        beforeState: { status: beforeStatus },
+        afterState: { status: doc.status, adminReviewNotes: doc.adminReviewNotes },
+      });
+
+      sendSuccess(res, mapSocietyPlanToDTO(doc), `Society plan ${req.body.status.toLowerCase()}`);
     } catch (err) {
       next(err);
     }

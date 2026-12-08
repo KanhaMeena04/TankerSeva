@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
@@ -43,7 +43,7 @@ export function LiveTrackingPage() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#100C0D]">Live Tanker Tracking</h1>
+          <h1 className="text-2xl font-bold text-[#123456]">Live Tanker Tracking</h1>
           <p className="text-xs text-slate-500">Real-time Socket.IO GPS updates during active delivery trips.</p>
         </div>
         <span
@@ -51,7 +51,7 @@ export function LiveTrackingPage() {
             connected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
           }`}
         >
-          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-600' : 'bg-[#F7F4EF]0'}`} />
+          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-600' : 'bg-[#F2FAFD]0'}`} />
           {connected ? 'Live Socket Connected' : 'Connecting...'}
         </span>
       </div>
@@ -65,7 +65,7 @@ export function LiveTrackingPage() {
             return (
               <div key={entry.item.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="font-bold text-[#100C0D] flex items-center gap-2">
+                  <div className="font-bold text-[#123456] flex items-center gap-2">
                     <Navigation className="h-4 w-4 text-brand-primary" />
                     <span>
                       {entry.item.waterCategory} — {entry.item.capacityLiters.toLocaleString()} L
@@ -75,8 +75,8 @@ export function LiveTrackingPage() {
                 </div>
 
                 {point ? (
-                  <div className="rounded-xl bg-[#E3DCD2]/60 p-4 text-xs space-y-1">
-                    <div className="font-semibold text-[#100C0D]">
+                  <div className="rounded-xl bg-[#D9E8EF]/60 p-4 text-xs space-y-1">
+                    <div className="font-semibold text-[#123456]">
                       Last Known GPS Coordinates: {point.location.coordinates[1].toFixed(5)},{' '}
                       {point.location.coordinates[0].toFixed(5)}
                     </div>
@@ -86,7 +86,7 @@ export function LiveTrackingPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-[#F7F4EF] p-4 text-xs text-slate-500">
+                  <div className="rounded-xl bg-[#F2FAFD] p-4 text-xs text-slate-500">
                     GPS tracking begins automatically when the supplier/driver starts the active trip.
                   </div>
                 )}
@@ -111,14 +111,14 @@ export function PaymentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
-      <h1 className="text-2xl font-bold text-[#100C0D] flex items-center gap-2">
+      <h1 className="text-2xl font-bold text-[#123456] flex items-center gap-2">
         <CreditCard className="h-6 w-6 text-brand-primary" />
         <span>Payment Transactions & Receipts</span>
       </h1>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-[#F7F4EF] text-left text-xs font-semibold uppercase text-slate-500">
+          <thead className="bg-[#F2FAFD] text-left text-xs font-semibold uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Order ID</th>
               <th className="px-4 py-3">Purpose</th>
@@ -207,7 +207,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h1 className="text-xl font-bold text-[#100C0D] flex items-center gap-2">
+        <h1 className="text-xl font-bold text-[#123456] flex items-center gap-2">
           <User className="h-5 w-5 text-brand-primary" />
           <span>Customer Profile</span>
         </h1>
@@ -245,7 +245,7 @@ export function ProfilePage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-bold text-[#100C0D] flex items-center gap-2">
+        <h2 className="text-lg font-bold text-[#123456] flex items-center gap-2">
           <MapPin className="h-5 w-5 text-brand-primary" />
           <span>Saved Delivery Addresses</span>
         </h2>
@@ -281,7 +281,7 @@ export function ProfilePage() {
           {addresses.map((addr) => (
             <div key={addr.id} className="flex items-center justify-between py-3 text-sm">
               <div>
-                <div className="font-semibold text-[#100C0D]">{addr.houseOrFlat}</div>
+                <div className="font-semibold text-[#123456]">{addr.houseOrFlat}</div>
                 <div className="text-xs text-slate-500">
                   {addr.contactName} · {addr.contactMobile}
                 </div>

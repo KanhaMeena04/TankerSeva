@@ -400,3 +400,37 @@ export interface AuditLogDTO {
   correlationId?: string;
   createdAt: string;
 }
+
+export interface SocietyPlanRequestDTO {
+  id: string;
+  requestCode: string;
+  customerId: string;
+  cityId: string;
+  cityName: string;
+  societyName: string;
+  registrationOrGstin?: string;
+  totalFlatsOrUnits?: number;
+  fullAddress: string;
+  localityName?: string;
+  pincode?: string;
+  gateInstructions?: string;
+  authorisedPersonName: string;
+  authorisedDesignation?: string;
+  authorisedPersonMobile: string;
+  contactPersonName: string;
+  contactPersonMobile: string;
+  deliveriesPerWeek: number;
+  capacityLiters: number;
+  tankersPerDelivery: number;
+  preferredTimeWindow: string;
+  monthlyTrips: number;
+  estimatedMonthlyMinor: number;
+  priorityTier: 'PRIORITY_SOCIETY';
+  directSupplierDispatch: boolean;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  adminReviewNotes?: string;
+  reviewedAt?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}

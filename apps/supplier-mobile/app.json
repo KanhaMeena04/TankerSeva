@@ -5,11 +5,6 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#013328"
-    },
     "scheme": "tankerseva-supplier",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -25,7 +20,7 @@
       "package": "com.tankerseva.supplier",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#013328"
+        "backgroundColor": "#0878C9"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",

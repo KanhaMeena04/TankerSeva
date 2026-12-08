@@ -77,7 +77,7 @@ export function CmsManagerPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Megaphone className="h-5 w-5 text-brand-primary" />
-        <h1 className="text-xl font-bold text-[#100C0D]">Banners, FAQs & Dynamic CMS Content</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Banners, FAQs & Dynamic CMS Content</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
@@ -161,14 +161,14 @@ export function CmsManagerPage() {
           <div key={row.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-[#E3DCD2] px-2 py-0.5 text-[11px] font-bold text-brand-primary">
+                <span className="rounded bg-[#D9E8EF] px-2 py-0.5 text-[11px] font-bold text-brand-primary">
                   {row.type}
                 </span>
                 <span className="font-mono text-xs text-slate-400">{row.slug}</span>
                 <span className="text-xs text-slate-400">({row.language})</span>
               </div>
-              <div className="font-bold text-[#100C0D]">{row.title}</div>
-              {row.subtitle && <div className="text-xs font-medium text-[#013328]">{row.subtitle}</div>}
+              <div className="font-bold text-[#123456]">{row.title}</div>
+              {row.subtitle && <div className="text-xs font-medium text-[#0878C9]">{row.subtitle}</div>}
               <p className="text-xs text-slate-600 whitespace-pre-line">{row.body}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -276,7 +276,7 @@ export function CouponsManagerPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Tag className="h-5 w-5 text-brand-primary" />
-        <h1 className="text-xl font-bold text-[#100C0D]">Coupons & Promotional Offers</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Coupons & Promotional Offers</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm grid grid-cols-2 sm:grid-cols-6 gap-3">
@@ -306,7 +306,7 @@ export function CouponsManagerPage() {
                   {c.isActive ? 'Active' : 'Disabled'}
                 </span>
               </div>
-              <div className="mt-1 text-sm font-semibold text-[#100C0D]">{c.title}</div>
+              <div className="mt-1 text-sm font-semibold text-[#123456]">{c.title}</div>
               <div className="mt-1 text-xs text-slate-500">
                 Value: {c.discountType === 'PERCENT' ? `${c.discountValue}%` : formatCurrencyMinor(c.discountValue)} · Min Order: {formatCurrencyMinor(c.minOrderMinor)}
               </div>

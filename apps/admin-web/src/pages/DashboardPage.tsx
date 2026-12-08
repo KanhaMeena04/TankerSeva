@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Area,
@@ -71,7 +71,7 @@ function DonutGaugeCard({
           <span className="text-[11px] font-semibold" style={{ color }}>
             {title.split(' ')[0]}
           </span>
-          <span className="text-lg font-extrabold text-[#100C0D]">{clamped}%</span>
+          <span className="text-lg font-extrabold text-[#123456]">{clamped}%</span>
         </div>
       </div>
       <div className="text-center text-xs font-medium text-slate-500">{subtitle}</div>
@@ -121,7 +121,7 @@ export function DashboardPage() {
       value: totalCustomers.toLocaleString('en-IN'),
       sub: `${kpis.todayBookings ?? 0} bookings today`,
       icon: Users,
-      iconBg: 'bg-[#E3DCD2]/70 text-[#013328]',
+      iconBg: 'bg-[#D9E8EF]/70 text-[#0878C9]',
       subColor: 'text-emerald-600',
     },
     {
@@ -155,7 +155,7 @@ export function DashboardPage() {
       label: 'Platform Commission',
       value: formatCurrencyMinor(kpis.platformRevenueMinor ?? 0),
       icon: IndianRupee,
-      badge: 'bg-[#E3DCD2]/70 text-[#013328]',
+      badge: 'bg-[#D9E8EF]/70 text-[#0878C9]',
     },
     {
       label: 'Supplier Payables',
@@ -179,7 +179,7 @@ export function DashboardPage() {
       label: 'Fleet Ready / Total',
       value: `${availableTankers} / ${totalTankers}`,
       icon: Truck,
-      badge: 'bg-[#E3DCD2]/60 text-[#CC8B65]',
+      badge: 'bg-[#D9E8EF]/60 text-[#0878C9]',
     },
   ];
 
@@ -266,7 +266,7 @@ export function DashboardPage() {
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="mt-4 text-xs font-medium text-slate-500">{card.label}</div>
-                    <div className="mt-1 text-3xl font-extrabold tracking-tight text-[#100C0D]">
+                    <div className="mt-1 text-3xl font-extrabold tracking-tight text-[#123456]">
                       {card.value}
                     </div>
                     <div className={`mt-2 text-xs font-medium ${card.subColor}`}>{card.sub}</div>
@@ -277,7 +277,7 @@ export function DashboardPage() {
 
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] lg:col-span-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-                <h2 className="text-sm font-bold text-[#100C0D]">Finance &amp; Fleet Snapshot</h2>
+                <h2 className="text-sm font-bold text-[#123456]">Finance &amp; Fleet Snapshot</h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <ShieldAlert className="h-3 w-3" /> Live
                 </span>
@@ -295,7 +295,7 @@ export function DashboardPage() {
                         </div>
                         <span className="text-xs font-semibold text-slate-600">{row.label}</span>
                       </div>
-                      <span className="text-sm font-bold text-[#100C0D]">{row.value}</span>
+                      <span className="text-sm font-bold text-[#123456]">{row.value}</span>
                     </div>
                   );
                 })}
@@ -308,13 +308,13 @@ export function DashboardPage() {
             <DonutGaugeCard
               title="Delivery Rate"
               percent={completionRate}
-              color="#013328"
+              color="#0878C9"
               subtitle={`${completedBookings} completed of ${totalOrderVolume} orders`}
             />
             <DonutGaugeCard
               title="Fleet Ready Rate"
               percent={fleetAvailRate}
-              color="#CC8B65"
+              color="#0878C9"
               subtitle={`${availableTankers} available of ${totalTankers} tankers`}
             />
             <DonutGaugeCard
@@ -327,7 +327,7 @@ export function DashboardPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
               <div>
                 <div className="text-xs font-medium text-slate-500">Gross Booking Value</div>
-                <div className="mt-1 text-2xl font-extrabold tracking-tight text-[#100C0D]">
+                <div className="mt-1 text-2xl font-extrabold tracking-tight text-[#123456]">
                   {formatCurrencyMinor(kpis.grossBookingValueMinor ?? 0)}
                 </div>
               </div>
@@ -336,8 +336,8 @@ export function DashboardPage() {
                   <AreaChart data={chartData}>
                     <defs>
                       <linearGradient id="gbvFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#CC8B65" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#CC8B65" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#0878C9" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#0878C9" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="cityName" hide />
@@ -345,7 +345,7 @@ export function DashboardPage() {
                     <Area
                       type="monotone"
                       dataKey="gbvInr"
-                      stroke="#CC8B65"
+                      stroke="#0878C9"
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#gbvFill)"
@@ -361,7 +361,7 @@ export function DashboardPage() {
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#100C0D]">
+                <h2 className="text-base font-bold text-[#123456]">
                   City-Wise Booking Performance
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -378,7 +378,7 @@ export function DashboardPage() {
                   <Tooltip />
                   <Bar
                     dataKey="bookings"
-                    fill="#013328"
+                    fill="#0878C9"
                     name="Bookings"
                     radius={[6, 6, 0, 0]}
                   />

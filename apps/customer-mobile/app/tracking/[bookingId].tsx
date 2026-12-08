@@ -1,78 +1,61 @@
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { LiveMap } from '../../src/components/LiveMap';
-import { io } from 'socket.io-client';
-import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
-import type { TrackingPointDTO } from '@tankerseva/shared-types';
-import { customerApi, mobileTokenStorage, SOCKET_URL } from '../../src/services/api';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text } from 'react-native';
+import { LiveTrackingView } from '../../src/components/LiveTrackingView';
+import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
 
 export default function LiveTrackingMapScreen() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
-  const [livePoint, setLivePoint] = useState<TrackingPointDTO | null>(null);
+  const router = useRouter();
 
-  const { data } = useQuery({
-    queryKey: ['mobile-tracking', bookingId],
-    queryFn: () => customerApi.bookings.getTracking(bookingId!),
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['mobile-booking', bookingId],
+    queryFn: () => customerApi.bookings.getById(bookingId!),
     enabled: Boolean(bookingId),
+    refetchInterval: 10_000,
   });
 
-  useEffect(() => {
-    let active = true;
-    let socketInstance: ReturnType<typeof io> | null = null;
-
-    (async () => {
-      const token = await mobileTokenStorage.getAccessToken();
-      if (!token || !bookingId || !active) return;
-
-      socketInstance = io(SOCKET_URL, { auth: { token } });
-      socketInstance.on('connect', () => {
-        socketInstance?.emit(SOCKET_EVENTS.JOIN_BOOKING_ROOM, bookingId);
-      });
-      socketInstance.on(SOCKET_EVENTS.DRIVER_LOCATION_BROADCAST, (point: TrackingPointDTO) => {
-        setLivePoint(point);
-      });
-    })();
-
-    return () => {
-      active = false;
-      socketInstance?.disconnect();
-    };
-  }, [bookingId]);
-
-  const initialPoint = livePoint ?? data?.data.items[0]?.latestPoint;
-  const lat = initialPoint?.location.coordinates[1] ?? 26.9124;
-  const lon = initialPoint?.location.coordinates[0] ?? 75.7873;
+  if (isLoading || !data?.data) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading live tanker tracking...</Text>
+        <Pressable style={styles.backPill} onPress={() => router.replace('/(tabs)/bookings')}>
+          <Text style={styles.backPillText}>Go to My Bookings</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <View style={{ flex: 1 }}>
-      <LiveMap latitude={lat} longitude={lon} title="Water Tanker" />
-
-      <View style={styles.overlay}>
-        <Text style={styles.title}>Live Tanker Tracking</Text>
-        <Text style={styles.sub}>
-          {initialPoint
-            ? `Speed: ${initialPoint.speedKmh ?? 0} km/h · ETA: ${initialPoint.etaMinutes ?? 'Calculating'} mins`
-            : 'Waiting for driver trip start GPS updates...'}
-        </Text>
-      </View>
-    </View>
+    <LiveTrackingView
+      booking={data.data}
+      showBackButton
+      onRefresh={() => {
+        void refetch();
+      }}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    position: 'absolute',
-    bottom: 24,
-    left: 16,
-    right: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    elevation: 4,
+  center: {
+    flex: 1,
+    backgroundColor: '#F5F7F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
   },
-  title: { fontSize: 16, fontWeight: '800', color: COLORS.primary },
-  sub: { fontSize: 13, color: COLORS.muted, marginTop: 4 },
+  loadingText: { fontSize: 14, color: COLORS.muted, marginTop: 10 },
+  backPill: {
+    marginTop: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#FFFFFF',
+  },
+  backPillText: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
 });

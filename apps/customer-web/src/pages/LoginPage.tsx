@@ -57,7 +57,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto flex max-w-md px-4 py-16">
       <div className="w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-[#100C0D]">Customer Login / Sign Up</h1>
+        <h1 className="text-2xl font-bold text-[#123456]">Customer Login / Sign Up</h1>
         <p className="mt-1 text-sm text-slate-600">
           Access instant bookings, live GPS tracking & payment receipts.
         </p>
@@ -66,14 +66,14 @@ export function LoginPage() {
           <button
             type="button"
             onClick={() => setMode('OTP')}
-            className={`flex-1 rounded-lg py-2 ${mode === 'OTP' ? 'bg-white text-[#013328] shadow-sm' : 'text-slate-600'}`}
+            className={`flex-1 rounded-lg py-2 ${mode === 'OTP' ? 'bg-white text-[#0878C9] shadow-sm' : 'text-slate-600'}`}
           >
             Mobile OTP
           </button>
           <button
             type="button"
             onClick={() => setMode('PASSWORD')}
-            className={`flex-1 rounded-lg py-2 ${mode === 'PASSWORD' ? 'bg-white text-[#013328] shadow-sm' : 'text-slate-600'}`}
+            className={`flex-1 rounded-lg py-2 ${mode === 'PASSWORD' ? 'bg-white text-[#0878C9] shadow-sm' : 'text-slate-600'}`}
           >
             Password Login
           </button>
@@ -103,14 +103,14 @@ export function LoginPage() {
                   type="button"
                   onClick={() => requestOtpMutation.mutate()}
                   disabled={requestOtpMutation.isPending}
-                  className="w-full rounded-xl bg-[#013328] py-3 text-sm font-bold text-white hover:bg-[#024738]"
+                  className="w-full rounded-xl bg-[#0878C9] py-3 text-sm font-bold text-white hover:bg-[#024738]"
                 >
                   {requestOtpMutation.isPending ? 'Sending OTP...' : 'Send OTP'}
                 </button>
               ) : (
                 <>
                   {devOtpHint && (
-                    <div className="rounded-lg bg-[#E3DCD2]/60 p-2.5 text-xs text-[#013328]">
+                    <div className="rounded-lg bg-[#D9E8EF]/60 p-2.5 text-xs text-[#0878C9]">
                       Development OTP: <span className="font-bold">{devOtpHint}</span>
                     </div>
                   )}
@@ -161,7 +161,7 @@ export function LoginPage() {
                 type="button"
                 onClick={() => passwordLoginMutation.mutate()}
                 disabled={passwordLoginMutation.isPending}
-                className="w-full rounded-xl bg-[#013328] py-3 text-sm font-bold text-white hover:bg-[#024738]"
+                className="w-full rounded-xl bg-[#0878C9] py-3 text-sm font-bold text-white hover:bg-[#024738]"
               >
                 {passwordLoginMutation.isPending ? 'Signing in...' : 'Sign In'}
               </button>

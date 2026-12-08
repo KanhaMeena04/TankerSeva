@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   hint: {
-    backgroundColor: '#E3DCD2',
-    color: '#013328',
+    backgroundColor: '#D9E8EF',
+    color: '#0878C9',
     padding: 10,
     borderRadius: 8,
     marginBottom: 12,

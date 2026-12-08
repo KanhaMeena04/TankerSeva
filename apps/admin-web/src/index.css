@@ -2,18 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary: #0878C9;
+  --color-aqua: #25BCEB;
+  --color-navy: #123456;
+  --color-teal: #009F9A;
+  --color-background: #F2FAFD;
+  --color-mint: #D8F5F0;
+  --color-surface: #FFFFFF;
+  --color-border: #D9E8EF;
+  --color-text: #123456;
+  --color-secondary-text: #64748B;
+}
+
 @layer base {
   body {
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f7f4ef;
-    color: #100c0d;
+    background-color: var(--color-background);
+    color: var(--color-text);
     -webkit-font-smoothing: antialiased;
   }
 
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,
   textarea {
-    @apply rounded-xl border-slate-200 bg-white text-[#100C0D] transition-colors focus:border-[#013328] focus:outline-none focus:ring-2 focus:ring-[#CC8B65]/25;
+    @apply rounded-xl border-[#D9E8EF] bg-white text-[#123456] transition-colors focus:border-[#0878C9] focus:outline-none focus:ring-2 focus:ring-[#25BCEB]/25;
   }
 }
 
@@ -28,10 +41,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbbba8;
+  background: #d9e8ef;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #cc8b65;
+  background: #0878c9;
 }

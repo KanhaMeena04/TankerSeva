@@ -126,7 +126,7 @@ export function SuppliersPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-[#100C0D]">Supplier Onboarding & Verification</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Supplier Onboarding & Verification</h1>
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
@@ -219,7 +219,7 @@ export function FleetPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[#100C0D]">Fleet Tankers</h1>
+      <h1 className="text-xl font-bold text-[#123456]">Fleet Tankers</h1>
       <DataTable columns={columns} data={data?.data ?? []} searchPlaceholder="Search vehicles..." />
     </div>
   );

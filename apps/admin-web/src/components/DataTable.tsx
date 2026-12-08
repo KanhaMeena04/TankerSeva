@@ -1,4 +1,4 @@
-﻿import {
+import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -52,7 +52,7 @@ export function DataTable<TData>({
             />
           </div>
         </div>
-        <span className="rounded-full bg-[#E3DCD2]/70 px-3 py-1 text-[11px] font-semibold text-[#013328]">
+        <span className="rounded-full bg-[#D9E8EF]/70 px-3 py-1 text-[11px] font-semibold text-[#0878C9]">
           {filteredCount} {filteredCount === 1 ? 'record' : 'records'}
         </span>
       </div>
@@ -84,7 +84,7 @@ export function DataTable<TData>({
               </tr>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="transition-colors hover:bg-[#E3DCD2]/30">
+                <tr key={row.id} className="transition-colors hover:bg-[#D9E8EF]/30">
                   {row.getVisibleCells().map((cell) => (
                     <td
                       key={cell.id}

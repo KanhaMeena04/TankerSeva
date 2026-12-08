@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './layouts/AdminLayout';
@@ -15,6 +15,7 @@ import {
   SettingsAdminPage,
   SupportAdminPage,
 } from './pages/GovernancePages';
+import { SocietyPlansPage } from './pages/SocietyPlansPage';
 import { FleetPage, SuppliersPage } from './pages/SuppliersAndFleetPages';
 import { useAdminAuthStore } from './store/authStore';
 
@@ -52,6 +53,7 @@ export function App() {
           >
             <Route path="/" element={<DashboardPage />} />
             <Route path="/bookings" element={<BookingsControlPage />} />
+            <Route path="/society-plans" element={<SocietyPlansPage />} />
             <Route path="/cities" element={<CitiesPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/fleet" element={<FleetPage />} />

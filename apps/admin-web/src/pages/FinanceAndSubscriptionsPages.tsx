@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatCurrencyMinor, type SettlementDTO, type SubscriptionPlanDTO } from '@tankerseva/shared-types';
@@ -56,7 +56,7 @@ export function FinancePage() {
     {
       header: 'Net Payable',
       cell: ({ row }) => (
-        <span className="font-bold text-[#100C0D]">
+        <span className="font-bold text-[#123456]">
           {formatCurrencyMinor(row.original.netPayableMinor)}
         </span>
       ),
@@ -82,7 +82,7 @@ export function FinancePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-[#100C0D]">Wallet & Daily Settlement Reconciliation</h1>
+        <h1 className="text-xl font-bold text-[#123456]">Wallet & Daily Settlement Reconciliation</h1>
         <button
           type="button"
           onClick={() => runDailyMutation.mutate()}
@@ -102,7 +102,7 @@ export function FinancePage() {
       <DataTable columns={columns} data={settlementsRes?.data ?? []} searchPlaceholder="Search batch code..." />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-        <h2 className="text-base font-bold text-[#100C0D]">Direct Cash & External UPI Collection Reconciliation</h2>
+        <h2 className="text-base font-bold text-[#123456]">Direct Cash & External UPI Collection Reconciliation</h2>
         <p className="text-xs text-slate-500">
           Direct cash/UPI collected by suppliers is automatically offset against platform payouts so no booking is paid twice.
         </p>

@@ -148,6 +148,79 @@ customerRouter.post(
   }
 );
 
+customerRouter.patch(
+  '/addresses/:addressId',
+  validateBody(addAddressSchema.partial()),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const profile = await CustomerProfileModel.findOne({ userId: req.actor!.userId });
+      if (!profile) throw new NotFoundError('Customer profile');
+
+      const addr = profile.savedAddresses.find(
+        (a) => String(a._id) === req.params.addressId
+      );
+      if (!addr) throw new NotFoundError('Saved address');
+
+      if (req.body.isDefault) {
+        for (const existing of profile.savedAddresses) {
+          existing.isDefault = false;
+        }
+      }
+
+      Object.assign(addr, req.body);
+      await profile.save();
+
+      sendSuccess(
+        res,
+        {
+          id: String(addr._id),
+          label: addr.label,
+          houseOrFlat: addr.houseOrFlat,
+          societyOrBuilding: addr.societyOrBuilding,
+          street: addr.street,
+          landmark: addr.landmark,
+          localityName: addr.localityName,
+          cityId: String(addr.cityId),
+          zoneId: addr.zoneId ? String(addr.zoneId) : undefined,
+          pincode: addr.pincode,
+          location: addr.location,
+          contactName: addr.contactName,
+          contactMobile: addr.contactMobile,
+          deliveryInstructions: addr.deliveryInstructions,
+          parkingRestrictions: addr.parkingRestrictions,
+          isDefault: addr.isDefault,
+        },
+        'Address updated'
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+customerRouter.patch(
+  '/addresses/:addressId/default',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const profile = await CustomerProfileModel.findOne({ userId: req.actor!.userId });
+      if (!profile) throw new NotFoundError('Customer profile');
+
+      const target = profile.savedAddresses.find(
+        (a) => String(a._id) === req.params.addressId
+      );
+      if (!target) throw new NotFoundError('Saved address');
+
+      for (const existing of profile.savedAddresses) {
+        existing.isDefault = String(existing._id) === req.params.addressId;
+      }
+      await profile.save();
+      sendSuccess(res, { id: String(target._id), isDefault: true }, 'Default address updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 customerRouter.delete(
   '/addresses/:addressId',
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

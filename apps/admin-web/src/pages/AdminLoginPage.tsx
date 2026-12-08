@@ -34,7 +34,7 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F4EF] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#F2FAFD] px-4">
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200/80 bg-white p-8 shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
         <div className="flex items-center gap-3">
           <img
@@ -43,7 +43,7 @@ export function AdminLoginPage() {
             className="h-11 w-11 rounded-xl object-contain shadow-sm"
           />
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-[#100C0D]">
+            <h1 className="text-xl font-extrabold tracking-tight text-[#123456]">
               TankerSeva Admin
             </h1>
             <p className="text-xs font-medium text-slate-500">
@@ -89,7 +89,7 @@ export function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-[#013328] to-[#013328] py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#013328]/20 transition hover:from-[#013328] hover:to-[#024738] disabled:opacity-50"
+            className="w-full rounded-xl bg-gradient-to-r from-[#0878C9] to-[#0878C9] py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#0878C9]/20 transition hover:from-[#0878C9] hover:to-[#024738] disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign In to Control Tower'}
           </button>

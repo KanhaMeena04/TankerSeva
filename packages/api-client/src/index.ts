@@ -12,6 +12,7 @@ import type {
   SavedAddressDTO,
   ServiceZoneDTO,
   SettlementDTO,
+  SocietyPlanRequestDTO,
   SubscriptionPlanDTO,
   SupplierProfileDTO,
   SupplierSubscriptionDTO,
@@ -75,6 +76,10 @@ export function createTankerSevaApi(client: HttpClient) {
       listAddresses: () => client.get<SavedAddressDTO[]>('/customers/addresses'),
       addAddress: (body: Omit<SavedAddressDTO, 'id'>) =>
         client.post<SavedAddressDTO>('/customers/addresses', body),
+      updateAddress: (addressId: string, body: Partial<Omit<SavedAddressDTO, 'id'>>) =>
+        client.patch<SavedAddressDTO>(`/customers/addresses/${addressId}`, body),
+      setDefaultAddress: (addressId: string) =>
+        client.patch<{ id: string; isDefault: boolean }>(`/customers/addresses/${addressId}/default`),
       deleteAddress: (addressId: string) =>
         client.delete<{ deleted: boolean }>(`/customers/addresses/${addressId}`),
       requestDeletion: (reason?: string) =>
@@ -242,6 +247,30 @@ export function createTankerSevaApi(client: HttpClient) {
       listPublic: (type?: string) => client.get<Array<{ id: string; type: string; slug: string; title: string; subtitle?: string; body: string; imageUrl?: string }>>('/cms', { type }),
       listPublicCoupons: () => client.get<Array<{ id: string; code: string; title: string; description?: string; discountType: string; discountValue: number; minOrderMinor: number }>>('/coupons'),
     },
+    societies: {
+      createRequest: (body: {
+        cityId: string;
+        societyName: string;
+        registrationOrGstin?: string;
+        totalFlatsOrUnits?: number;
+        fullAddress: string;
+        localityName?: string;
+        pincode?: string;
+        gateInstructions?: string;
+        authorisedPersonName: string;
+        authorisedDesignation?: string;
+        authorisedPersonMobile: string;
+        contactPersonName: string;
+        contactPersonMobile: string;
+        deliveriesPerWeek: number;
+        capacityLiters: number;
+        tankersPerDelivery: number;
+        preferredTimeWindow: string;
+        estimatedMonthlyMinor: number;
+        notes?: string;
+      }) => client.post<SocietyPlanRequestDTO>('/societies/requests', body),
+      listMine: () => client.get<SocietyPlanRequestDTO[]>('/societies/requests/me'),
+    },
     admin: {
       getDashboard: (query?: { cityId?: string; zoneId?: string; bookingType?: string; waterCategory?: string }) =>
         client.get<{
@@ -308,6 +337,12 @@ export function createTankerSevaApi(client: HttpClient) {
         client.get<PaginatedResponse<AuditLogDTO>>('/admin/audit-logs', query),
       getSettings: () => client.get<Record<string, unknown>>('/admin/settings'),
       updateSettings: (body: Record<string, unknown>) => client.patch<Record<string, unknown>>('/admin/settings', body),
+      listSocietyPlans: (status?: string) =>
+        client.get<SocietyPlanRequestDTO[]>('/admin/society-plans', status ? { status } : undefined),
+      reviewSocietyPlan: (
+        requestId: string,
+        body: { status: 'APPROVED' | 'REJECTED'; adminReviewNotes?: string }
+      ) => client.patch<SocietyPlanRequestDTO>(`/admin/society-plans/${requestId}/review`, body),
     },
   };
 }

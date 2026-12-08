@@ -1,49 +1,187 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import {
   BOOKING_TYPES,
-  TANKER_CAPACITIES,
-  WATER_CATEGORIES,
   type BookingType,
-  type WaterCategory,
 } from '@tankerseva/shared-constants';
-import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
+import { formatCurrencyMinor, type SavedAddressDTO } from '@tankerseva/shared-types';
+import { AddressLocationMap } from '../../src/components/AddressLocationMap';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
+const INSTANT_DELIVERY_WINDOWS = [
+  'ASAP (Within 30 - 45 mins)',
+  'Deliver within 1 Hour',
+  'Deliver within 2 Hours',
+  'Deliver before 4:00 PM Today',
+  'Deliver before 7:00 PM Today',
+  'Deliver before 10:00 PM Today',
+] as const;
+
+function getDateOptions() {
+  const out: Array<{ label: string; iso: string; dayNum: string; weekday: string }> = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(Date.now() + i * 86400000);
+    const iso = d.toISOString().slice(0, 10);
+    const label =
+      i === 0
+        ? 'Today'
+        : i === 1
+          ? 'Tomorrow'
+          : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    const dayNum = String(d.getDate());
+    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
+    out.push({ label, iso, dayNum, weekday });
+  }
+  return out;
+}
+
+function formatSavedAddressLine(addr: SavedAddressDTO, cityName?: string): string {
+  const parts = [addr.houseOrFlat, addr.localityName, addr.street, cityName, addr.pincode]
+    .map((p) => p?.trim())
+    .filter(Boolean);
+  return parts.join(', ');
+}
+
 export default function NewMobileBookingScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ type?: string; category?: string }>();
+  const queryClient = useQueryClient();
+  const params = useLocalSearchParams<{
+    type?: string;
+    capacity?: string;
+    cityId?: string;
+  }>();
   const user = useCustomerAuthStore((s) => s.user);
+  const dateOptions = useMemo(() => getDateOptions(), []);
 
+  const initialCap = Number(params.capacity);
+  const validInitialCap = Number.isFinite(initialCap) && initialCap > 0 ? initialCap : null;
+
+  // Booking Configuration
   const [bookingType, setBookingType] = useState<BookingType>(
     params.type === 'SCHEDULED' ? BOOKING_TYPES.SCHEDULED : BOOKING_TYPES.INSTANT
   );
-  const [waterCategory, setWaterCategory] = useState<WaterCategory>(
-    (params.category as WaterCategory) || WATER_CATEGORIES.DRINKING
-  );
-  const [drinkingCapacity, setDrinkingCapacity] = useState(5000);
-  const [nonDrinkingCapacity, setNonDrinkingCapacity] = useState(10000);
-  const [cityId, setCityId] = useState('');
-  const [scheduledDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
-  const [slotCode, setSlotCode] = useState('');
-  const [houseOrFlat, setHouseOrFlat] = useState('');
-  const [instructions, setInstructions] = useState('');
+  const [tankerCapacity, setTankerCapacity] = useState<number>(validInitialCap ?? 6000);
+  const [tankerQty, setTankerQty] = useState<1 | 2>(1);
+  const [tankerVariant, setTankerVariant] = useState<'FULL' | 'HALF'>('FULL');
+  const [variantDropdownOpen, setVariantDropdownOpen] = useState(false);
+  const [cityId, setCityId] = useState<string>(params.cityId || '');
+  const [scheduledDate, setScheduledDate] = useState<string>(dateOptions[1].iso);
+  const [slotCode, setSlotCode] = useState<string>('');
+  const [instantWindow, setInstantWindow] = useState<string>(INSTANT_DELIVERY_WINDOWS[0]);
 
+  // Selected Saved Address State
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
+  const [openMenuAddrId, setOpenMenuAddrId] = useState<string | null>(null);
+
+  // Dropdown Modals
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [timeDropdownOpen, setTimeDropdownOpen] = useState(false);
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+  const [customHour, setCustomHour] = useState<number>(4);
+  const [customMinute, setCustomMinute] = useState<string>('00');
+  const [customPeriod, setCustomPeriod] = useState<'AM' | 'PM'>('PM');
+  const [customTimeLabel, setCustomTimeLabel] = useState('');
+
+  // Address Flow Modals (1: Saved Addresses -> 2: Map Picker -> 3: Address Detail Form)
+  const [addressListOpen, setAddressListOpen] = useState(false);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
+
+  // Address Form Draft (used for both Add New & Edit Address)
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [draftCoords, setDraftCoords] = useState<[number, number]>([75.8577, 22.7196]);
+  const [mapSearchQuery, setMapSearchQuery] = useState('');
+  const [draftLocalityTitle, setDraftLocalityTitle] = useState('Selected Location');
+  const [draftLocalityLine, setDraftLocalityLine] = useState('');
+  const [draftPincode, setDraftPincode] = useState('');
+  const [draftHouseOrFlat, setDraftHouseOrFlat] = useState('');
+  const [draftContactName, setDraftContactName] = useState(user?.name ?? '');
+  const [draftContactMobile, setDraftContactMobile] = useState(user?.mobile ?? '');
+  const [draftAltMobile, setDraftAltMobile] = useState('');
+  const [draftInstructions, setDraftInstructions] = useState('');
+  const [draftLabel, setDraftLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
+  const [draftIsDefault, setDraftIsDefault] = useState(true);
+  const [locatingMap, setLocatingMap] = useState(false);
+
+  // Coupons & GST Invoice Modals
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [gstModalOpen, setGstModalOpen] = useState(false);
+  const [gstinNumber, setGstinNumber] = useState('');
+  const [gstBusinessName, setGstBusinessName] = useState('');
+
+  // Public Cities from Admin Panel
   const { data: citiesRes } = useQuery({
     queryKey: ['mobile-cities'],
     queryFn: () => customerApi.cities.listPublic(),
   });
   const cities = citiesRes?.data ?? [];
 
-  useEffect(() => {
-    if (!cityId && cities.length > 0) setCityId(cities[0].id);
-  }, [cities, cityId]);
+  // Saved Addresses from Customer Profile / DB
+  const { data: addressesRes, isLoading: loadingAddresses } = useQuery({
+    queryKey: ['mobile-saved-addresses'],
+    queryFn: () => customerApi.customers.listAddresses(),
+    enabled: Boolean(user),
+  });
+  const savedAddresses = addressesRes?.data ?? [];
 
+  // Auto-select default saved address on load
+  useEffect(() => {
+    if (savedAddresses.length === 0) return;
+    const stillExists = savedAddresses.some((a) => a.id === selectedAddressId);
+    if (!selectedAddressId || !stillExists) {
+      const def = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
+      setSelectedAddressId(def.id);
+    }
+  }, [savedAddresses, selectedAddressId]);
+
+  const selectedAddress =
+    savedAddresses.find((a) => a.id === selectedAddressId) ??
+    savedAddresses.find((a) => a.isDefault) ??
+    savedAddresses[0];
+
+  // Sync cityId initially from params -> default address city -> first active city
+  useEffect(() => {
+    if (cities.length === 0) return;
+    if (!cityId) {
+      if (selectedAddress?.cityId && cities.some((c) => c.id === selectedAddress.cityId)) {
+        setCityId(selectedAddress.cityId);
+      } else {
+        setCityId(cities[0].id);
+      }
+    }
+  }, [cities, cityId, selectedAddress?.cityId]);
+
+  const activeCity = cities.find((c) => c.id === cityId) ?? cities[0];
+  const enabledCapacities = [3000, 6000, 10000];
+
+  useEffect(() => {
+    if (enabledCapacities.length > 0 && !enabledCapacities.includes(tankerCapacity)) {
+      setTankerCapacity(enabledCapacities.includes(6000) ? 6000 : enabledCapacities[0]);
+    }
+  }, [cityId, enabledCapacities.join(',')]);
+
+  // Scheduled slots from Admin Panel
   const { data: slotsRes } = useQuery({
     queryKey: ['mobile-slots', cityId, scheduledDate],
     queryFn: () => customerApi.cities.getSlots(cityId, scheduledDate),
@@ -51,59 +189,311 @@ export default function NewMobileBookingScreen() {
   });
   const slots = slotsRes?.data ?? [];
 
-  const activeCity = cities.find((c) => c.id === cityId);
-  const coordinates = activeCity?.center.coordinates ?? [75.7873, 26.9124];
+  useEffect(() => {
+    if (bookingType === BOOKING_TYPES.SCHEDULED && slots.length > 0 && !slotCode) {
+      const firstAvail = slots.find((s) => s.available);
+      if (firstAvail) setSlotCode(firstAvail.code);
+    }
+  }, [bookingType, slots, slotCode]);
 
-  const items =
-    waterCategory === WATER_CATEGORIES.BOTH
-      ? [
-          { waterCategory: 'DRINKING' as const, capacityLiters: drinkingCapacity },
-          { waterCategory: 'NON_DRINKING' as const, capacityLiters: nonDrinkingCapacity },
-        ]
-      : [
-          {
-            waterCategory: waterCategory as 'DRINKING' | 'NON_DRINKING',
-            capacityLiters: waterCategory === 'DRINKING' ? drinkingCapacity : nonDrinkingCapacity,
-          },
-        ];
+  // Public Coupons from Admin CMS
+  const { data: couponsRes } = useQuery({
+    queryKey: ['mobile-public-coupons'],
+    queryFn: () => customerApi.cms.listPublicCoupons(),
+  });
+  const publicCoupons = couponsRes?.data ?? [];
 
-  const { data: quoteRes } = useQuery({
-    queryKey: ['mobile-quote', cityId, bookingType, waterCategory, drinkingCapacity, nonDrinkingCapacity],
+  // Internal single tanker water category supported by active city
+  const effectiveItemCategory = (activeCity?.enabledWaterCategories?.[0] ??
+    'DRINKING') as 'DRINKING' | 'NON_DRINKING';
+
+  const items = useMemo(
+    () =>
+      Array.from({ length: tankerQty }, () => ({
+        waterCategory: effectiveItemCategory,
+        capacityLiters: tankerCapacity,
+      })),
+    [tankerQty, effectiveItemCategory, tankerCapacity]
+  );
+
+  // Use selected address coordinates if in selected city, else active city center
+  const quoteCoordinates: [number, number] =
+    selectedAddress && selectedAddress.cityId === activeCity?.id
+      ? selectedAddress.location.coordinates
+      : (activeCity?.center.coordinates ?? [75.7873, 26.9124]);
+
+  const {
+    data: quoteRes,
+    isFetching: isQuoting,
+    error: quoteError,
+  } = useQuery({
+    queryKey: [
+      'mobile-quote',
+      cityId,
+      bookingType,
+      effectiveItemCategory,
+      tankerCapacity,
+      tankerQty,
+      quoteCoordinates[0],
+      quoteCoordinates[1],
+      appliedCoupon,
+    ],
     queryFn: () =>
       customerApi.pricing.calculateQuote({
         cityId,
         bookingType,
-        waterCategory,
+        waterCategory: effectiveItemCategory,
         items,
-        deliveryLocation: { type: 'Point', coordinates },
+        deliveryLocation: { type: 'Point', coordinates: quoteCoordinates },
+        couponCode: appliedCoupon || undefined,
       }),
     enabled: Boolean(cityId),
   });
 
   const quote = quoteRes?.data;
 
+  // Aggregated Breakdown across items (qty 1 or 2)
+  const aggregatedBreakdown = useMemo(() => {
+    if (!quote?.items?.length) return null;
+    return quote.items.reduce(
+      (acc, it) => ({
+        basePriceMinor: acc.basePriceMinor + it.breakdown.basePriceMinor,
+        distanceChargeMinor: acc.distanceChargeMinor + it.breakdown.distanceChargeMinor,
+        peakSurchargeMinor: acc.peakSurchargeMinor + it.breakdown.peakSurchargeMinor,
+        platformFeeMinor: acc.platformFeeMinor + it.breakdown.platformFeeMinor,
+        otherChargesMinor: acc.otherChargesMinor + it.breakdown.otherChargesMinor,
+        taxMinor: acc.taxMinor + it.breakdown.taxMinor,
+        discountMinor: acc.discountMinor + it.breakdown.discountMinor,
+        advancePercent: it.breakdown.advancePercent,
+      }),
+      {
+        basePriceMinor: 0,
+        distanceChargeMinor: 0,
+        peakSurchargeMinor: 0,
+        platformFeeMinor: 0,
+        otherChargesMinor: 0,
+        taxMinor: 0,
+        discountMinor: 0,
+        advancePercent: quote.items[0].breakdown.advancePercent,
+      }
+    );
+  }, [quote]);
+
+  // Reverse geocode helper for live Map Pin -> Area/Locality/Pincode
+  const resolveLocalityFromCoords = async (lng: number, lat: number) => {
+    try {
+      const rev = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+      const first = rev[0];
+      if (first) {
+        const title = first.district || first.subregion || first.name || first.city || 'Selected Pin';
+        const line = [first.street || first.name, first.district || first.subregion, first.city, first.region, first.postalCode]
+          .filter(Boolean)
+          .join(', ');
+        setDraftLocalityTitle(title);
+        setDraftLocalityLine(line || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        setDraftPincode(first.postalCode || '');
+      } else {
+        setDraftLocalityTitle(activeCity?.name || 'Pinned Location');
+        setDraftLocalityLine(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      }
+    } catch {
+      setDraftLocalityTitle(activeCity?.name || 'Pinned Location');
+      setDraftLocalityLine(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    }
+  };
+
+  const handleUseCurrentLocation = async () => {
+    try {
+      setLocatingMap(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Needed', 'Please allow location permission to detect your current address.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({});
+      const next: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+      setDraftCoords(next);
+      await resolveLocalityFromCoords(next[0], next[1]);
+    } catch {
+      Alert.alert('GPS Error', 'Unable to fetch current device location.');
+    } finally {
+      setLocatingMap(false);
+    }
+  };
+
+  const handleMapSearch = async () => {
+    const q = mapSearchQuery.trim();
+    if (!q) return;
+    try {
+      setLocatingMap(true);
+      const results = await Location.geocodeAsync(
+        activeCity ? `${q}, ${activeCity.name}` : q
+      );
+      if (results.length === 0) {
+        Alert.alert('Not Found', 'Could not find that area/street. Try nearby landmark.');
+        return;
+      }
+      const next: [number, number] = [results[0].longitude, results[0].latitude];
+      setDraftCoords(next);
+      await resolveLocalityFromCoords(next[0], next[1]);
+    } catch {
+      Alert.alert('Search Error', 'Address search failed. Please drag map or use GPS.');
+    } finally {
+      setLocatingMap(false);
+    }
+  };
+
+  const openAddNewAddressFlow = () => {
+    const center = activeCity?.center.coordinates ?? [75.8577, 22.7196];
+    setEditingAddressId(null);
+    setDraftCoords(center);
+    setDraftLocalityTitle(activeCity?.name ?? 'Delivery Area');
+    setDraftLocalityLine(activeCity ? `${activeCity.name}, ${activeCity.state}` : '');
+    setDraftPincode('');
+    setDraftHouseOrFlat('');
+    setDraftContactName(user?.name ?? '');
+    setDraftContactMobile((user?.mobile ?? '').replace(/^\+91/, ''));
+    setDraftAltMobile('');
+    setDraftInstructions('');
+    setDraftLabel('Home');
+    setDraftIsDefault(savedAddresses.length === 0 || true);
+    setAddressListOpen(false);
+    setMapPickerOpen(true);
+    void resolveLocalityFromCoords(center[0], center[1]);
+  };
+
+  const openEditAddressFlow = (addr: SavedAddressDTO) => {
+    setOpenMenuAddrId(null);
+    setEditingAddressId(addr.id);
+    setDraftCoords(addr.location.coordinates);
+    setDraftLocalityTitle(addr.localityName || activeCity?.name || 'Locality');
+    setDraftLocalityLine(
+      [addr.localityName, addr.pincode].filter(Boolean).join(', ') ||
+        `${addr.location.coordinates[1].toFixed(4)}, ${addr.location.coordinates[0].toFixed(4)}`
+    );
+    setDraftPincode(addr.pincode || '');
+    setDraftHouseOrFlat(addr.houseOrFlat);
+    setDraftContactName(addr.contactName);
+    setDraftContactMobile(addr.contactMobile.replace(/^\+91/, ''));
+    setDraftAltMobile(addr.landmark?.replace(/^Alt:\s*/i, '') ?? '');
+    setDraftInstructions(addr.deliveryInstructions ?? '');
+    setDraftLabel(addr.label === 'Work' ? 'Work' : addr.label === 'Home' ? 'Home' : 'Other');
+    setDraftIsDefault(addr.isDefault);
+    setAddressListOpen(false);
+    setAddressFormOpen(true);
+  };
+
+  const saveAddressMutation = useMutation({
+    mutationFn: async () => {
+      if (!draftHouseOrFlat.trim()) throw new Error('Enter Flat / House / Building name');
+      if (draftContactName.trim().length < 2) throw new Error('Enter valid full name');
+      const cleanedMobile = draftContactMobile.replace(/\D/g, '');
+      if (cleanedMobile.length < 10) throw new Error('Enter valid 10-digit mobile number');
+
+      const formattedMobile = cleanedMobile.length === 10 ? `+91${cleanedMobile}` : `+${cleanedMobile}`;
+      const targetCityId = activeCity?.id || cities[0]?.id;
+      if (!targetCityId) throw new Error('Select a valid city first');
+
+      const payload: Omit<SavedAddressDTO, 'id'> = {
+        label: draftLabel,
+        houseOrFlat: draftHouseOrFlat.trim(),
+        localityName: draftLocalityLine.trim() || draftLocalityTitle.trim() || undefined,
+        landmark: draftAltMobile.trim() ? `Alt: ${draftAltMobile.trim()}` : undefined,
+        pincode: draftPincode.trim() || undefined,
+        cityId: targetCityId,
+        location: { type: 'Point', coordinates: draftCoords },
+        contactName: draftContactName.trim(),
+        contactMobile: formattedMobile,
+        deliveryInstructions: draftInstructions.trim() || undefined,
+        isDefault: draftIsDefault,
+      };
+
+      if (editingAddressId) {
+        const res = await customerApi.customers.updateAddress(editingAddressId, payload);
+        return res.data;
+      }
+      const res = await customerApi.customers.addAddress(payload);
+      return res.data;
+    },
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] });
+      setSelectedAddressId(saved.id);
+      if (saved.cityId && cities.some((c) => c.id === saved.cityId)) {
+        setCityId(saved.cityId);
+      }
+      setAddressFormOpen(false);
+    },
+    onError: (err) => {
+      Alert.alert('Address Error', (err as Error).message);
+    },
+  });
+
+  const setDefaultMutation = useMutation({
+    mutationFn: (addressId: string) => customerApi.customers.setDefaultAddress(addressId),
+    onSuccess: async (data) => {
+      setOpenMenuAddrId(null);
+      setSelectedAddressId(data.data.id);
+      await queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] });
+    },
+  });
+
+  const deleteAddressMutation = useMutation({
+    mutationFn: (addressId: string) => customerApi.customers.deleteAddress(addressId),
+    onSuccess: async () => {
+      setOpenMenuAddrId(null);
+      await queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] });
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!houseOrFlat.trim()) throw new Error('Enter delivery address');
-      if (bookingType === 'SCHEDULED' && !slotCode) throw new Error('Select a time slot');
+      if (!activeCity) throw new Error('Please select a city');
+      if (!selectedAddress) throw new Error('Please add or select a delivery address');
+      if (bookingType === BOOKING_TYPES.SCHEDULED && !slotCode) {
+        throw new Error('Please select a scheduled delivery time slot');
+      }
+
+      const preferredNotesParts: string[] = [];
+      if (tankerCapacity === 6000 || tankerCapacity === 10000) {
+        preferredNotesParts.push(`Tanker Variant: ${tankerVariant === 'HALF' ? 'Half Tanker' : 'Full Tanker'}`);
+      }
+      if (bookingType === BOOKING_TYPES.INSTANT) {
+        preferredNotesParts.push(`Preferred Delivery Time: ${instantWindow}`);
+      } else if (customTimeLabel) {
+        preferredNotesParts.push(`Custom Scheduled Time: ${customTimeLabel}`);
+      }
+      if (gstinNumber.trim()) {
+        preferredNotesParts.push(
+          `GSTIN: ${gstinNumber.trim().toUpperCase()}${gstBusinessName.trim() ? ` (${gstBusinessName.trim()})` : ''}`
+        );
+      }
 
       const res = await customerApi.bookings.create({
-        cityId,
+        cityId: activeCity.id,
         bookingType,
-        waterCategory,
+        waterCategory: effectiveItemCategory,
         items,
-        scheduledDate: bookingType === 'SCHEDULED' ? scheduledDate : undefined,
-        scheduledSlotCode: bookingType === 'SCHEDULED' ? slotCode : undefined,
+        scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
+        scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? slotCode : undefined,
+        couponCode: appliedCoupon || undefined,
+        notes: preferredNotesParts.length > 0 ? preferredNotesParts.join(' | ') : undefined,
         deliveryAddress: {
-          label: 'Mobile Delivery',
-          houseOrFlat: houseOrFlat.trim(),
-          cityId,
-          location: { type: 'Point', coordinates },
-          contactName: user?.name ?? 'Customer',
-          contactMobile: user?.mobile ?? '+919800000001',
-          deliveryInstructions: instructions.trim() || undefined,
+          label: selectedAddress.label,
+          houseOrFlat: selectedAddress.houseOrFlat,
+          localityName: selectedAddress.localityName,
+          landmark: selectedAddress.landmark,
+          pincode: selectedAddress.pincode,
+          cityId: activeCity.id,
+          location: {
+            type: 'Point',
+            coordinates: quoteCoordinates,
+          },
+          contactName: selectedAddress.contactName,
+          contactMobile: selectedAddress.contactMobile,
+          deliveryInstructions: selectedAddress.deliveryInstructions,
         },
       });
+
       await customerApi.payments.createOrder(
         { bookingId: res.data.id, purpose: 'ADVANCE' },
         `mob-adv-${res.data.id}`
@@ -118,156 +508,1953 @@ export default function NewMobileBookingScreen() {
     },
   });
 
+  const activeSlotObj = slots.find((s) => s.code === slotCode);
+  const currentStep = addressListOpen || mapPickerOpen || addressFormOpen ? 1 : 2;
+  const remainingPercent = aggregatedBreakdown ? Math.max(0, 100 - aggregatedBreakdown.advancePercent) : 75;
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: COLORS.background }} contentContainerStyle={{ padding: 16 }}>
-      <Text style={styles.title}>New Tanker Booking</Text>
+    <SafeAreaView style={styles.safe}>
+      {/* Top Bar matching Reference Screenshots */}
+      <View style={styles.topHeader}>
+        <Pressable style={styles.backBtn} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Confirm details</Text>
+      </View>
 
-      <ScreenCard>
-        <Text style={styles.label}>Delivery Mode</Text>
-        <View style={styles.row}>
-          {(['INSTANT', 'SCHEDULED'] as const).map((m) => (
-            <Pressable
-              key={m}
-              onPress={() => setBookingType(m)}
-              style={[styles.chip, bookingType === m && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, bookingType === m && styles.chipTextActive]}>{m}</Text>
-            </Pressable>
-          ))}
+      {/* 3-Step Checkout Indicator (1 Address -> 2 Confirm details -> 3 Payment) */}
+      <View style={styles.stepperBar}>
+        <Pressable style={styles.stepItem} onPress={() => setAddressListOpen(true)}>
+          <View style={[styles.stepCircle, currentStep > 1 ? styles.stepDone : styles.stepActive]}>
+            {currentStep > 1 ? (
+              <Ionicons name="checkmark" size={13} color={COLORS.primary} />
+            ) : (
+              <Text style={styles.stepNumActive}>1</Text>
+            )}
+          </View>
+          <Text style={[styles.stepLabel, currentStep === 1 && styles.stepLabelActive]}>Address</Text>
+        </Pressable>
+
+        <View style={styles.stepLine} />
+
+        <View style={styles.stepItem}>
+          <View style={[styles.stepCircle, currentStep === 2 ? styles.stepActive : styles.stepIdle]}>
+            <Text style={currentStep === 2 ? styles.stepNumActive : styles.stepNumIdle}>2</Text>
+          </View>
+          <Text style={[styles.stepLabel, currentStep === 2 && styles.stepLabelActive]}>
+            Confirm details
+          </Text>
         </View>
 
-        <Text style={styles.label}>Water Category</Text>
-        <View style={styles.row}>
-          {(['DRINKING', 'NON_DRINKING', 'BOTH'] as const).map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setWaterCategory(c)}
-              style={[styles.chip, waterCategory === c && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, waterCategory === c && styles.chipTextActive]}>{c}</Text>
-            </Pressable>
-          ))}
+        <View style={styles.stepLine} />
+
+        <View style={styles.stepItem}>
+          <View style={[styles.stepCircle, styles.stepIdle]}>
+            <Text style={styles.stepNumIdle}>3</Text>
+          </View>
+          <Text style={styles.stepLabel}>Payment</Text>
         </View>
+      </View>
 
-        {(waterCategory === 'DRINKING' || waterCategory === 'BOTH') && (
-          <>
-            <Text style={styles.label}>Drinking Tanker Capacity</Text>
-            <View style={styles.wrapRow}>
-              {TANKER_CAPACITIES.map((cap) => (
-                <Pressable
-                  key={`d-${cap.liters}`}
-                  onPress={() => setDrinkingCapacity(cap.liters)}
-                  style={[styles.capChip, drinkingCapacity === cap.liters && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, drinkingCapacity === cap.liters && styles.chipTextActive]}>
-                    {cap.liters}L
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 1. Delivering To Card (Screenshot 4) */}
+        <View style={styles.card}>
+          <View style={styles.deliverHeader}>
+            <Text style={styles.deliverTitle}>Delivering to</Text>
+            <Pressable
+              style={styles.changeOutlineBtn}
+              onPress={() =>
+                savedAddresses.length > 0 ? setAddressListOpen(true) : openAddNewAddressFlow()
+              }
+            >
+              <Text style={styles.changeBtnText}>
+                {selectedAddress ? 'Change' : '+ Add Address'}
+              </Text>
+            </Pressable>
+          </View>
 
-        {(waterCategory === 'NON_DRINKING' || waterCategory === 'BOTH') && (
-          <>
-            <Text style={styles.label}>Non-Drinking Tanker Capacity</Text>
-            <View style={styles.wrapRow}>
-              {TANKER_CAPACITIES.map((cap) => (
-                <Pressable
-                  key={`nd-${cap.liters}`}
-                  onPress={() => setNonDrinkingCapacity(cap.liters)}
-                  style={[styles.capChip, nonDrinkingCapacity === cap.liters && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, nonDrinkingCapacity === cap.liters && styles.chipTextActive]}>
-                    {cap.liters}L
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-      </ScreenCard>
-
-      {bookingType === 'SCHEDULED' && (
-        <ScreenCard>
-          <Text style={styles.label}>Available Time Slots ({scheduledDate})</Text>
-          <View style={styles.wrapRow}>
-            {slots.map((s) => (
-              <Pressable
-                key={s.code}
-                disabled={!s.available}
-                onPress={() => setSlotCode(s.code)}
-                style={[styles.capChip, slotCode === s.code && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, slotCode === s.code && styles.chipTextActive]}>
-                  {s.label} ({s.remainingCapacity})
+          {loadingAddresses ? (
+            <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 10 }} />
+          ) : selectedAddress ? (
+            <View style={styles.addrBox}>
+              <View style={styles.addrNameRow}>
+                <Ionicons name="location" size={16} color={COLORS.primary} />
+                <Text style={styles.addrName}>{selectedAddress.contactName}</Text>
+                <View style={styles.addrTagChip}>
+                  <Text style={styles.addrTagText}>{selectedAddress.label}</Text>
+                </View>
+                {selectedAddress.isDefault && (
+                  <View style={styles.defaultChip}>
+                    <Text style={styles.defaultChipText}>Default</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.addrFullText}>
+                {formatSavedAddressLine(
+                  selectedAddress,
+                  cities.find((c) => c.id === selectedAddress.cityId)?.name ?? activeCity?.name
+                )}
+              </Text>
+              <View style={styles.addrPhoneRow}>
+                <Ionicons name="call-outline" size={13} color={COLORS.muted} />
+                <Text style={styles.addrPhoneText}>
+                  {selectedAddress.contactMobile}
+                  {selectedAddress.landmark ? ` · ${selectedAddress.landmark}` : ''}
                 </Text>
+              </View>
+            </View>
+          ) : (
+            <Pressable style={styles.emptyAddrBox} onPress={openAddNewAddressFlow}>
+              <Ionicons name="add-circle-outline" size={22} color={COLORS.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.emptyAddrTitle}>Add your full delivery address</Text>
+                <Text style={styles.emptyAddrSub}>
+                  Pick on map or use live GPS — saved as default for quick future bookings
+                </Text>
+              </View>
+            </Pressable>
+          )}
+        </View>
+
+        {/* 2. Tanker Summary & Quantity + Capacity Selection */}
+        <View style={styles.card}>
+          <View style={styles.tankerTopRow}>
+            <View style={styles.tankerThumbBox}>
+              <MaterialCommunityIcons name="tanker-truck" size={40} color={COLORS.primary} />
+              <Text style={styles.tankerThumbCap}>{tankerCapacity / 1000} KL</Text>
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tankerProdTitle}>
+                Water Tanker Supply ({tankerCapacity.toLocaleString('en-IN')} L)
+              </Text>
+              <Text style={styles.tankerProdSub}>
+                Multi-purpose water tanker · Verified quality &amp; measured volume
+              </Text>
+              <View style={styles.tankerPriceRow}>
+                <Text style={styles.tankerMainPrice}>
+                  {quote ? formatCurrencyMinor(quote.totalMinor) : '--'}
+                </Text>
+                {aggregatedBreakdown && aggregatedBreakdown.discountMinor > 0 && (
+                  <Text style={styles.tankerSavingsTag}>
+                    Save {formatCurrencyMinor(aggregatedBreakdown.discountMinor)}
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Tanker Capacity Selector (Admin city enabledCapacitiesLiters) */}
+          <Text style={styles.fieldLabel}>Select Tanker Capacity</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.capScrollRow}
+          >
+            {enabledCapacities.map((liters) => {
+              const active = tankerCapacity === liters;
+              const supportsHalfFull = liters === 6000 || liters === 10000;
+              return (
+                <Pressable
+                  key={liters}
+                  onPress={() => setTankerCapacity(liters)}
+                  style={[styles.capTile, active && styles.capTileActive]}
+                >
+                  {active && (
+                    <View style={styles.capCheckBadge}>
+                      <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+                    </View>
+                  )}
+                  <MaterialCommunityIcons
+                    name="tanker-truck"
+                    size={22}
+                    color={active ? '#FFFFFF' : COLORS.primary}
+                  />
+                  <Text style={[styles.capTileText, active && { color: '#FFFFFF' }]}>
+                    {liters.toLocaleString('en-IN')} L
+                  </Text>
+                  {supportsHalfFull && (
+                    <Text style={{ fontSize: 9, fontWeight: '700', color: active ? '#D8F5F0' : COLORS.muted }}>
+                      Half / Full
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* Compact Number of Tankers + Side-by-Side Half/Full Dropdown (for 6000L & 10000L) */}
+          <View style={styles.qtyRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={styles.qtyLabel}>Tankers</Text>
+              <View style={styles.qtyStepper}>
+                <Pressable
+                  style={[styles.qtyBtn, tankerQty === 1 && { opacity: 0.4 }]}
+                  onPress={() => setTankerQty(1)}
+                >
+                  <Ionicons name="remove" size={14} color={COLORS.text} />
+                </Pressable>
+                <Text style={styles.qtyValue}>{tankerQty}</Text>
+                <Pressable
+                  style={[styles.qtyBtn, tankerQty === 2 && { opacity: 0.4 }]}
+                  onPress={() => setTankerQty(2)}
+                >
+                  <Ionicons name="add" size={14} color={COLORS.text} />
+                </Pressable>
+              </View>
+            </View>
+
+            {(tankerCapacity === 6000 || tankerCapacity === 10000) && (
+              <Pressable
+                style={styles.variantDropdownPill}
+                onPress={() => setVariantDropdownOpen(true)}
+              >
+                <Text style={styles.variantDropdownTxt}>
+                  {tankerVariant === 'HALF' ? 'Half Tanker' : 'Full Tanker'}
+                </Text>
+                <Ionicons name="chevron-down" size={15} color={COLORS.primary} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+
+        {/* 3. City Dropdown & Delivery Time Dropdown */}
+        <View style={styles.card}>
+          {/* City Dropdown (Admin Panel / DB cities) */}
+          <Text style={styles.fieldLabel}>City (Service Region)</Text>
+          <Pressable style={styles.dropdownBox} onPress={() => setCityDropdownOpen(true)}>
+            <View style={styles.dropdownLeft}>
+              <Ionicons name="business-outline" size={18} color={COLORS.primary} />
+              <Text style={styles.dropdownValue}>
+                {activeCity ? `${activeCity.name}, ${activeCity.state}` : 'Select City from list'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-down" size={18} color={COLORS.muted} />
+          </Pressable>
+
+          {/* Delivery Mode Toggle */}
+          <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Delivery Mode</Text>
+          <View style={styles.modeRow}>
+            <Pressable
+              onPress={() => setBookingType(BOOKING_TYPES.INSTANT)}
+              style={[
+                styles.modePill,
+                bookingType === BOOKING_TYPES.INSTANT && styles.modePillActive,
+              ]}
+            >
+              <Ionicons
+                name="flash"
+                size={15}
+                color={bookingType === BOOKING_TYPES.INSTANT ? '#FFFFFF' : COLORS.primary}
+              />
+              <Text
+                style={[
+                  styles.modePillText,
+                  bookingType === BOOKING_TYPES.INSTANT && { color: '#FFFFFF' },
+                ]}
+              >
+                Instant Booking
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setBookingType(BOOKING_TYPES.SCHEDULED)}
+              style={[
+                styles.modePill,
+                bookingType === BOOKING_TYPES.SCHEDULED && styles.modePillActive,
+              ]}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={15}
+                color={bookingType === BOOKING_TYPES.SCHEDULED ? '#FFFFFF' : COLORS.primary}
+              />
+              <Text
+                style={[
+                  styles.modePillText,
+                  bookingType === BOOKING_TYPES.SCHEDULED && { color: '#FFFFFF' },
+                ]}
+              >
+                Schedule Later
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Scheduled Date & Time Slot in ONE single row */}
+          {bookingType === BOOKING_TYPES.SCHEDULED ? (
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              <View style={{ flex: 0.9 }}>
+                <Text style={styles.fieldLabel}>Delivery Date</Text>
+                <Pressable style={styles.dropdownBox} onPress={() => setDateModalOpen(true)}>
+                  <View style={styles.dropdownLeft}>
+                    <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
+                    <Text style={styles.dropdownValue} numberOfLines={1}>
+                      {dateOptions.find((d) => d.iso === scheduledDate)?.label ?? scheduledDate}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+                </Pressable>
+              </View>
+
+              <View style={{ flex: 1.1 }}>
+                <Text style={styles.fieldLabel}>Time Slot</Text>
+                <Pressable style={styles.dropdownBox} onPress={() => setTimeDropdownOpen(true)}>
+                  <View style={styles.dropdownLeft}>
+                    <Ionicons name="time-outline" size={16} color={COLORS.primary} />
+                    <Text style={styles.dropdownValue} numberOfLines={1}>
+                      {customTimeLabel
+                        ? customTimeLabel
+                        : activeSlotObj
+                          ? `${activeSlotObj.label}`
+                          : slots.length === 0
+                            ? 'Loading...'
+                            : 'Select Slot'}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={[styles.fieldLabel, { marginTop: 12 }]}>
+                Available Time (Deliver By)
+              </Text>
+              <Pressable style={styles.dropdownBox} onPress={() => setTimeDropdownOpen(true)}>
+                <View style={styles.dropdownLeft}>
+                  <Ionicons name="time-outline" size={18} color={COLORS.primary} />
+                  <Text style={styles.dropdownValue} numberOfLines={1}>
+                    {customTimeLabel || instantWindow}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-down" size={18} color={COLORS.muted} />
+              </Pressable>
+            </>
+          )}
+        </View>
+
+        {/* 4. Savings Zone / Coupons Card (Screenshot 4) */}
+        <Pressable style={styles.savingsCard} onPress={() => setCouponModalOpen(true)}>
+          <View style={styles.savingsHeader}>
+            <View style={styles.wowBadge}>
+              <Text style={styles.wowText}>SAVINGS</Text>
+            </View>
+            <Text style={styles.savingsTitle}>
+              {appliedCoupon ? `Coupon ${appliedCoupon} applied` : 'Coupons & Offers'}
+            </Text>
+          </View>
+          <View style={styles.savingsRow}>
+            <Text style={styles.savingsLinkText}>
+              {appliedCoupon
+                ? 'Tap to change or remove coupon'
+                : publicCoupons.length > 0
+                  ? `${publicCoupons.length} offers available · View all coupons`
+                  : 'Have a promo code? Apply coupon'}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.text} />
+          </View>
+        </Pressable>
+
+        {/* 5. Price Details Card (Screenshot 5) */}
+        <View style={styles.card}>
+          <View style={styles.priceHeadRow}>
+            <Text style={styles.sectionHeading}>Price Details</Text>
+            {isQuoting && <ActivityIndicator size="small" color={COLORS.primary} />}
+          </View>
+
+          {quoteError && (
+            <Text style={styles.quoteErrorText}>
+              {(quoteError as Error).message || 'Pricing unavailable for selected location/city.'}
+            </Text>
+          )}
+
+          {quote && aggregatedBreakdown ? (
+            <View style={styles.priceTable}>
+              <View style={styles.priceLine}>
+                <Text style={styles.priceKey}>Tanker Base Charge ({tankerQty}x)</Text>
+                <Text style={styles.priceVal}>
+                  {formatCurrencyMinor(aggregatedBreakdown.basePriceMinor)}
+                </Text>
+              </View>
+
+              {aggregatedBreakdown.distanceChargeMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Distance Charge</Text>
+                  <Text style={styles.priceVal}>
+                    {formatCurrencyMinor(aggregatedBreakdown.distanceChargeMinor)}
+                  </Text>
+                </View>
+              )}
+
+              {aggregatedBreakdown.peakSurchargeMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Peak Hour Surcharge</Text>
+                  <Text style={styles.priceVal}>
+                    {formatCurrencyMinor(aggregatedBreakdown.peakSurchargeMinor)}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.priceLine}>
+                <Text style={styles.priceKey}>Platform Fee</Text>
+                <Text style={styles.priceVal}>
+                  {formatCurrencyMinor(aggregatedBreakdown.platformFeeMinor)}
+                </Text>
+              </View>
+
+              {aggregatedBreakdown.taxMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Taxes &amp; GST</Text>
+                  <Text style={styles.priceVal}>
+                    {formatCurrencyMinor(aggregatedBreakdown.taxMinor)}
+                  </Text>
+                </View>
+              )}
+
+              {aggregatedBreakdown.discountMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Coupon Discount ({appliedCoupon})</Text>
+                  <Text style={[styles.priceVal, { color: '#0878C9', fontWeight: '800' }]}>
+                    -{formatCurrencyMinor(aggregatedBreakdown.discountMinor)}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.totalDivider} />
+
+              <View style={styles.priceLine}>
+                <Text style={styles.totalKey}>Total Amount</Text>
+                <Text style={styles.totalVal}>{formatCurrencyMinor(quote.totalMinor)}</Text>
+              </View>
+
+              <View style={styles.priceLine}>
+                <Text style={styles.advKey}>
+                  Pay Advance Now ({aggregatedBreakdown.advancePercent}%)
+                </Text>
+                <Text style={styles.advVal}>{formatCurrencyMinor(quote.advanceAmountMinor)}</Text>
+              </View>
+
+              <View style={styles.priceLine}>
+                <Text style={styles.remKey}>
+                  Remaining on Delivery ({remainingPercent}%)
+                </Text>
+                <Text style={styles.remVal}>{formatCurrencyMinor(quote.remainingAmountMinor)}</Text>
+              </View>
+
+              {aggregatedBreakdown.discountMinor > 0 && (
+                <View style={styles.savedStrip}>
+                  <Ionicons name="pricetag" size={14} color="#0878C9" />
+                  <Text style={styles.savedStripText}>
+                    You&apos;ll Save {formatCurrencyMinor(aggregatedBreakdown.discountMinor)} on this order
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : (
+            !quoteError && (
+              <Text style={styles.mutedSmall}>Calculating live city price breakdown...</Text>
+            )
+          )}
+        </View>
+
+        {/* Safe Payments Trust Strip (Screenshot 5) */}
+        <View style={styles.trustRow}>
+          <Ionicons name="shield-checkmark" size={22} color="#64748B" />
+          <Text style={styles.trustText}>
+            Safe and secure payments. Verified tanker fleet with 4-digit Gate PIN delivery proof.
+          </Text>
+        </View>
+
+        {/* 6. GST Invoice Card (Screenshot 5) */}
+        <Pressable style={styles.gstCard} onPress={() => setGstModalOpen(true)}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.gstTitle}>
+              {gstinNumber
+                ? `GSTIN Added: ${gstinNumber}`
+                : 'Claim GST input credit on business & society purchases'}
+            </Text>
+            <Text style={styles.gstActionLink}>
+              {gstinNumber ? 'Edit GSTIN details' : 'Add GSTIN number'}
+            </Text>
+          </View>
+          <View style={styles.gstIconBox}>
+            <Ionicons name="receipt-outline" size={26} color={COLORS.primary} />
+          </View>
+        </Pressable>
+      </ScrollView>
+
+      {/* Sticky Bottom Checkout Footer (Screenshots 4 & 5) */}
+      <View style={styles.stickyFooter}>
+        <View style={styles.footerPriceCol}>
+          <Text style={styles.footerAdvHint}>
+            Advance Payable ({aggregatedBreakdown?.advancePercent ?? 25}%)
+          </Text>
+          <Text style={styles.footerTotalText}>
+            {quote ? formatCurrencyMinor(quote.advanceAmountMinor) : '--'}
+            <Text style={styles.footerSubTotal}>
+              {quote ? `  / Total ${formatCurrencyMinor(quote.totalMinor)}` : ''}
+            </Text>
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => createMutation.mutate()}
+          disabled={createMutation.isPending || !quote || !selectedAddress}
+          style={[
+            styles.continueBtn,
+            (createMutation.isPending || !quote || !selectedAddress) && { opacity: 0.55 },
+          ]}
+        >
+          <Text style={styles.continueBtnText}>
+            {createMutation.isPending ? 'Creating...' : 'Continue →'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* ==================== MODAL 1: SELECT DELIVERY ADDRESS (Screenshot 1) ==================== */}
+      <Modal
+        visible={addressListOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setAddressListOpen(false)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetPanel}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Select delivery address</Text>
+              <Pressable onPress={() => setAddressListOpen(false)}>
+                <Ionicons name="close" size={22} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <Pressable style={styles.addNewAddrBtn} onPress={openAddNewAddressFlow}>
+              <Ionicons name="add" size={20} color="#1D4ED8" />
+              <Text style={styles.addNewAddrText}>Add New</Text>
+              <Ionicons name="chevron-forward" size={18} color="#1D4ED8" style={{ marginLeft: 'auto' }} />
+            </Pressable>
+
+            <Text style={styles.savedSectionHeading}>Saved addresses</Text>
+
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              {savedAddresses.length === 0 ? (
+                <Text style={styles.emptySavedText}>
+                  No saved addresses yet. Tap &quot;+ Add New&quot; above to add one.
+                </Text>
+              ) : (
+                savedAddresses.map((addr) => {
+                  const isSel = selectedAddress?.id === addr.id;
+                  const menuOpen = openMenuAddrId === addr.id;
+                  return (
+                    <Pressable
+                      key={addr.id}
+                      style={[styles.savedAddrCard, isSel && styles.savedAddrCardActive]}
+                      onPress={() => {
+                        setSelectedAddressId(addr.id);
+                        if (addr.cityId && cities.some((c) => c.id === addr.cityId)) {
+                          setCityId(addr.cityId);
+                        }
+                        setAddressListOpen(false);
+                      }}
+                    >
+                      <View style={styles.savedAddrIconBox}>
+                        <Ionicons
+                          name={
+                            addr.label === 'Work'
+                              ? 'business-outline'
+                              : addr.label === 'Other'
+                                ? 'location-outline'
+                                : 'home-outline'
+                          }
+                          size={20}
+                          color={COLORS.text}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.savedAddrTopRow}>
+                          <Text style={styles.savedAddrName}>{addr.contactName}</Text>
+                          {isSel && (
+                            <View style={styles.selectedPill}>
+                              <Text style={styles.selectedPillText}>Selected</Text>
+                            </View>
+                          )}
+                          {addr.isDefault && (
+                            <View style={styles.defaultChip}>
+                              <Text style={styles.defaultChipText}>Default</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.savedAddrLines} numberOfLines={2}>
+                          {formatSavedAddressLine(
+                            addr,
+                            cities.find((c) => c.id === addr.cityId)?.name
+                          )}
+                        </Text>
+                        <Text style={styles.savedAddrPhone}>
+                          📞 {addr.contactMobile}
+                        </Text>
+
+                        {menuOpen && (
+                          <View style={styles.addrActionsStrip}>
+                            {!addr.isDefault && (
+                              <Pressable
+                                style={styles.addrActionPill}
+                                onPress={() => setDefaultMutation.mutate(addr.id)}
+                              >
+                                <Text style={styles.addrActionText}>Set Default</Text>
+                              </Pressable>
+                            )}
+                            <Pressable
+                              style={styles.addrActionPill}
+                              onPress={() => openEditAddressFlow(addr)}
+                            >
+                              <Text style={styles.addrActionText}>Edit</Text>
+                            </Pressable>
+                            <Pressable
+                              style={[styles.addrActionPill, { borderColor: '#FCA5A5' }]}
+                              onPress={() => deleteAddressMutation.mutate(addr.id)}
+                            >
+                              <Text style={[styles.addrActionText, { color: '#DC2626' }]}>
+                                Delete
+                              </Text>
+                            </Pressable>
+                          </View>
+                        )}
+                      </View>
+                      <Pressable
+                        hitSlop={10}
+                        onPress={() => setOpenMenuAddrId(menuOpen ? null : addr.id)}
+                      >
+                        <Ionicons name="ellipsis-vertical" size={18} color={COLORS.muted} />
+                      </Pressable>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ==================== MODAL 2: MAP PIN PICKER (Screenshot 2) ==================== */}
+      <Modal
+        visible={mapPickerOpen}
+        animationType="slide"
+        onRequestClose={() => setMapPickerOpen(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View style={styles.mapHeaderBar}>
+            <Pressable onPress={() => setMapPickerOpen(false)}>
+              <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+            </Pressable>
+            <Text style={styles.mapHeaderTitle}>
+              {editingAddressId ? 'Edit Address' : 'Pin Delivery Location'}
+            </Text>
+          </View>
+
+          <View style={{ flex: 1, position: 'relative' }}>
+            <AddressLocationMap
+              latitude={draftCoords[1]}
+              longitude={draftCoords[0]}
+              onChangeCoordinates={(next) => {
+                setDraftCoords(next);
+                void resolveLocalityFromCoords(next[0], next[1]);
+              }}
+            />
+
+            {/* Floating Search Bar */}
+            <View style={styles.mapSearchWrap}>
+              <Ionicons name="search" size={18} color={COLORS.muted} />
+              <TextInput
+                value={mapSearchQuery}
+                onChangeText={setMapSearchQuery}
+                onSubmitEditing={handleMapSearch}
+                returnKeyType="search"
+                placeholder="Search by area, name, street."
+                placeholderTextColor="#94A3B8"
+                style={styles.mapSearchInput}
+              />
+              {mapSearchQuery.length > 0 && (
+                <Pressable onPress={handleMapSearch}>
+                  <Text style={styles.mapSearchGo}>Go</Text>
+                </Pressable>
+              )}
+            </View>
+
+            {/* Use My Current Location Floating Pill */}
+            <Pressable
+              style={styles.useCurrentLocBtn}
+              onPress={handleUseCurrentLocation}
+              disabled={locatingMap}
+            >
+              {locatingMap ? (
+                <ActivityIndicator size="small" color="#1D4ED8" />
+              ) : (
+                <Ionicons name="locate" size={17} color="#1D4ED8" />
+              )}
+              <Text style={styles.useCurrentLocText}>Use my current location</Text>
+            </Pressable>
+          </View>
+
+          {/* Bottom Deliver To Preview Card */}
+          <View style={styles.mapBottomPanel}>
+            <Text style={styles.deliverToLabel}>Deliver To</Text>
+            <View style={styles.mapDeliverCard}>
+              <View style={styles.mapLocIcon}>
+                <Ionicons name="location-outline" size={18} color="#1D4ED8" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.mapLocTitle} numberOfLines={1}>
+                  {draftLocalityTitle}
+                </Text>
+                <Text style={styles.mapLocSub} numberOfLines={2}>
+                  {draftLocalityLine || 'Tap map or Use my current location to fetch area'}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              style={styles.proceedBlueBtn}
+              onPress={() => {
+                setMapPickerOpen(false);
+                setAddressFormOpen(true);
+              }}
+            >
+              <Text style={styles.proceedBlueBtnText}>Update pin and proceed</Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* ==================== MODAL 3: DELIVER TO ADDRESS FORM (Screenshot 3) ==================== */}
+      <Modal
+        visible={addressFormOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setAddressFormOpen(false)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetPanel}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Deliver To</Text>
+              <Pressable onPress={() => setAddressFormOpen(false)}>
+                <Ionicons name="close" size={22} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
+              <View style={styles.infoBannerYellow}>
+                <Ionicons name="information-circle-outline" size={16} color="#92400E" />
+                <Text style={styles.infoBannerText}>
+                  Ensure your address details are accurate for a smooth delivery experience
+                </Text>
+              </View>
+
+              <Text style={styles.formFieldLabel}>Flat/House/building name *</Text>
+              <TextInput
+                value={draftHouseOrFlat}
+                onChangeText={setDraftHouseOrFlat}
+                placeholder="e.g., 100 Sourabh Apartment / Plot 12"
+                style={styles.formInput}
+              />
+
+              <Text style={styles.formFieldLabel}>Area / Sector / Locality</Text>
+              <View style={styles.localityBox}>
+                <TextInput
+                  value={draftLocalityLine}
+                  onChangeText={setDraftLocalityLine}
+                  placeholder="Area, Road, Locality, Pincode"
+                  multiline
+                  style={[styles.formInput, { flex: 1, marginBottom: 0, borderWidth: 0, padding: 0 }]}
+                />
+                <Pressable
+                  style={styles.smallChangeBtn}
+                  onPress={() => {
+                    setAddressFormOpen(false);
+                    setMapPickerOpen(true);
+                  }}
+                >
+                  <Text style={styles.smallChangeBtnText}>Change</Text>
+                </Pressable>
+              </View>
+
+              <Text style={styles.formFieldLabel}>Enter your full name *</Text>
+              <TextInput
+                value={draftContactName}
+                onChangeText={setDraftContactName}
+                placeholder="Full Name"
+                style={styles.formInput}
+              />
+
+              <Text style={styles.formFieldLabel}>10-digit mobile number *</Text>
+              <TextInput
+                value={draftContactMobile}
+                onChangeText={setDraftContactMobile}
+                keyboardType="phone-pad"
+                maxLength={13}
+                placeholder="10-digit mobile number"
+                style={styles.formInput}
+              />
+
+              <TextInput
+                value={draftAltMobile}
+                onChangeText={setDraftAltMobile}
+                keyboardType="phone-pad"
+                maxLength={13}
+                placeholder="Alternate phone number (Optional)"
+                style={styles.formInput}
+              />
+
+              <TextInput
+                value={draftInstructions}
+                onChangeText={setDraftInstructions}
+                placeholder="Gate / parking / road width instructions (Optional)"
+                style={styles.formInput}
+              />
+
+              <Text style={styles.formFieldLabel}>Type of address</Text>
+              <View style={styles.typeChipRow}>
+                {(
+                  [
+                    { label: 'Home', icon: 'home-outline' },
+                    { label: 'Work', icon: 'business-outline' },
+                    { label: 'Other', icon: 'location-outline' },
+                  ] as const
+                ).map((t) => {
+                  const active = draftLabel === t.label;
+                  return (
+                    <Pressable
+                      key={t.label}
+                      onPress={() => setDraftLabel(t.label)}
+                      style={[styles.addrTypeChip, active && styles.addrTypeChipActive]}
+                    >
+                      <Ionicons
+                        name={t.icon}
+                        size={15}
+                        color={active ? '#1D4ED8' : COLORS.muted}
+                      />
+                      <Text
+                        style={[
+                          styles.addrTypeChipText,
+                          active && { color: '#1D4ED8', fontWeight: '800' },
+                        ]}
+                      >
+                        {t.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Pressable
+                style={styles.defaultToggleRow}
+                onPress={() => setDraftIsDefault((v) => !v)}
+              >
+                <Ionicons
+                  name={draftIsDefault ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={COLORS.primary}
+                />
+                <Text style={styles.defaultToggleText}>Save as my default delivery address</Text>
+              </Pressable>
+
+              <Pressable
+                style={[styles.proceedBlueBtn, saveAddressMutation.isPending && { opacity: 0.6 }]}
+                disabled={saveAddressMutation.isPending}
+                onPress={() => saveAddressMutation.mutate()}
+              >
+                <Text style={styles.proceedBlueBtnText}>
+                  {saveAddressMutation.isPending
+                    ? 'Saving Address...'
+                    : editingAddressId
+                      ? 'Update address'
+                      : 'Save & Deliver Here'}
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ==================== MODAL 4: CITY DROPDOWN (Admin DB Cities) ==================== */}
+      <Modal
+        visible={cityDropdownOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setCityDropdownOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setCityDropdownOpen(false)}>
+          <View style={styles.dropdownModalCard}>
+            <Text style={styles.dropdownModalTitle}>Select Service City</Text>
+            <ScrollView style={{ maxHeight: 320 }}>
+              {cities.map((c) => {
+                const active = c.id === activeCity?.id;
+                return (
+                  <Pressable
+                    key={c.id}
+                    style={[styles.dropdownOption, active && styles.dropdownOptionActive]}
+                    onPress={() => {
+                      setCityId(c.id);
+                      setSlotCode('');
+                      setCityDropdownOpen(false);
+                    }}
+                  >
+                    <View>
+                      <Text style={styles.dropdownOptTitle}>{c.name}</Text>
+                      <Text style={styles.dropdownOptSub}>{c.state}</Text>
+                    </View>
+                    {active && <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {/* ==================== MODAL 5: AVAILABLE TIME DROPDOWN ==================== */}
+      <Modal
+        visible={timeDropdownOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setTimeDropdownOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setTimeDropdownOpen(false)}>
+          <View style={styles.dropdownModalCard}>
+            <Text style={styles.dropdownModalTitle}>
+              {bookingType === BOOKING_TYPES.INSTANT
+                ? 'Choose Preferred Delivery Time'
+                : `Select Time Slot (${scheduledDate})`}
+            </Text>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {bookingType === BOOKING_TYPES.INSTANT ? (
+                INSTANT_DELIVERY_WINDOWS.map((win) => {
+                  const active = instantWindow === win;
+                  return (
+                    <Pressable
+                      key={win}
+                      style={[styles.dropdownOption, active && styles.dropdownOptionActive]}
+                      onPress={() => {
+                        setInstantWindow(win);
+                        setTimeDropdownOpen(false);
+                      }}
+                    >
+                      <Text style={styles.dropdownOptTitle}>{win}</Text>
+                      {active && (
+                        <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
+                      )}
+                    </Pressable>
+                  );
+                })
+              ) : slots.length === 0 ? (
+                <Text style={styles.emptySavedText}>No slots available for selected date.</Text>
+              ) : (
+                slots.map((s) => {
+                  const active = slotCode === s.code;
+                  return (
+                    <Pressable
+                      key={s.code}
+                      disabled={!s.available}
+                      style={[
+                        styles.dropdownOption,
+                        active && styles.dropdownOptionActive,
+                        !s.available && { opacity: 0.45 },
+                      ]}
+                      onPress={() => {
+                        setCustomTimeLabel('');
+                        setSlotCode(s.code);
+                        setTimeDropdownOpen(false);
+                      }}
+                    >
+                      <View>
+                        <Text style={styles.dropdownOptTitle}>{s.label}</Text>
+                        <Text style={styles.dropdownOptSub}>
+                          {s.available
+                            ? `${s.remainingCapacity} slots remaining`
+                            : 'Slot full'}
+                        </Text>
+                      </View>
+                      {active && (
+                        <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
+                      )}
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+
+            {/* Custom AM/PM Time Picker (Screenshot 3 style) */}
+            <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E5E7EB' }}>
+              <Text style={styles.fieldLabel}>Custom Preferred Time (AM / PM)</Text>
+              <View style={styles.wheelRow}>
+                <ScrollView style={styles.wheelCol} showsVerticalScrollIndicator={false}>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hr) => (
+                    <Pressable
+                      key={hr}
+                      onPress={() => setCustomHour(hr)}
+                      style={[styles.wheelItem, customHour === hr && styles.wheelItemActive]}
+                    >
+                      <Text style={[styles.wheelTxt, customHour === hr && styles.wheelTxtActive]}>
+                        {hr}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                <ScrollView style={styles.wheelCol} showsVerticalScrollIndicator={false}>
+                  {['00', '15', '30', '45'].map((mn) => (
+                    <Pressable
+                      key={mn}
+                      onPress={() => setCustomMinute(mn)}
+                      style={[styles.wheelItem, customMinute === mn && styles.wheelItemActive]}
+                    >
+                      <Text style={[styles.wheelTxt, customMinute === mn && styles.wheelTxtActive]}>
+                        {mn}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                <View style={styles.wheelCol}>
+                  {(['AM', 'PM'] as const).map((ap) => (
+                    <Pressable
+                      key={ap}
+                      onPress={() => setCustomPeriod(ap)}
+                      style={[styles.wheelItem, customPeriod === ap && styles.wheelItemActive]}
+                    >
+                      <Text style={[styles.wheelTxt, customPeriod === ap && styles.wheelTxtActive]}>
+                        {ap}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+
+              <Pressable
+                style={[styles.applySmallBtn, { marginTop: 10 }]}
+                onPress={() => {
+                  const formatted = `${customHour}:${customMinute} ${customPeriod}`;
+                  setCustomTimeLabel(formatted);
+                  setInstantWindow(formatted);
+                  if (bookingType === BOOKING_TYPES.SCHEDULED && !slotCode && slots[0]) {
+                    setSlotCode(slots[0].code);
+                  }
+                  setTimeDropdownOpen(false);
+                }}
+              >
+                <Text style={styles.applySmallText}>
+                  Set Custom Time ({customHour}:{customMinute} {customPeriod})
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {/* ==================== MODAL 5B: FULL MONTH/YEAR CALENDAR POPUP (Screenshot 1) ==================== */}
+      <Modal
+        visible={dateModalOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setDateModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.dropdownModalCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={[styles.dropdownModalTitle, { marginBottom: 0 }]}>Select Date</Text>
+              <Pressable onPress={() => setDateModalOpen(false)}>
+                <Ionicons name="close" size={22} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            {/* Month & Year Controls */}
+            <View style={styles.calHeaderRow}>
+              <Pressable
+                style={styles.calNavBtn}
+                onPress={() => {
+                  if (calMonth === 0) {
+                    setCalMonth(11);
+                    setCalYear((y) => y - 1);
+                  } else {
+                    setCalMonth((m) => m - 1);
+                  }
+                }}
+              >
+                <Ionicons name="chevron-back" size={16} color={COLORS.text} />
+              </Pressable>
+              <Text style={styles.calMonthTitle}>
+                {new Date(calYear, calMonth, 1).toLocaleDateString('en-IN', {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </Text>
+              <Pressable
+                style={styles.calNavBtn}
+                onPress={() => {
+                  if (calMonth === 11) {
+                    setCalMonth(0);
+                    setCalYear((y) => y + 1);
+                  } else {
+                    setCalMonth((m) => m + 1);
+                  }
+                }}
+              >
+                <Ionicons name="chevron-forward" size={16} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            {/* Weekday Header */}
+            <View style={styles.calWeekRow}>
+              {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((w) => (
+                <Text key={w} style={[styles.calWeekTxt, w === 'SUN' && { color: COLORS.primary }]}>
+                  {w}
+                </Text>
+              ))}
+            </View>
+
+            {/* Month Days Grid */}
+            <View style={styles.calDaysGrid}>
+              {(() => {
+                const firstDay = new Date(calYear, calMonth, 1).getDay();
+                const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+                const todayIso = new Date().toISOString().slice(0, 10);
+                const cells: Array<{ key: string; day?: number; iso?: string }> = [];
+                for (let i = 0; i < firstDay; i++) cells.push({ key: `empty-${i}` });
+                for (let d = 1; d <= daysInMonth; d++) {
+                  const mm = String(calMonth + 1).padStart(2, '0');
+                  const dd = String(d).padStart(2, '0');
+                  cells.push({ key: `${calYear}-${mm}-${dd}`, day: d, iso: `${calYear}-${mm}-${dd}` });
+                }
+                return cells.map((c) => {
+                  if (!c.day || !c.iso) {
+                    return <View key={c.key} style={styles.calDayCell} />;
+                  }
+                  const isPast = c.iso < todayIso;
+                  const active = scheduledDate === c.iso;
+                  return (
+                    <Pressable
+                      key={c.key}
+                      disabled={isPast}
+                      onPress={() => {
+                        setScheduledDate(c.iso!);
+                        setSlotCode('');
+                      }}
+                      style={[
+                        styles.calDayCell,
+                        active && styles.calDayCellActive,
+                        isPast && { opacity: 0.3 },
+                      ]}
+                    >
+                      <Text style={[styles.calDayTxt, active && { color: '#FFFFFF', fontWeight: '900' }]}>
+                        {String(c.day).padStart(2, '0')}
+                      </Text>
+                    </Pressable>
+                  );
+                });
+              })()}
+            </View>
+
+            <Pressable
+              style={[styles.applySmallBtn, { marginTop: 12 }]}
+              onPress={() => setDateModalOpen(false)}
+            >
+              <Text style={styles.applySmallText}>Confirm</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ==================== MODAL 5C: HALF / FULL VARIANT DROPDOWN ==================== */}
+      <Modal
+        visible={variantDropdownOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setVariantDropdownOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setVariantDropdownOpen(false)}>
+          <View style={styles.dropdownModalCard}>
+            <Text style={styles.dropdownModalTitle}>Select Tanker Variant</Text>
+            {(
+              [
+                { k: 'FULL', label: 'Full Tanker (100% Capacity)' },
+                { k: 'HALF', label: 'Half Tanker (50% Capacity)' },
+              ] as const
+            ).map((v) => (
+              <Pressable
+                key={v.k}
+                style={[styles.dropdownOption, tankerVariant === v.k && styles.dropdownOptionActive]}
+                onPress={() => {
+                  setTankerVariant(v.k);
+                  setVariantDropdownOpen(false);
+                }}
+              >
+                <Text style={styles.dropdownOptTitle}>{v.label}</Text>
+                {tankerVariant === v.k && (
+                  <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
+                )}
               </Pressable>
             ))}
           </View>
-        </ScreenCard>
-      )}
+        </Pressable>
+      </Modal>
 
-      <ScreenCard>
-        <Text style={styles.label}>City</Text>
-        <View style={styles.wrapRow}>
-          {cities.map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() => setCityId(c.id)}
-              style={[styles.capChip, cityId === c.id && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, cityId === c.id && styles.chipTextActive]}>{c.name}</Text>
-            </Pressable>
-          ))}
+      {/* ==================== MODAL 6: COUPONS & OFFERS ==================== */}
+      <Modal
+        visible={couponModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCouponModalOpen(false)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetPanel}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Coupons &amp; Offers</Text>
+              <Pressable onPress={() => setCouponModalOpen(false)}>
+                <Ionicons name="close" size={22} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <View style={styles.couponApplyRow}>
+              <TextInput
+                value={couponInput}
+                onChangeText={setCouponInput}
+                autoCapitalize="characters"
+                placeholder="Enter promo code"
+                style={[styles.formInput, { flex: 1, marginBottom: 0 }]}
+              />
+              <Pressable
+                style={styles.applySmallBtn}
+                onPress={() => {
+                  setAppliedCoupon(couponInput.trim().toUpperCase());
+                  setCouponModalOpen(false);
+                }}
+              >
+                <Text style={styles.applySmallText}>Apply</Text>
+              </Pressable>
+            </View>
+
+            {appliedCoupon ? (
+              <Pressable
+                style={styles.removeCouponBtn}
+                onPress={() => {
+                  setAppliedCoupon('');
+                  setCouponInput('');
+                  setCouponModalOpen(false);
+                }}
+              >
+                <Text style={styles.removeCouponText}>Remove applied coupon ({appliedCoupon})</Text>
+              </Pressable>
+            ) : null}
+
+            <ScrollView style={{ maxHeight: 300, marginTop: 12 }}>
+              {publicCoupons.map((cp) => (
+                <Pressable
+                  key={cp.id}
+                  style={styles.couponItemCard}
+                  onPress={() => {
+                    setAppliedCoupon(cp.code);
+                    setCouponInput(cp.code);
+                    setCouponModalOpen(false);
+                  }}
+                >
+                  <View style={styles.couponCodePill}>
+                    <Text style={styles.couponCodeText}>{cp.code}</Text>
+                  </View>
+                  <Text style={styles.couponTitleText}>{cp.title}</Text>
+                  {cp.description ? (
+                    <Text style={styles.couponDescText}>{cp.description}</Text>
+                  ) : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
         </View>
-        <Text style={styles.label}>Delivery Address *</Text>
-        <TextInput
-          value={houseOrFlat}
-          onChangeText={setHouseOrFlat}
-          placeholder="House / Flat / Society"
-          style={styles.input}
-        />
-        <TextInput
-          value={instructions}
-          onChangeText={setInstructions}
-          placeholder="Parking / gate instructions"
-          style={styles.input}
-        />
-      </ScreenCard>
+      </Modal>
 
-      {quote && (
-        <ScreenCard>
-          <Text style={styles.label}>Price Breakdown</Text>
-          <Text style={styles.priceLine}>Total: {formatCurrencyMinor(quote.totalMinor)}</Text>
-          <Text style={styles.advLine}>
-            Advance ({quote.items[0]?.breakdown.advancePercent}%): {formatCurrencyMinor(quote.advanceAmountMinor)}
-          </Text>
-          <Text style={styles.muted}>Remaining on Delivery: {formatCurrencyMinor(quote.remainingAmountMinor)}</Text>
-        </ScreenCard>
-      )}
-
-      <PrimaryButton
-        label={createMutation.isPending ? 'Creating Booking...' : 'Confirm & Create Booking'}
-        onPress={() => createMutation.mutate()}
-        disabled={createMutation.isPending || !quote}
-      />
-    </ScrollView>
+      {/* ==================== MODAL 7: GSTIN INPUT CREDIT ==================== */}
+      <Modal
+        visible={gstModalOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setGstModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.dropdownModalCard}>
+            <Text style={styles.dropdownModalTitle}>Add GSTIN for Invoice</Text>
+            <TextInput
+              value={gstinNumber}
+              onChangeText={setGstinNumber}
+              autoCapitalize="characters"
+              maxLength={15}
+              placeholder="15-digit GSTIN (e.g., 23AABCT1234D1Z5)"
+              style={styles.formInput}
+            />
+            <TextInput
+              value={gstBusinessName}
+              onChangeText={setGstBusinessName}
+              placeholder="Business / Society Registered Name"
+              style={styles.formInput}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable
+                style={[styles.changeOutlineBtn, { flex: 1, alignItems: 'center', paddingVertical: 11 }]}
+                onPress={() => setGstModalOpen(false)}
+              >
+                <Text style={styles.changeBtnText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.applySmallBtn, { flex: 1 }]}
+                onPress={() => setGstModalOpen(false)}
+              >
+                <Text style={styles.applySmallText}>Save GSTIN</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '800', color: COLORS.text, marginBottom: 12, marginTop: 28 },
-  label: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 6 },
-  row: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
-  capChip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: COLORS.text },
-  chipTextActive: { color: '#FFFFFF' },
-  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12, marginBottom: 10, backgroundColor: '#FFF' },
-  priceLine: { fontSize: 18, fontWeight: '800', color: COLORS.text },
-  advLine: { fontSize: 14, fontWeight: '700', color: COLORS.primary, marginTop: 4 },
-  muted: { fontSize: 13, color: COLORS.muted, marginTop: 2 },
+  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEF2F0',
+  },
+  backBtn: { padding: 4 },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
+  stepperBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  stepItem: { alignItems: 'center', gap: 4 },
+  stepCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDone: { borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: '#D8F5F0' },
+  stepActive: { backgroundColor: '#1D4ED8' },
+  stepIdle: { borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
+  stepNumActive: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  stepNumIdle: { color: '#64748B', fontSize: 12, fontWeight: '700' },
+  stepLabel: { fontSize: 11, color: '#64748B', fontWeight: '600' },
+  stepLabelActive: { color: COLORS.text, fontWeight: '800' },
+  stepLine: { flex: 1, height: 1, backgroundColor: '#CBD5E1', marginHorizontal: 8, marginBottom: 14 },
+
+  page: { flex: 1, backgroundColor: '#F3F4F6' },
+  scrollContent: { padding: 12, paddingBottom: 110, gap: 12 },
+
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  deliverHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  deliverTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },
+  changeOutlineBtn: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    backgroundColor: '#FFFFFF',
+  },
+  changeBtnText: { fontSize: 12, fontWeight: '800', color: '#1D4ED8' },
+  addrBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  addrNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  addrName: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  addrTagChip: {
+    backgroundColor: '#E2E8F0',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  addrTagText: { fontSize: 10, fontWeight: '700', color: COLORS.text },
+  defaultChip: {
+    backgroundColor: '#DBEAFE',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  defaultChipText: { fontSize: 10, fontWeight: '800', color: '#1D4ED8' },
+  addrFullText: { fontSize: 13, color: '#334155', lineHeight: 18, marginTop: 6 },
+  addrPhoneRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  addrPhoneText: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
+  emptyAddrBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#F0FDF4',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+  },
+  emptyAddrTitle: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  emptyAddrSub: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
+
+  tankerTopRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  tankerThumbBox: {
+    width: 78,
+    height: 78,
+    borderRadius: 14,
+    backgroundColor: '#D8F5F0',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tankerThumbCap: { fontSize: 11, fontWeight: '800', color: COLORS.primary, marginTop: 2 },
+  tankerProdTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  tankerProdSub: { fontSize: 11, color: COLORS.muted, marginTop: 2, lineHeight: 15 },
+  tankerPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  tankerMainPrice: { fontSize: 18, fontWeight: '900', color: COLORS.text },
+  tankerSavingsTag: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0878C9',
+    backgroundColor: '#D8F5F0',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  fieldLabel: { fontSize: 12, fontWeight: '800', color: COLORS.text, marginBottom: 7 },
+  capScrollRow: { gap: 8, paddingTop: 4, paddingBottom: 4 },
+  capTile: {
+    minWidth: 78,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#DCE3DF',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    gap: 3,
+  },
+  capTileActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  capTileText: { fontSize: 12, fontWeight: '800', color: COLORS.text },
+  capCheckBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -4,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#0878C9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  qtyLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  qtyStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  qtyBtn: { paddingHorizontal: 12, paddingVertical: 6 },
+  qtyValue: { fontSize: 14, fontWeight: '800', color: COLORS.text, paddingHorizontal: 8 },
+
+  dropdownBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    backgroundColor: '#F8FAFC',
+  },
+  dropdownLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  dropdownValue: { fontSize: 14, fontWeight: '700', color: COLORS.text, flex: 1 },
+  modeRow: { flexDirection: 'row', gap: 8 },
+  modePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  modePillActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  modePillText: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  dateRow: { flexDirection: 'row', gap: 8 },
+  dateChip: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+  },
+  dateChipText: { fontSize: 12, fontWeight: '700', color: COLORS.text },
+
+  savingsCard: {
+    backgroundColor: '#EEF4FF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+  },
+  savingsHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  wowBadge: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  wowText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  savingsTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  savingsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  savingsLinkText: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+
+  priceHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  sectionHeading: { fontSize: 16, fontWeight: '800', color: COLORS.text },
+  quoteErrorText: { fontSize: 12, color: '#DC2626', fontWeight: '600', marginBottom: 8 },
+  priceTable: { gap: 8 },
+  priceLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  priceKey: { fontSize: 13, color: '#334155' },
+  priceVal: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  totalDivider: { height: 1, backgroundColor: '#E5E7EB', marginVertical: 4 },
+  totalKey: { fontSize: 15, fontWeight: '900', color: COLORS.text },
+  totalVal: { fontSize: 16, fontWeight: '900', color: COLORS.text },
+  advKey: { fontSize: 13, fontWeight: '700', color: '#0878C9' },
+  advVal: { fontSize: 14, fontWeight: '900', color: '#0878C9' },
+  remKey: { fontSize: 12, color: COLORS.muted },
+  remVal: { fontSize: 12, fontWeight: '700', color: COLORS.muted },
+  savedStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#D8F5F0',
+    borderRadius: 10,
+    padding: 9,
+    marginTop: 4,
+  },
+  savedStripText: { fontSize: 12, fontWeight: '800', color: '#0878C9' },
+  mutedSmall: { fontSize: 12, color: COLORS.muted },
+
+  trustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  trustText: { flex: 1, fontSize: 12, color: '#64748B', lineHeight: 16 },
+
+  gstCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    gap: 12,
+  },
+  gstTitle: { fontSize: 13, fontWeight: '700', color: COLORS.text, lineHeight: 18 },
+  gstActionLink: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1D4ED8',
+    textDecorationLine: 'underline',
+    marginTop: 4,
+  },
+  gstIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  stickyFooter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  footerPriceCol: { flex: 1 },
+  footerAdvHint: { fontSize: 11, color: COLORS.muted, fontWeight: '600' },
+  footerTotalText: { fontSize: 19, fontWeight: '900', color: COLORS.text },
+  footerSubTotal: { fontSize: 11, fontWeight: '600', color: COLORS.muted },
+  continueBtn: {
+    backgroundColor: '#0878C9',
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueBtnText: { fontSize: 15, fontWeight: '900', color: '#FFFFFF' },
+
+  // Sheets & Modals
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  sheetPanel: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 16,
+    paddingBottom: 28,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
+  addNewAddrBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#F0F5FF',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+    marginBottom: 14,
+  },
+  addNewAddrText: { fontSize: 14, fontWeight: '800', color: '#1D4ED8' },
+  savedSectionHeading: { fontSize: 12, fontWeight: '700', color: COLORS.muted, marginBottom: 8 },
+  emptySavedText: { fontSize: 13, color: COLORS.muted, textAlign: 'center', paddingVertical: 18 },
+  savedAddrCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginBottom: 10,
+  },
+  savedAddrCardActive: { borderColor: '#3B82F6', backgroundColor: '#F8FAFF' },
+  savedAddrIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedAddrTopRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  savedAddrName: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  selectedPill: {
+    backgroundColor: '#DBEAFE',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  selectedPillText: { fontSize: 10, fontWeight: '800', color: '#1D4ED8' },
+  savedAddrLines: { fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 17 },
+  savedAddrPhone: { fontSize: 12, color: COLORS.text, fontWeight: '600', marginTop: 4 },
+  addrActionsStrip: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  addrActionPill: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  addrActionText: { fontSize: 11, fontWeight: '700', color: COLORS.text },
+
+  // Map Picker Modal
+  mapHeaderBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  mapHeaderTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
+  mapSearchWrap: {
+    position: 'absolute',
+    top: 12,
+    left: 14,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  mapSearchInput: { flex: 1, fontSize: 13, color: COLORS.text, paddingVertical: 0 },
+  mapSearchGo: { fontSize: 13, fontWeight: '800', color: '#1D4ED8', paddingHorizontal: 6 },
+  useCurrentLocBtn: {
+    position: 'absolute',
+    bottom: 14,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  useCurrentLocText: { fontSize: 13, fontWeight: '800', color: '#1D4ED8' },
+  mapBottomPanel: {
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  deliverToLabel: { fontSize: 15, fontWeight: '800', color: COLORS.text, marginBottom: 8 },
+  mapDeliverCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  mapLocIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapLocTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  mapLocSub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
+  proceedBlueBtn: {
+    backgroundColor: '#2563EB',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  proceedBlueBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+
+  // Deliver To Form Modal
+  infoBannerYellow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  infoBannerText: { flex: 1, fontSize: 11, color: '#92400E', fontWeight: '600', lineHeight: 16 },
+  formFieldLabel: { fontSize: 12, fontWeight: '700', color: COLORS.muted, marginBottom: 5 },
+  formInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: COLORS.text,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 12,
+  },
+  localityBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  smallChangeBtn: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: '#FFFFFF',
+  },
+  smallChangeBtnText: { fontSize: 12, fontWeight: '700', color: '#2563EB' },
+  typeChipRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  addrTypeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  addrTypeChipActive: { borderColor: '#2563EB', backgroundColor: '#EFF6FF' },
+  addrTypeChipText: { fontSize: 13, fontWeight: '600', color: COLORS.text },
+  defaultToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  defaultToggleText: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+
+  // Dropdown Modals & Coupons
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  dropdownModalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+  },
+  dropdownModalTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginBottom: 12 },
+  dropdownOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  dropdownOptionActive: { backgroundColor: '#F0FDF4' },
+  dropdownOptTitle: { fontSize: 14, fontWeight: '700', color: COLORS.text },
+  dropdownOptSub: { fontSize: 11, color: COLORS.muted, marginTop: 1 },
+  couponApplyRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  applySmallBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  applySmallText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  removeCouponBtn: { marginTop: 8, alignSelf: 'flex-start' },
+  removeCouponText: { fontSize: 12, color: '#DC2626', fontWeight: '700' },
+  couponItemCard: {
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+    backgroundColor: '#F8FAFC',
+  },
+  couponCodePill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#D8F5F0',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginBottom: 4,
+  },
+  couponCodeText: { fontSize: 12, fontWeight: '900', color: COLORS.primary },
+  couponTitleText: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  couponDescText: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
+  variantDropdownPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    backgroundColor: '#D8F5F0',
+  },
+  variantDropdownTxt: { fontSize: 12, fontWeight: '800', color: COLORS.primary },
+  wheelRow: { flexDirection: 'row', gap: 8, height: 118, backgroundColor: '#F8FAFC', borderRadius: 12, padding: 6 },
+  wheelCol: { flex: 1 },
+  wheelItem: { paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
+  wheelItemActive: { backgroundColor: '#E2E8F0' },
+  wheelTxt: { fontSize: 15, fontWeight: '600', color: COLORS.muted },
+  wheelTxtActive: { fontSize: 16, fontWeight: '900', color: COLORS.text },
+  calHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  calNavBtn: { padding: 6, borderRadius: 8, backgroundColor: '#F1F5F9' },
+  calMonthTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  calWeekRow: { flexDirection: 'row', marginBottom: 6 },
+  calWeekTxt: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '800', color: COLORS.muted },
+  calDaysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calDayCell: { width: '14.28%', paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
+  calDayCellActive: { backgroundColor: COLORS.primary },
+  calDayTxt: { fontSize: 13, fontWeight: '700', color: COLORS.text },
 });

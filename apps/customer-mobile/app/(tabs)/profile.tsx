@@ -1,44 +1,1053 @@
+import { useMemo, useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
+type ProfileSheetType =
+  | 'BOOKINGS'
+  | 'ADDRESSES'
+  | 'PAYMENTS'
+  | 'SUPPORT'
+  | 'REFER'
+  | 'EDIT_PROFILE'
+  | null;
+
 export default function CustomerProfileScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, logout } = useCustomerAuthStore();
+  const [activeSheet, setActiveSheet] = useState<ProfileSheetType>(null);
 
-  const handleDeleteRequest = async () => {
-    await customerApi.customers.requestDeletion('User requested via mobile app');
-    Alert.alert('Submitted', 'Your account deletion request has been logged.');
-  };
+  // Add Address Form State (inside Saved Locations bottom sheet)
+  const [showAddAddrForm, setShowAddAddrForm] = useState(false);
+  const [addrHouse, setAddrHouse] = useState('');
+  const [addrLocality, setAddrLocality] = useState('');
+  const [addrPincode, setAddrPincode] = useState('');
+  const [addrName, setAddrName] = useState(user?.name ?? '');
+  const [addrMobile, setAddrMobile] = useState((user?.mobile ?? '').replace(/^\+91/, ''));
+
+  // Support Ticket Form State (inside Help & Support bottom sheet)
+  const [ticketSubject, setTicketSubject] = useState('');
+  const [ticketDesc, setTicketDesc] = useState('');
+
+  // Edit Profile Form State (inside Settings bottom sheet)
+  const [editName, setEditName] = useState(user?.name ?? '');
+  const [editEmail, setEditEmail] = useState(user?.email ?? '');
+
+  const { data: profileRes } = useQuery({
+    queryKey: ['mobile-customer-profile'],
+    queryFn: () => customerApi.customers.getProfile(),
+    enabled: Boolean(user),
+  });
+
+  const { data: bookingsRes } = useQuery({
+    queryKey: ['mobile-profile-bookings-stats'],
+    queryFn: () => customerApi.bookings.listMine({ page: 1, limit: 50 }),
+    enabled: Boolean(user),
+  });
+
+  const { data: addressesRes, isLoading: loadingAddresses } = useQuery({
+    queryKey: ['mobile-saved-addresses'],
+    queryFn: () => customerApi.customers.listAddresses(),
+    enabled: Boolean(user && activeSheet === 'ADDRESSES'),
+  });
+
+  const { data: citiesRes } = useQuery({
+    queryKey: ['mobile-cities'],
+    queryFn: () => customerApi.cities.listPublic(),
+    enabled: Boolean(activeSheet === 'ADDRESSES'),
+  });
+
+  const { data: paymentsRes, isLoading: loadingPayments } = useQuery({
+    queryKey: ['mobile-my-payments'],
+    queryFn: () => customerApi.payments.listMine(),
+    enabled: Boolean(user && activeSheet === 'PAYMENTS'),
+  });
+
+  const { data: ticketsRes, isLoading: loadingTickets } = useQuery({
+    queryKey: ['mobile-my-tickets'],
+    queryFn: () => customerApi.support.listMyTickets(),
+    enabled: Boolean(user && activeSheet === 'SUPPORT'),
+  });
+
+  const addAddressMutation = useMutation({
+    mutationFn: async () => {
+      const firstCity = citiesRes?.data?.[0];
+      if (!firstCity) throw new Error('City list unavailable');
+      if (!addrHouse.trim()) throw new Error('Enter House / Flat / Society');
+      const digits = addrMobile.replace(/\D/g, '');
+      if (digits.length < 10) throw new Error('Enter valid 10-digit mobile');
+      return customerApi.customers.addAddress({
+        label: 'Home',
+        houseOrFlat: addrHouse.trim(),
+        localityName: addrLocality.trim() || firstCity.name,
+        pincode: addrPincode.trim() || undefined,
+        cityId: firstCity.id,
+        location: { type: 'Point', coordinates: firstCity.center.coordinates },
+        contactName: addrName.trim() || user?.name || 'Customer',
+        contactMobile: digits.length === 10 ? `+91${digits}` : `+${digits}`,
+        isDefault: true,
+      });
+    },
+    onSuccess: async () => {
+      setShowAddAddrForm(false);
+      setAddrHouse('');
+      setAddrLocality('');
+      setAddrPincode('');
+      await queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] });
+      Alert.alert('Saved', 'Delivery address saved as default.');
+    },
+    onError: (err) => Alert.alert('Address Error', (err as Error).message),
+  });
+
+  const setDefaultAddrMutation = useMutation({
+    mutationFn: (id: string) => customerApi.customers.setDefaultAddress(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] }),
+  });
+
+  const deleteAddrMutation = useMutation({
+    mutationFn: (id: string) => customerApi.customers.deleteAddress(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mobile-saved-addresses'] }),
+  });
+
+  const createTicketMutation = useMutation({
+    mutationFn: async () => {
+      if (ticketSubject.trim().length < 3) throw new Error('Enter issue subject');
+      if (ticketDesc.trim().length < 5) throw new Error('Describe your issue');
+      return customerApi.support.createTicket({
+        category: 'GENERAL',
+        subject: ticketSubject.trim(),
+        description: ticketDesc.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setTicketSubject('');
+      setTicketDesc('');
+      await queryClient.invalidateQueries({ queryKey: ['mobile-my-tickets'] });
+      Alert.alert('Ticket Submitted', 'Support team will respond shortly.');
+    },
+    onError: (err) => Alert.alert('Support Error', (err as Error).message),
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: () =>
+      customerApi.customers.updateProfile({
+        name: editName.trim() || undefined,
+        email: editEmail.trim() || undefined,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] });
+      setActiveSheet(null);
+      Alert.alert('Profile Updated', 'Your profile details have been saved.');
+    },
+    onError: (err) => Alert.alert('Update Error', (err as Error).message),
+  });
+
+  const stats = useMemo(() => {
+    const items = bookingsRes?.data.items ?? [];
+    let active = 0;
+    let completed = 0;
+    let cancelled = 0;
+    for (const b of items) {
+      if (b.status === 'DELIVERED' || b.status === 'COMPLETED') completed++;
+      else if (b.status === 'CANCELLED') cancelled++;
+      else active++;
+    }
+    return { total: items.length, active, completed, cancelled };
+  }, [bookingsRes]);
+
+  const initials = (user?.name || 'C').slice(0, 1).toUpperCase();
+  const pinDigits = (profileRes?.data.fixedDeliveryPin || '----').slice(0, 4).split('');
+
+  const menuItems: Array<{
+    key: Exclude<ProfileSheetType, null | 'EDIT_PROFILE'>;
+    icon: keyof typeof Ionicons.glyphMap;
+    rightIcon: keyof typeof Ionicons.glyphMap;
+    rightColor: string;
+    rightBg: string;
+    title: string;
+    sub: string;
+  }> = [
+    {
+      key: 'BOOKINGS',
+      icon: 'calendar-outline',
+      rightIcon: 'calendar',
+      rightColor: '#0878C9',
+      rightBg: '#D8F5F0',
+      title: 'My Bookings',
+      sub: 'View, track and manage all your bookings',
+    },
+    {
+      key: 'ADDRESSES',
+      icon: 'location-outline',
+      rightIcon: 'location',
+      rightColor: '#D97706',
+      rightBg: '#FEF3C7',
+      title: 'Saved Locations',
+      sub: 'Manage your delivery addresses',
+    },
+    {
+      key: 'PAYMENTS',
+      icon: 'card-outline',
+      rightIcon: 'receipt',
+      rightColor: '#0E7490',
+      rightBg: '#E0F2FE',
+      title: 'Payments & Receipts',
+      sub: 'View transactions, invoices and receipts',
+    },
+    {
+      key: 'SUPPORT',
+      icon: 'headset-outline',
+      rightIcon: 'chatbubbles',
+      rightColor: '#0878C9',
+      rightBg: '#D8F5F0',
+      title: 'Help & Support',
+      sub: 'Get help, raise a ticket or chat with us',
+    },
+    {
+      key: 'REFER',
+      icon: 'people-outline',
+      rightIcon: 'gift',
+      rightColor: '#EA580C',
+      rightBg: '#FFEDD5',
+      title: 'Refer & Earn',
+      sub: 'Invite friends and earn rewards',
+    },
+  ];
+
+  const sheetTitle =
+    activeSheet === 'BOOKINGS'
+      ? 'My Bookings'
+      : activeSheet === 'ADDRESSES'
+        ? 'Saved Locations'
+        : activeSheet === 'PAYMENTS'
+          ? 'Payments & Receipts'
+          : activeSheet === 'SUPPORT'
+            ? 'Help & Support'
+            : activeSheet === 'REFER'
+              ? 'Refer & Earn'
+              : 'Edit Profile';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: COLORS.background }} contentContainerStyle={{ padding: 16 }}>
-      <ScreenCard>
-        <Text style={styles.name}>{user?.name}</Text>
-        <Text style={styles.meta}>{user?.mobile} · Language: {user?.language?.toUpperCase()}</Text>
-      </ScreenCard>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Top Forest Green Hero Header */}
+        <View style={styles.heroHeader}>
+          <View style={styles.topBrandRow}>
+            <Pressable
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: 'rgba(255,255,255,0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 28,
+              }}
+            >
+              <Ionicons name="arrow-back" size={19} color="#FFFFFF" />
+            </Pressable>
+            <View style={styles.brandCenter}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.brandTitle}>
+                Tanker<Text style={styles.brandCopper}>Seva</Text>
+              </Text>
+            </View>
+            <View style={styles.topRightIcons}>
+              <Pressable onPress={() => router.push('/(tabs)/notifications')}>
+                <Ionicons name="notifications-outline" size={21} color="#FFFFFF" />
+                <View style={styles.notifDot} />
+              </Pressable>
+              <Pressable onPress={() => setActiveSheet('EDIT_PROFILE')}>
+                <Ionicons name="settings-outline" size={21} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
 
-      <View style={{ gap: 10 }}>
-        <PrimaryButton label="Saved Addresses" variant="outline" onPress={() => router.push('/profile/addresses')} />
-        <PrimaryButton label="Payment Receipts" variant="outline" onPress={() => router.push('/payments')} />
-        <PrimaryButton label="Support Tickets" variant="outline" onPress={() => router.push('/profile/support')} />
-        <PrimaryButton
-          label="Logout"
-          onPress={async () => {
-            await logout();
-            router.replace('/(auth)/login');
-          }}
-        />
-        <PrimaryButton label="Request Account Deletion" variant="danger" onPress={handleDeleteRequest} />
-      </View>
-    </ScrollView>
+          <View style={styles.profileRow}>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initials}</Text>
+              </View>
+              <View style={styles.avatarCheck}>
+                <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+              </View>
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {profileRes?.data.user?.name ?? user?.name ?? 'Customer'}
+              </Text>
+              <Text style={styles.mobile}>{user?.mobile ?? ''}</Text>
+              <View style={styles.verifiedPill}>
+                <Ionicons name="shield-checkmark" size={12} color="#FFFFFF" />
+                <Text style={styles.verifiedText}>Verified Account</Text>
+              </View>
+            </View>
+
+            <View style={styles.heroTankerArt}>
+              <MaterialCommunityIcons name="tanker-truck" size={44} color="#FFFFFF" />
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.bodyPad}>
+          {/* Gate PIN + 4-Column Booking Stats Card */}
+          <View style={styles.summaryCard}>
+            <View style={styles.pinRow}>
+              <View style={styles.pinLeft}>
+                <View style={styles.pinLockIcon}>
+                  <Ionicons name="lock-closed-outline" size={15} color={COLORS.primary} />
+                </View>
+                <Text style={styles.pinLabel}>Permanent Delivery Gate PIN</Text>
+              </View>
+
+              <View style={styles.pinDigitsRow}>
+                {pinDigits.map((d, idx) => (
+                  <View key={idx} style={styles.pinDigitBox}>
+                    <Text style={styles.pinDigitTxt}>{d}</Text>
+                  </View>
+                ))}
+                <Pressable
+                  style={styles.pinCopyBtn}
+                  onPress={() =>
+                    Alert.alert(
+                      'Delivery Gate PIN',
+                      `Your Permanent Delivery Gate PIN is ${profileRes?.data.fixedDeliveryPin ?? '----'}`
+                    )
+                  }
+                >
+                  <Ionicons name="copy-outline" size={15} color="#0878C9" />
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.statsRow}>
+              {[
+                {
+                  label: 'Total\nBookings',
+                  value: stats.total,
+                  icon: 'layers-outline' as const,
+                  color: '#0878C9',
+                  bg: '#D8F5F0',
+                },
+                {
+                  label: 'Active\nBookings',
+                  value: stats.active,
+                  icon: 'flash' as const,
+                  color: '#D97706',
+                  bg: '#FEF3C7',
+                },
+                {
+                  label: 'Completed\nBookings',
+                  value: stats.completed,
+                  icon: 'checkmark-circle-outline' as const,
+                  color: '#0878C9',
+                  bg: '#D8F5F0',
+                },
+                {
+                  label: 'Cancelled\nBookings',
+                  value: stats.cancelled,
+                  icon: 'close-circle-outline' as const,
+                  color: '#DC2626',
+                  bg: '#FEE2E2',
+                },
+              ].map((s) => (
+                <View key={s.label} style={[styles.statTile, { backgroundColor: s.bg }]}>
+                  <View style={styles.statTopRow}>
+                    <Ionicons name={s.icon} size={15} color={s.color} />
+                    <Text
+                      style={[
+                        styles.statVal,
+                        { color: s.color === '#DC2626' ? '#DC2626' : COLORS.text },
+                      ]}
+                    >
+                      {s.value}
+                    </Text>
+                  </View>
+                  <Text style={styles.statLabel}>{s.label}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Menu List Card (All open Bottom Sheet Popups) */}
+          <View style={styles.menuCard}>
+            {menuItems.map((m, idx) => (
+              <Pressable
+                key={m.title}
+                onPress={() => setActiveSheet(m.key)}
+                style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
+              >
+                <View style={styles.menuIcon}>
+                  <Ionicons name={m.icon} size={19} color={COLORS.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.menuTitle}>{m.title}</Text>
+                  <Text style={styles.menuSub} numberOfLines={1}>
+                    {m.sub}
+                  </Text>
+                </View>
+                <View style={[styles.menuRightThumb, { backgroundColor: m.rightBg }]}>
+                  <Ionicons name={m.rightIcon} size={17} color={m.rightColor} />
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={COLORS.muted} />
+              </Pressable>
+            ))}
+          </View>
+
+          {/* Logout Button */}
+          <Pressable
+            style={styles.logoutBtn}
+            onPress={async () => {
+              await logout();
+              router.replace('/(auth)/login');
+            }}
+          >
+            <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      {/* ==================== BOTTOM SHEET POPUP FOR ALL PROFILE TABS ==================== */}
+      <Modal
+        visible={activeSheet !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActiveSheet(null)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetPanel}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>{sheetTitle}</Text>
+              <Pressable
+                style={styles.closeIconBtn}
+                onPress={() => setActiveSheet(null)}
+                hitSlop={8}
+              >
+                <Ionicons name="close" size={20} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+              {/* 1. MY BOOKINGS POPUP */}
+              {activeSheet === 'BOOKINGS' && (
+                <View style={{ gap: 10 }}>
+                  {(bookingsRes?.data.items ?? []).length === 0 ? (
+                    <Text style={styles.emptyTxt}>No bookings found yet.</Text>
+                  ) : (
+                    (bookingsRes?.data.items ?? []).slice(0, 12).map((b) => (
+                      <View key={b.id} style={styles.itemCard}>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.itemTitle}>#{b.bookingCode}</Text>
+                          <View style={styles.statusChip}>
+                            <Text style={styles.statusChipTxt}>{b.status.replace(/_/g, ' ')}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.itemSub}>
+                          {b.items[0] ? `${b.items[0].capacityLiters / 1000} KL Water Tanker` : 'Water Tanker'} ·{' '}
+                          {formatCurrencyMinor(b.totalAmountMinor)}
+                        </Text>
+                        <View style={styles.sheetActionRow}>
+                          <Pressable
+                            style={styles.outlineMiniBtn}
+                            onPress={() => {
+                              setActiveSheet(null);
+                              router.push(`/booking/${b.id}`);
+                            }}
+                          >
+                            <Text style={styles.outlineMiniTxt}>Details</Text>
+                          </Pressable>
+                          <Pressable
+                            style={styles.primaryMiniBtn}
+                            onPress={() => {
+                              setActiveSheet(null);
+                              router.push(`/tracking/${b.id}`);
+                            }}
+                          >
+                            <Text style={styles.primaryMiniTxt}>Track</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
+
+              {/* 2. SAVED LOCATIONS POPUP */}
+              {activeSheet === 'ADDRESSES' && (
+                <View style={{ gap: 10 }}>
+                  <Pressable
+                    style={styles.addToggleBtn}
+                    onPress={() => setShowAddAddrForm((v) => !v)}
+                  >
+                    <Ionicons
+                      name={showAddAddrForm ? 'remove-circle-outline' : 'add-circle-outline'}
+                      size={18}
+                      color={COLORS.primary}
+                    />
+                    <Text style={styles.addToggleTxt}>
+                      {showAddAddrForm ? 'Hide Add Form' : 'Add New Address'}
+                    </Text>
+                  </Pressable>
+
+                  {showAddAddrForm && (
+                    <View style={styles.formBox}>
+                      <TextInput
+                        value={addrHouse}
+                        onChangeText={setAddrHouse}
+                        placeholder="Flat / House / Society *"
+                        style={styles.input}
+                      />
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TextInput
+                          value={addrLocality}
+                          onChangeText={setAddrLocality}
+                          placeholder="Area / Locality"
+                          style={[styles.input, { flex: 1.2 }]}
+                        />
+                        <TextInput
+                          value={addrPincode}
+                          onChangeText={setAddrPincode}
+                          placeholder="Pincode"
+                          keyboardType="number-pad"
+                          maxLength={6}
+                          style={[styles.input, { flex: 0.8 }]}
+                        />
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TextInput
+                          value={addrName}
+                          onChangeText={setAddrName}
+                          placeholder="Contact Name *"
+                          style={[styles.input, { flex: 1 }]}
+                        />
+                        <TextInput
+                          value={addrMobile}
+                          onChangeText={setAddrMobile}
+                          placeholder="10-digit Mobile *"
+                          keyboardType="phone-pad"
+                          maxLength={13}
+                          style={[styles.input, { flex: 1 }]}
+                        />
+                      </View>
+                      <Pressable
+                        style={styles.sheetPrimaryBtn}
+                        disabled={addAddressMutation.isPending}
+                        onPress={() => addAddressMutation.mutate()}
+                      >
+                        <Text style={styles.sheetPrimaryBtnTxt}>
+                          {addAddressMutation.isPending ? 'Saving...' : 'Save Address'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
+
+                  {loadingAddresses ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (addressesRes?.data ?? []).length === 0 ? (
+                    <Text style={styles.emptyTxt}>No saved locations yet.</Text>
+                  ) : (
+                    (addressesRes?.data ?? []).map((a) => (
+                      <View key={a.id} style={styles.itemCard}>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.itemTitle}>
+                            {a.contactName} ({a.label})
+                          </Text>
+                          {a.isDefault && (
+                            <View style={styles.statusChip}>
+                              <Text style={styles.statusChipTxt}>Default</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.itemSub}>
+                          {[a.houseOrFlat, a.localityName, a.pincode].filter(Boolean).join(', ')}
+                        </Text>
+                        <Text style={styles.itemSub}>{a.contactMobile}</Text>
+                        <View style={styles.sheetActionRow}>
+                          {!a.isDefault && (
+                            <Pressable
+                              style={styles.outlineMiniBtn}
+                              onPress={() => setDefaultAddrMutation.mutate(a.id)}
+                            >
+                              <Text style={styles.outlineMiniTxt}>Set Default</Text>
+                            </Pressable>
+                          )}
+                          <Pressable
+                            style={[styles.outlineMiniBtn, { borderColor: '#FCA5A5' }]}
+                            onPress={() => deleteAddrMutation.mutate(a.id)}
+                          >
+                            <Text style={[styles.outlineMiniTxt, { color: COLORS.danger }]}>
+                              Delete
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
+
+              {/* 3. PAYMENTS & RECEIPTS POPUP */}
+              {activeSheet === 'PAYMENTS' && (
+                <View style={{ gap: 10 }}>
+                  {loadingPayments ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (paymentsRes?.data ?? []).length === 0 ? (
+                    <Text style={styles.emptyTxt}>No transactions recorded yet.</Text>
+                  ) : (
+                    (paymentsRes?.data ?? []).map((tx) => (
+                      <View key={tx.id} style={styles.itemCard}>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.itemTitle}>
+                            {formatCurrencyMinor(tx.amountMinor)}
+                          </Text>
+                          <View style={styles.statusChip}>
+                            <Text style={styles.statusChipTxt}>{tx.status}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.itemSub}>
+                          {tx.purpose} · {tx.provider} · {tx.gatewayOrderId || tx.id.slice(-8)}
+                        </Text>
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
+
+              {/* 4. HELP & SUPPORT POPUP */}
+              {activeSheet === 'SUPPORT' && (
+                <View style={{ gap: 10 }}>
+                  <View style={styles.formBox}>
+                    <Text style={styles.formHeading}>Raise a Support Ticket</Text>
+                    <TextInput
+                      value={ticketSubject}
+                      onChangeText={setTicketSubject}
+                      placeholder="Issue Subject *"
+                      style={styles.input}
+                    />
+                    <TextInput
+                      value={ticketDesc}
+                      onChangeText={setTicketDesc}
+                      placeholder="Describe your issue..."
+                      multiline
+                      style={[styles.input, { minHeight: 70, textAlignVertical: 'top' }]}
+                    />
+                    <Pressable
+                      style={styles.sheetPrimaryBtn}
+                      disabled={createTicketMutation.isPending}
+                      onPress={() => createTicketMutation.mutate()}
+                    >
+                      <Text style={styles.sheetPrimaryBtnTxt}>
+                        {createTicketMutation.isPending ? 'Submitting...' : 'Submit Ticket'}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {loadingTickets ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    (ticketsRes?.data ?? []).map((t) => (
+                      <View key={t.id} style={styles.itemCard}>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.itemTitle}>{t.subject}</Text>
+                          <View style={styles.statusChip}>
+                            <Text style={styles.statusChipTxt}>{t.status}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.itemSub}>{t.description}</Text>
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
+
+              {/* 5. REFER & EARN POPUP */}
+              {activeSheet === 'REFER' && (
+                <View style={styles.referBox}>
+                  <Ionicons name="gift" size={44} color="#EA580C" />
+                  <Text style={styles.referTitle}>Invite Friends &amp; Societies</Text>
+                  <Text style={styles.referSub}>
+                    Share TankerSeva with your friends and housing societies for reliable water
+                    tanker delivery with Gate PIN security.
+                  </Text>
+                  <Pressable
+                    style={styles.sheetPrimaryBtn}
+                    onPress={() =>
+                      void Share.share({
+                        message:
+                          'Book verified water tankers on TankerSeva with live GPS tracking & Gate PIN security!',
+                      })
+                    }
+                  >
+                    <Text style={styles.sheetPrimaryBtnTxt}>Share Invite Link →</Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* 6. EDIT PROFILE POPUP (Settings gear) */}
+              {activeSheet === 'EDIT_PROFILE' && (
+                <View style={styles.formBox}>
+                  <Text style={styles.formHeading}>Update Profile Details</Text>
+                  <TextInput
+                    value={editName}
+                    onChangeText={setEditName}
+                    placeholder="Full Name"
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={editEmail}
+                    onChangeText={setEditEmail}
+                    placeholder="Email Address (Optional)"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    style={styles.input}
+                  />
+                  <Pressable
+                    style={styles.sheetPrimaryBtn}
+                    disabled={updateProfileMutation.isPending}
+                    onPress={() => updateProfileMutation.mutate()}
+                  >
+                    <Text style={styles.sheetPrimaryBtnTxt}>
+                      {updateProfileMutation.isPending ? 'Updating...' : 'Update Profile'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  name: { fontSize: 18, fontWeight: '700', color: COLORS.text },
-  meta: { fontSize: 13, color: COLORS.muted, marginTop: 4 },
+  safe: { flex: 1, backgroundColor: COLORS.primary },
+  page: { flex: 1, backgroundColor: '#F4F7F5' },
+  content: { paddingBottom: 100 },
+
+  heroHeader: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 34,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+  },
+  topBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  brandCenter: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brandLogo: { width: 22, height: 22, borderRadius: 6 },
+  brandTitle: { fontSize: 17, fontWeight: '900', color: '#FFFFFF' },
+  brandCopper: { color: '#0878C9' },
+  topRightIcons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  notifDot: {
+    position: 'absolute',
+    top: -1,
+    right: -1,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#EF4444',
+  },
+
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatarWrap: { position: 'relative' },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.secondary,
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
+  avatarCheck: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#0878C9',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
+  mobile: { fontSize: 12, color: COLORS.sand, marginTop: 2 },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(22, 163, 74, 0.85)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginTop: 6,
+  },
+  verifiedText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  heroTankerArt: {
+    width: 74,
+    height: 58,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  bodyPad: { paddingHorizontal: 14, marginTop: -20, gap: 12 },
+
+  summaryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: '#E5EAE7',
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  pinRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F3F6F4',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 12,
+    gap: 8,
+  },
+  pinLeft: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 },
+  pinLockIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinLabel: { fontSize: 11, fontWeight: '800', color: COLORS.text, flexShrink: 1 },
+  pinDigitsRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pinDigitBox: {
+    width: 24,
+    height: 28,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE3DF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinDigitTxt: { fontSize: 14, fontWeight: '900', color: COLORS.text },
+  pinCopyBtn: {
+    width: 26,
+    height: 28,
+    borderRadius: 6,
+    backgroundColor: '#D8F5F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  statsRow: { flexDirection: 'row', gap: 7 },
+  statTile: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  statTopRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statVal: { fontSize: 17, fontWeight: '900' },
+  statLabel: { fontSize: 10, color: '#475569', fontWeight: '700', marginTop: 4, lineHeight: 13 },
+
+  menuCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E5EAE7',
+    overflow: 'hidden',
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 13,
+    gap: 10,
+  },
+  menuBorder: { borderBottomWidth: 1, borderBottomColor: '#EEF2F0' },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#D8F5F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  menuSub: { fontSize: 11, color: COLORS.muted, marginTop: 1 },
+  menuRightThumb: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  logoutText: { color: COLORS.danger, fontSize: 14, fontWeight: '800' },
+
+  // Bottom Sheet Popups
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  sheetPanel: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 16,
+    paddingBottom: 28,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
+  closeIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTxt: { fontSize: 13, color: COLORS.muted, textAlign: 'center', paddingVertical: 18 },
+  itemCard: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 4,
+  },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  itemTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  itemSub: { fontSize: 12, color: COLORS.muted },
+  statusChip: {
+    backgroundColor: '#D8F5F0',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  statusChipTxt: { fontSize: 10, fontWeight: '800', color: COLORS.primary },
+  sheetActionRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  outlineMiniBtn: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#FFFFFF',
+  },
+  outlineMiniTxt: { fontSize: 11, fontWeight: '800', color: COLORS.text },
+  primaryMiniBtn: {
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: COLORS.primary,
+  },
+  primaryMiniTxt: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+  addToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#D8F5F0',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  addToggleTxt: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  formBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  formHeading: { fontSize: 14, fontWeight: '800', color: COLORS.text, marginBottom: 8 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 13,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 8,
+    color: COLORS.text,
+  },
+  sheetPrimaryBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  sheetPrimaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  referBox: { alignItems: 'center', paddingVertical: 16, gap: 10 },
+  referTitle: { fontSize: 17, fontWeight: '900', color: COLORS.text },
+  referSub: { fontSize: 12, color: COLORS.muted, textAlign: 'center', lineHeight: 18 },
 });

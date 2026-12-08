@@ -1,52 +1,342 @@
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
+import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
-export default function CustomerBookingsScreen() {
+type FilterTab = 'ALL' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+
+const DONE_STATUSES = new Set(['DELIVERED', 'COMPLETED']);
+const CANCEL_STATUSES = new Set(['CANCELLED', 'REFUNDED']);
+const STEPS = ['Confirmed', 'On the Way', 'Arriving', 'Completed'] as const;
+
+function getStepIndex(status: string): number {
+  if (DONE_STATUSES.has(status)) return 3;
+  if (status === 'ARRIVED') return 2;
+  if (status === 'ON_THE_WAY' || status === 'IN_TRANSIT' || status === 'SUPPLIER_ACCEPTED') return 1;
+  return 0;
+}
+
+export default function CustomerBookingsTabScreen() {
   const router = useRouter();
-  const { data, isLoading } = useQuery({
+  const user = useCustomerAuthStore((s) => s.user);
+  const [filter, setFilter] = useState<FilterTab>('ALL');
+
+  const { data, refetch, isRefetching } = useQuery({
     queryKey: ['mobile-bookings-list'],
-    queryFn: () => customerApi.bookings.listMine({ page: 1, limit: 30 }),
+    queryFn: () => customerApi.bookings.listMine({ page: 1, limit: 50 }),
+    enabled: Boolean(user),
   });
 
-  const items = data?.data.items ?? [];
+  const bookings = data?.data.items ?? [];
+
+  const counts = useMemo(() => {
+    let active = 0;
+    let completed = 0;
+    let cancelled = 0;
+    for (const b of bookings) {
+      if (DONE_STATUSES.has(b.status)) completed++;
+      else if (CANCEL_STATUSES.has(b.status)) cancelled++;
+      else active++;
+    }
+    return { all: bookings.length, active, completed, cancelled };
+  }, [bookings]);
+
+  const filtered = useMemo(() => {
+    if (filter === 'ALL') return bookings;
+    if (filter === 'COMPLETED') return bookings.filter((b) => DONE_STATUSES.has(b.status));
+    if (filter === 'CANCELLED') return bookings.filter((b) => CANCEL_STATUSES.has(b.status));
+    return bookings.filter((b) => !DONE_STATUSES.has(b.status) && !CANCEL_STATUSES.has(b.status));
+  }, [bookings, filter]);
+
+  const lastBooking = bookings[0];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: COLORS.background }} contentContainerStyle={{ padding: 16 }}>
-      {isLoading ? (
-        <Text style={styles.muted}>Loading bookings...</Text>
-      ) : items.length === 0 ? (
-        <ScreenCard>
-          <Text style={styles.muted}>No bookings found.</Text>
-        </ScreenCard>
-      ) : (
-        items.map((b) => (
-          <Pressable key={b.id} onPress={() => router.push(`/booking/${b.id}`)}>
-            <ScreenCard>
-              <View style={styles.row}>
-                <Text style={styles.code}>{b.bookingCode}</Text>
-                <Text style={styles.status}>{b.status}</Text>
-              </View>
-              <Text style={styles.muted}>
-                {b.bookingType} · {b.waterCategory} · {formatCurrencyMinor(b.totalAmountMinor)}
-              </Text>
-              <Text style={styles.addr}>{b.deliveryAddress.houseOrFlat}</Text>
-            </ScreenCard>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              backgroundColor: '#FFFFFF',
+              borderWidth: 1,
+              borderColor: COLORS.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="arrow-back" size={18} color={COLORS.text} />
           </Pressable>
-        ))
-      )}
-    </ScrollView>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.heading}>My Bookings</Text>
+            <Text style={styles.sub}>Track, manage and view all your tanker bookings.</Text>
+          </View>
+        </View>
+
+        {/* Filter Pills */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>
+          <View style={styles.filterRow}>
+            {(
+              [
+                { key: 'ALL', label: `All (${counts.all})` },
+                { key: 'ACTIVE', label: `Active (${counts.active})` },
+                { key: 'COMPLETED', label: `Completed (${counts.completed})` },
+                { key: 'CANCELLED', label: `Cancelled (${counts.cancelled})` },
+              ] as const
+            ).map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setFilter(tab.key)}
+                  style={[styles.filterPill, active && styles.filterPillActive]}
+                >
+                  <Text style={[styles.filterText, active && { color: '#FFFFFF' }]}>
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {filtered.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Ionicons name="calendar-outline" size={36} color={COLORS.muted} />
+            <Text style={styles.emptyText}>No bookings found in this category.</Text>
+          </View>
+        ) : (
+          filtered.map((item) => {
+            const isDone = DONE_STATUSES.has(item.status);
+            const isCancel = CANCEL_STATUSES.has(item.status);
+            const isActive = !isDone && !isCancel;
+            const firstTanker = item.items[0];
+            const stepIdx = getStepIndex(item.status);
+
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => router.push(`/booking/${item.id}`)}
+                style={styles.card}
+              >
+                <View style={styles.topRow}>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      isDone
+                        ? { backgroundColor: '#D8F5F0' }
+                        : isCancel
+                        ? { backgroundColor: '#FEE2E2' }
+                        : { backgroundColor: COLORS.primary },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        isDone
+                          ? { color: '#166534' }
+                          : isCancel
+                          ? { color: '#991B1B' }
+                          : { color: '#FFFFFF' },
+                      ]}
+                    >
+                      {isDone ? 'Completed' : isCancel ? 'Cancelled' : 'Active'}
+                    </Text>
+                  </View>
+                  <Text style={styles.code}>Booking ID: {item.bookingCode}</Text>
+                </View>
+
+                <View style={styles.midRow}>
+                  <View style={styles.thumbBox}>
+                    <Ionicons name="bus" size={28} color={COLORS.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.tankerTitle}>
+                      {firstTanker
+                        ? `${firstTanker.capacityLiters / 1000} KL ${firstTanker.waterCategory}`
+                        : 'Water Tanker'}
+                    </Text>
+                    <Text style={styles.capSub}>
+                      {firstTanker
+                        ? `Capacity: ${firstTanker.capacityLiters.toLocaleString('en-IN')} Liters`
+                        : `${item.items.length} Tanker(s)`}
+                    </Text>
+                    <Text style={styles.price}>{formatCurrencyMinor(item.totalAmountMinor)}</Text>
+                  </View>
+                  <View style={styles.dateBox}>
+                    <Text style={styles.dateLabel}>
+                      {isDone ? 'Completed' : isCancel ? 'Cancelled' : 'Status'}
+                    </Text>
+                    <Text style={styles.dateVal}>
+                      {isActive
+                        ? item.status.replace(/_/g, ' ')
+                        : new Date(item.createdAt).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                          })}
+                    </Text>
+                  </View>
+                </View>
+
+                {isActive && (
+                  <View style={styles.stepperRow}>
+                    {STEPS.map((label, idx) => {
+                      const done = idx <= stepIdx;
+                      return (
+                        <View key={label} style={styles.stepItem}>
+                          <View style={[styles.stepDot, done && styles.stepDotDone]} />
+                          <Text
+                            style={[
+                              styles.stepText,
+                              done && { color: COLORS.primary, fontWeight: '800' },
+                            ]}
+                          >
+                            {label}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })
+        )}
+
+        {/* Book Again in One Tap */}
+        {lastBooking && (
+          <View style={styles.rebookCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rebookTitle}>Book Again in One Tap!</Text>
+              <Text style={styles.rebookSub}>Repeat your last booking with same details.</Text>
+            </View>
+            <Pressable
+              style={styles.rebookBtn}
+              onPress={() =>
+                router.push(
+                  `/booking/new?capacity=${lastBooking.items[0]?.capacityLiters ?? 5000}&type=${lastBooking.bookingType}`
+                )
+              }
+            >
+              <Text style={styles.rebookBtnText}>Re-Book →</Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  code: { fontWeight: '700', fontSize: 15, color: COLORS.text },
-  status: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
-  muted: { fontSize: 13, color: COLORS.muted },
-  addr: { fontSize: 12, color: COLORS.muted, marginTop: 4 },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  page: { flex: 1, backgroundColor: COLORS.background },
+  content: { padding: 16, paddingBottom: 32 },
+  heading: { fontSize: 22, fontWeight: '900', color: COLORS.text },
+  sub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
+  filterRow: { flexDirection: 'row', gap: 8 },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  filterPillActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filterText: { fontSize: 12, fontWeight: '800', color: COLORS.text },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 32,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyText: { fontSize: 13, color: COLORS.muted, marginTop: 10 },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  statusText: { fontSize: 11, fontWeight: '800' },
+  code: { fontSize: 11, fontWeight: '700', color: COLORS.muted },
+  midRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumbBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tankerTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  capSub: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
+  price: { fontSize: 16, fontWeight: '900', color: COLORS.secondary, marginTop: 4 },
+  dateBox: {
+    backgroundColor: COLORS.background,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: 'flex-end',
+  },
+  dateLabel: { fontSize: 10, color: COLORS.muted },
+  dateVal: { fontSize: 11, fontWeight: '800', color: COLORS.text, marginTop: 2 },
+  stepperRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  stepItem: { alignItems: 'center', flex: 1 },
+  stepDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.border },
+  stepDotDone: { backgroundColor: COLORS.primary },
+  stepText: { fontSize: 10, color: COLORS.muted, marginTop: 4 },
+  rebookCard: {
+    marginTop: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.secondary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  rebookTitle: { fontSize: 15, fontWeight: '900', color: COLORS.text },
+  rebookSub: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
+  rebookBtn: {
+    backgroundColor: COLORS.secondary,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  rebookBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
 });
