@@ -88,7 +88,7 @@ export function MainLayout() {
             <img
               src="/logo.png"
               alt="TankerSeva"
-              className="h-10 w-auto object-contain"
+              className="h-12 sm:h-14 w-auto object-contain"
             />
           </Link>
 
@@ -234,7 +234,7 @@ export function MainLayout() {
               <img
                 src="/logo.png"
                 alt="TankerSeva"
-                className="h-10 w-auto rounded-lg bg-white/95 px-2.5 py-1 object-contain"
+                className="h-14 w-auto rounded-xl bg-white px-3 py-1.5 object-contain"
               />
             </div>
             <p className="mt-3 text-sm text-slate-400">

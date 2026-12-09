@@ -204,22 +204,16 @@ export function AdminLayout() {
       >
         {/* Brand Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4">
-          <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
+          <Link to="/" className="flex items-center overflow-hidden">
             <img
               src="/logo.png"
               alt="TankerSeva"
-              className="h-9 w-9 shrink-0 rounded-xl object-contain bg-white shadow-sm"
+              className={
+                collapsed && !mobileOpen
+                  ? 'h-9 w-9 shrink-0 object-contain'
+                  : 'h-12 w-auto max-w-[175px] object-contain'
+              }
             />
-            {(!collapsed || mobileOpen) && (
-              <div className="truncate">
-                <div className="text-base font-extrabold tracking-tight text-[#123456]">
-                  TankerSeva
-                </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#0878C9]">
-                  Admin Tower
-                </div>
-              </div>
-            )}
           </Link>
 
           <button
