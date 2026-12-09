@@ -47,12 +47,10 @@ export const supplierTokenStorage: TokenStorageAdapter = {
 };
 
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL ??
-  (Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://10.0.2.2:5000/api/v1');
+  process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://tankerseva.onrender.com/api/v1';
 
 export const SOCKET_URL =
-  process.env.EXPO_PUBLIC_SOCKET_URL ??
-  (Platform.OS === 'web' ? 'http://localhost:5000' : 'http://10.0.2.2:5000');
+  process.env.EXPO_PUBLIC_SOCKET_URL ?? 'https://tankerseva.onrender.com';
 
 export const supplierHttpClient = new HttpClient({
   baseUrl: API_BASE_URL,

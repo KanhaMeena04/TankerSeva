@@ -18,14 +18,26 @@ export default function CustomerLoginScreen() {
   const [devHint, setDevHint] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const formatMobile = (raw: string) => {
+    const cleaned = raw.replace(/\s+/g, '');
+    if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
+    return cleaned;
+  };
+
   const requestOtp = async () => {
     setLoading(true);
     try {
-      const res = await customerApi.auth.requestOtp({ mobile: mobile.trim(), role: 'CUSTOMER', purpose: 'LOGIN' });
+      const normalized = formatMobile(mobile);
+      setMobile(normalized);
+      const res = await customerApi.auth.requestOtp({ mobile: normalized, role: 'CUSTOMER', purpose: 'LOGIN' });
       setDevHint(res.data.devOtp ?? null);
       setStep('OTP');
     } catch (err) {
-      Alert.alert('Error', err instanceof ApiClientError ? err.message : 'Failed to request OTP');
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : (err as Error)?.message || 'Failed to request OTP';
+      Alert.alert('OTP Request Failed', msg);
     } finally {
       setLoading(false);
     }
@@ -35,7 +47,7 @@ export default function CustomerLoginScreen() {
     setLoading(true);
     try {
       const res = await customerApi.auth.verifyOtp({
-        mobile: mobile.trim(),
+        mobile: formatMobile(mobile),
         otp: otp.trim(),
         role: 'CUSTOMER',
         name: name.trim() || undefined,
@@ -43,7 +55,11 @@ export default function CustomerLoginScreen() {
       await setSession(res.data.user, res.data.tokens.accessToken, res.data.tokens.refreshToken);
       router.replace('/(tabs)/home');
     } catch (err) {
-      Alert.alert('Verification Failed', err instanceof ApiClientError ? err.message : 'Invalid OTP');
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : (err as Error)?.message || 'Invalid OTP';
+      Alert.alert('Verification Failed', msg);
     } finally {
       setLoading(false);
     }
