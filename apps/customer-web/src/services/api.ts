@@ -19,13 +19,13 @@ export const webTokenStorage: TokenStorageAdapter = {
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ??
   (import.meta.env.PROD
-    ? 'https://tankerseva-production.up.railway.app/api/v1'
+    ? 'https://tankerseva.onrender.com/api/v1'
     : 'http://localhost:5000/api/v1');
 
 export const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL ??
   (import.meta.env.PROD
-    ? 'https://tankerseva-production.up.railway.app'
+    ? 'https://tankerseva.onrender.com'
     : 'http://localhost:5000');
 
 export const httpClient = new HttpClient({

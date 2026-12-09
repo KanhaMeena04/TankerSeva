@@ -168,16 +168,11 @@ export function LiveTrackingView({
           </Pressable>
 
           <View style={styles.brandCenter}>
-            <View style={styles.brandLogoRow}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={styles.brandLogo}
-                resizeMode="contain"
-              />
-              <Text style={styles.brandTitle}>
-                Tanker<Text style={styles.brandTitleCopper}>Seva</Text>
-              </Text>
-            </View>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={{ width: 112, height: 28 }}
+              resizeMode="contain"
+            />
             <Text style={styles.brandSub}>Track Your Water Tanker</Text>
           </View>
 

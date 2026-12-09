@@ -4,6 +4,7 @@ import express, { type Express, type RequestHandler } from 'express';
 import * as helmetNs from 'helmet';
 import * as pinoHttpNs from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
+import { isAllowedOrigin } from './config/cors.js';
 import { isDatabaseConnected } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
@@ -34,8 +35,6 @@ export function createApp(): Express {
     app.set('trust proxy', 1);
   }
 
-  const allowedOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
-
   const helmet =
     (helmetNs as unknown as { default?: () => RequestHandler }).default ??
     (helmetNs as unknown as () => RequestHandler);
@@ -44,11 +43,7 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: (origin, cb) => {
-        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-          cb(null, true);
-        } else {
-          cb(new Error('Origin not allowed by CORS'));
-        }
+        cb(null, isAllowedOrigin(origin));
       },
       credentials: true,
     })

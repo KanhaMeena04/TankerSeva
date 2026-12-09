@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
+import { isAllowedOrigin } from '../config/cors.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 
@@ -13,11 +14,11 @@ interface SocketAuthPayload {
 }
 
 export function initSocketServer(httpServer: HttpServer): Server {
-  const origins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
-
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: origins,
+      origin: (origin, cb) => {
+        cb(null, isAllowedOrigin(origin));
+      },
       credentials: true,
     },
   });

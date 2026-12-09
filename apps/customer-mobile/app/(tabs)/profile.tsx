@@ -270,15 +270,12 @@ export default function CustomerProfileScreen() {
             >
               <Ionicons name="arrow-back" size={19} color="#FFFFFF" />
             </Pressable>
-            <View style={styles.brandCenter}>
+            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Image
                 source={require('../../assets/logo.png')}
-                style={styles.brandLogo}
+                style={{ width: 92, height: 24 }}
                 resizeMode="contain"
               />
-              <Text style={styles.brandTitle}>
-                Tanker<Text style={styles.brandCopper}>Seva</Text>
-              </Text>
             </View>
             <View style={styles.topRightIcons}>
               <Pressable onPress={() => router.push('/(tabs)/notifications')}>
