@@ -15,7 +15,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { BOOKING_TYPES } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
@@ -31,55 +30,29 @@ type CapacityMeta = {
   fallbackMinor: number;
 };
 
+const DEFAULT_CAPACITIES = [3000, 6000, 10000];
+
 const KNOWN_CAPACITY_META: Record<number, Omit<CapacityMeta, 'key' | 'liters'>> = {
-  1000: {
-    label: 'Mini',
-    sub: '1,000 L',
-    title: 'Mini Tanker',
-    desc: 'Quick backup for small homes',
-    fallbackMinor: 69900,
-  },
-  2000: {
-    label: 'Small',
-    sub: '2,000 L',
-    title: 'Small Tanker',
-    desc: 'Compact residential water supply',
-    fallbackMinor: 99900,
-  },
   3000: {
     label: 'Compact',
     sub: '3,000 L',
-    title: 'Compact Tanker',
-    desc: 'Duplex & independent houses',
-    fallbackMinor: 119900,
+    title: '3 KL Water Tanker (3,000 L)',
+    desc: 'Duplexes, small homes & urgent top-ups',
+    fallbackMinor: 95000,
   },
-  5000: {
+  6000: {
     label: 'Medium',
-    sub: '5,000 L',
-    title: 'Medium Tanker',
-    desc: 'Ideal for independent homes & villas',
-    fallbackMinor: 149900,
+    sub: '6,000 L',
+    title: '6 KL Water Tanker (6,000 L)',
+    desc: 'Independent houses, villas & shops (Half / Full)',
+    fallbackMinor: 145000,
   },
   10000: {
     label: 'Large',
     sub: '10,000 L',
-    title: 'Large Tanker',
-    desc: 'Apartments, small buildings & events',
-    fallbackMinor: 249900,
-  },
-  15000: {
-    label: 'Heavy',
-    sub: '15,000 L',
-    title: 'Heavy Tanker',
-    desc: 'Commercial complexes & hostels',
-    fallbackMinor: 349900,
-  },
-  20000: {
-    label: 'Jumbo',
-    sub: '20,000 L',
-    title: 'Jumbo Tanker',
-    desc: 'Societies, commercial & construction',
-    fallbackMinor: 449900,
+    title: '10 KL Water Tanker (10,000 L)',
+    desc: 'Apartments, societies & events (Half / Full)',
+    fallbackMinor: 215000,
   },
 };
 
@@ -94,33 +67,40 @@ function buildCapacityMeta(liters: number): CapacityMeta {
     label: klLabel,
     sub: `${liters.toLocaleString('en-IN')} L`,
     liters,
-    title: `${klLabel} Tanker`,
+    title: `${klLabel} Water Tanker`,
     desc: 'Available in your selected city zone',
-    fallbackMinor: Math.max(69900, Math.round(liters * 22)),
+    fallbackMinor: Math.max(95000, Math.round(liters * 22)),
   };
 }
-
-const DEFAULT_CAPACITIES = [3000, 6000, 10000];
-
-const SOCIETY_HIGHLIGHTS = [
-  { icon: 'repeat-outline' as const, title: 'Recurring schedules' },
-  { icon: 'layers-outline' as const, title: 'Several tankers per slot' },
-  { icon: 'document-text-outline' as const, title: 'One monthly GST invoice' },
-  { icon: 'sunny-outline' as const, title: 'Priority in summer' },
-];
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const BANNER_WIDTH = Math.min(SCREEN_WIDTH - 32, 420);
 const REC_CARD_WIDTH = Math.min(SCREEN_WIDTH - 52, 360);
 
+const SOCIETY_ICON_BY_KEY: Record<string, keyof typeof Ionicons.glyphMap> = {
+  repeat: 'repeat-outline',
+  layers: 'layers-outline',
+  file: 'document-text-outline',
+  sun: 'sunny-outline',
+  shield: 'shield-checkmark-outline',
+  headphones: 'headset-outline',
+};
+
+const FALLBACK_SOCIETY_HIGHLIGHTS = [
+  { icon: 'repeat', title: 'Recurring schedules' },
+  { icon: 'layers', title: 'Several tankers per slot' },
+  { icon: 'file', title: 'One monthly GST invoice' },
+  { icon: 'sun', title: 'Priority in summer' },
+];
+
 const DEFAULT_OFFERS = [
   {
     id: 'offer-1',
     tag: "Today's Exclusive Deals",
-    subtitle: 'Get Special Offers',
-    highlight: 'Up to 20% OFF',
-    cta: 'Claim',
-    route: '/booking/available?capacity=5000',
+    subtitle: 'Instant Water Tanker',
+    highlight: '6,000 L (Half / Full)',
+    cta: 'Book Now',
+    route: '/booking/new?type=INSTANT&capacity=6000',
   },
   {
     id: 'offer-2',
@@ -128,13 +108,13 @@ const DEFAULT_OFFERS = [
     subtitle: 'Fast Water Tanker Express',
     highlight: '30-Min Delivery',
     cta: 'Book Now',
-    route: '/booking/available?capacity=10000',
+    route: '/booking/new?type=INSTANT&capacity=3000',
   },
   {
     id: 'offer-3',
     tag: 'Housing Societies Plan',
     subtitle: 'Recurring Tanker Slots',
-    highlight: 'Save 15% Monthly',
+    highlight: 'Priority Bulk Supply',
     cta: 'Estimate',
     route: '/societies',
   },
@@ -143,9 +123,8 @@ const DEFAULT_OFFERS = [
 export default function CustomerHomeScreen() {
   const router = useRouter();
   const user = useCustomerAuthStore((s) => s.user);
-  const [selectedSize, setSelectedSize] = useState<number>(5000);
+  const [selectedSize, setSelectedSize] = useState<number>(6000);
   const [cityIndex] = useState(0);
-  const [coords, setCoords] = useState<[number, number] | null>(null);
   const [searchText, setSearchText] = useState('');
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -163,7 +142,15 @@ export default function CustomerHomeScreen() {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') return;
         const loc = await Location.getCurrentPositionAsync({});
-        setCoords([loc.coords.longitude, loc.coords.latitude]);
+        const rev = await Location.reverseGeocodeAsync({
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+        });
+        const first = rev[0];
+        if (first) {
+          const area = first.district || first.subregion || first.city || '';
+          if (area) setDeviceAreaLabel(area);
+        }
       } catch {
         // Fallback to city center
       }
@@ -181,11 +168,33 @@ export default function CustomerHomeScreen() {
   const cities = citiesRes?.data ?? [];
   const cmsBanners = cmsBannersRes?.data ?? [];
   const activeCity = cities[cityIndex % Math.max(1, cities.length)];
-  const availableSizes = DEFAULT_CAPACITIES.map(buildCapacityMeta);
+
+  const { data: catalogRes } = useQuery({
+    queryKey: ['mobile-home-catalog', activeCity?.id],
+    queryFn: () => customerApi.pricing.getCatalog(activeCity?.id ? { cityId: activeCity.id } : undefined),
+  });
+  const { data: societyProgramRes } = useQuery({
+    queryKey: ['mobile-home-society-program', activeCity?.id],
+    queryFn: () => customerApi.societies.getProgram(activeCity?.id),
+  });
+
+  const dynamicTankers = catalogRes?.data?.tankers ?? [];
+  const availableSizes =
+    dynamicTankers.length > 0
+      ? dynamicTankers.map((t) => ({
+          key: String(t.capacityLiters),
+          label: t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`,
+          sub: `${t.capacityLiters.toLocaleString('en-IN')} L`,
+          liters: t.capacityLiters,
+          title: t.title,
+          desc: t.subtitle || t.description,
+          fallbackMinor: t.fullTotalMinor,
+        }))
+      : DEFAULT_CAPACITIES.map(buildCapacityMeta);
 
   useEffect(() => {
     if (availableSizes.length > 0 && !availableSizes.some((s) => s.liters === selectedSize)) {
-      const preferred = availableSizes.find((s) => s.liters === 5000) ?? availableSizes[0];
+      const preferred = availableSizes.find((s) => s.liters === 6000) ?? availableSizes[0];
       setSelectedSize(preferred.liters);
     }
   }, [activeCity?.id, availableSizes.map((s) => s.liters).join(',')]);
@@ -212,46 +221,9 @@ export default function CustomerHomeScreen() {
   const savedAddresses = savedAddrRes?.data ?? [];
   const defaultAddress = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
 
-  const largestCap = 10000;
-  const mediumCap = 3000;
-  const secondCap = 6000;
-
-  const { data: quotesMap } = useQuery({
-    queryKey: ['mobile-home-quotes', activeCity?.id, selectedSize, mediumCap, secondCap, largestCap],
-    enabled: Boolean(activeCity?.id),
-    queryFn: async () => {
-      if (!activeCity) return {} as Record<string, number>;
-      const point = coords ?? activeCity.center.coordinates;
-      const targets: Array<{ key: string; cap: number; cat: 'DRINKING' | 'NON_DRINKING' }> = [
-        { key: `DRINKING_${selectedSize}`, cap: selectedSize, cat: 'DRINKING' },
-        { key: `NON_DRINKING_${selectedSize}`, cap: selectedSize, cat: 'NON_DRINKING' },
-        { key: `DRINKING_${mediumCap}`, cap: mediumCap, cat: 'DRINKING' },
-        { key: `DRINKING_${secondCap}`, cap: secondCap, cat: 'DRINKING' },
-        { key: `NON_DRINKING_${largestCap}`, cap: largestCap, cat: 'NON_DRINKING' },
-      ];
-      const uniqueTargets = targets.filter(
-        (t, idx, arr) => arr.findIndex((x) => x.key === t.key) === idx
-      );
-      const out: Record<string, number> = {};
-      await Promise.all(
-        uniqueTargets.map(async (t) => {
-          try {
-            const res = await customerApi.pricing.calculateQuote({
-              cityId: activeCity.id,
-              bookingType: BOOKING_TYPES.INSTANT,
-              waterCategory: t.cat,
-              items: [{ waterCategory: t.cat, capacityLiters: t.cap }],
-              deliveryLocation: { type: 'Point', coordinates: point },
-            });
-            out[t.key] = res.data.totalMinor;
-          } catch {
-            // Keep size fallback estimate if pricing rule is not configured for a variant
-          }
-        })
-      );
-      return out;
-    },
-  });
+  const societyProgram = societyProgramRes?.data;
+  const societyHighlights =
+    societyProgram?.features?.slice(0, 4) ?? FALLBACK_SOCIETY_HIGHLIGHTS;
 
   const latestBooking = bookingsRes?.data.items?.[0];
   const initials = (user?.name || 'T').slice(0, 1).toUpperCase();
@@ -299,7 +271,7 @@ export default function CustomerHomeScreen() {
                 style={styles.searchInput}
                 value={searchText}
                 onChangeText={setSearchText}
-                placeholder="Search tankers, 5 KL, 10 KL..."
+                placeholder="Search tankers, 3 KL, 6 KL, 10 KL..."
                 placeholderTextColor={COLORS.muted}
                 returnKeyType="search"
               />
@@ -465,43 +437,44 @@ export default function CustomerHomeScreen() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            {[
-              {
-                tag: 'BESTSELLER',
-                meta: buildCapacityMeta(mediumCap),
-                title: `${mediumCap >= 1000 ? `${mediumCap / 1000} KL` : `${mediumCap} L`} Tanker`,
-                deliveryType: 'EXPRESS' as const,
-                freeDelivery: true,
-                imageUrl:
-                  cmsBanners[0]?.imageUrl ||
-                  'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
-                priceMinor: quotesMap?.[`DRINKING_${mediumCap}`] ?? buildCapacityMeta(mediumCap).fallbackMinor,
-              },
-              {
-                tag: 'MOST BOOKED',
-                meta: buildCapacityMeta(secondCap),
-                title: `${secondCap >= 1000 ? `${secondCap / 1000} KL` : `${secondCap} L`} Tanker`,
-                deliveryType: 'EXPRESS' as const,
-                freeDelivery: true,
-                imageUrl:
-                  cmsBanners[1]?.imageUrl ||
-                  'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=600&q=80',
-                priceMinor: quotesMap?.[`DRINKING_${secondCap}`] ?? buildCapacityMeta(secondCap).fallbackMinor,
-              },
-              {
-                tag: 'BULK SUPPLY',
-                meta: buildCapacityMeta(largestCap),
-                title: `${largestCap >= 1000 ? `${largestCap / 1000} KL` : `${largestCap} L`} Tanker`,
-                deliveryType: 'SCHEDULED' as const,
-                freeDelivery: false,
-                imageUrl:
-                  cmsBanners[2]?.imageUrl ||
-                  'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80',
-                priceMinor:
-                  quotesMap?.[`NON_DRINKING_${largestCap}`] ??
-                  Math.round(buildCapacityMeta(largestCap).fallbackMinor * 0.85),
-              },
-            ]
+            {(dynamicTankers.length > 0
+              ? dynamicTankers.map((t, idx) => ({
+                  tag: t.badge || (idx === 0 ? 'BESTSELLER' : idx === 1 ? 'MOST BOOKED' : 'BULK SUPPLY'),
+                  meta: {
+                    key: String(t.capacityLiters),
+                    label: `${t.capacityLiters / 1000} KL`,
+                    sub: `${t.capacityLiters.toLocaleString('en-IN')} L`,
+                    liters: t.capacityLiters,
+                    title: t.title,
+                    desc: t.subtitle || t.description,
+                    fallbackMinor: t.fullTotalMinor,
+                  },
+                  title: t.title,
+                  deliveryType: t.capacityLiters >= 10000 ? ('SCHEDULED' as const) : ('EXPRESS' as const),
+                  freeDelivery: t.deliveryChargeMinor === 0,
+                  imageUrl:
+                    t.imageUrl ||
+                    cmsBanners[idx]?.imageUrl ||
+                    'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+                  priceMinor: t.fullTotalMinor,
+                  eta: t.deliveryTimeLabel,
+                }))
+              : [3000, 6000, 10000].map((cap, idx) => {
+                  const meta = buildCapacityMeta(cap);
+                  return {
+                    tag: idx === 0 ? 'BESTSELLER' : idx === 1 ? 'MOST BOOKED' : 'BULK SUPPLY',
+                    meta,
+                    title: meta.title,
+                    deliveryType: cap >= 10000 ? ('SCHEDULED' as const) : ('EXPRESS' as const),
+                    freeDelivery: true,
+                    imageUrl:
+                      cmsBanners[idx]?.imageUrl ||
+                      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+                    priceMinor: meta.fallbackMinor,
+                    eta: '30 - 45 mins',
+                  };
+                })
+            )
               .filter((p) => (filterCapacity ? p.meta.liters === filterCapacity : true))
               .filter((p) => (filterDeliveryTime === 'ALL' ? true : p.deliveryType === filterDeliveryTime))
               .filter((p) => (freeDeliveryOnly ? p.freeDelivery : true))
@@ -534,7 +507,7 @@ export default function CustomerHomeScreen() {
                     {pick.title}
                   </Text>
                   <Text style={styles.pickDesc} numberOfLines={2}>
-                    {pick.meta.desc}
+                    {pick.meta.desc} · {pick.eta}
                   </Text>
                   <View style={styles.pickFooter}>
                     <Text style={styles.pickPrice}>
@@ -557,23 +530,31 @@ export default function CustomerHomeScreen() {
           </View>
         </ScrollView>
 
-        {/* Built for Facility Managers & Housing Societies (matches customer-web /societies) */}
+        {/* Built for Facility Managers & Housing Societies (Dynamic from Admin DB) */}
         <View style={styles.societyCard}>
           <View style={styles.societyPill}>
             <Ionicons name="business-outline" size={13} color={COLORS.primary} />
-            <Text style={styles.societyPillText}>Apartments &amp; Gated Communities</Text>
+            <Text style={styles.societyPillText}>
+              {societyProgram?.heroBadge || 'Apartments & Gated Communities'}
+            </Text>
           </View>
-          <Text style={styles.societyHeading}>Built for facility managers &amp; societies</Text>
+          <Text style={styles.societyHeading}>
+            {societyProgram?.heroTitle || 'Built for facility managers & societies'}
+          </Text>
           <Text style={styles.societyLead}>
-            Reliable bulk water supply with verified tankers, scheduled slots, gate OTP security, and
-            clean monthly billing.
+            {societyProgram?.heroSubtitle ||
+              'Reliable bulk water supply with verified tankers, scheduled slots, gate OTP security, and clean monthly billing.'}
           </Text>
 
           <View style={styles.societyGrid}>
-            {SOCIETY_HIGHLIGHTS.map((feat) => (
+            {societyHighlights.map((feat) => (
               <View key={feat.title} style={styles.societyFeatItem}>
                 <View style={styles.societyFeatIcon}>
-                  <Ionicons name={feat.icon} size={15} color={COLORS.primary} />
+                  <Ionicons
+                    name={SOCIETY_ICON_BY_KEY[feat.icon] || 'shield-checkmark-outline'}
+                    size={15}
+                    color={COLORS.primary}
+                  />
                 </View>
                 <Text style={styles.societyFeatTitle}>{feat.title}</Text>
               </View>
@@ -789,7 +770,6 @@ export default function CustomerHomeScreen() {
                   const { status } = await Location.requestForegroundPermissionsAsync();
                   if (status !== 'granted') return;
                   const pos = await Location.getCurrentPositionAsync({});
-                  setCoords([pos.coords.longitude, pos.coords.latitude]);
                   const rev = await Location.reverseGeocodeAsync({
                     latitude: pos.coords.latitude,
                     longitude: pos.coords.longitude,

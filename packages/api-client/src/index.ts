@@ -9,10 +9,12 @@ import type {
   PaginatedResponse,
   PaymentTransactionDTO,
   PriceBreakdownDTO,
+  PublicPricingCatalogDTO,
   SavedAddressDTO,
   ServiceZoneDTO,
   SettlementDTO,
   SocietyPlanRequestDTO,
+  SocietyProgramConfigDTO,
   SubscriptionPlanDTO,
   SupplierProfileDTO,
   SupplierSubscriptionDTO,
@@ -86,12 +88,19 @@ export function createTankerSevaApi(client: HttpClient) {
         client.post<{ requested: boolean }>('/customers/account-deletion', { reason }),
     },
     pricing: {
+      getCatalog: (query?: { cityId?: string; zoneId?: string }) =>
+        client.get<PublicPricingCatalogDTO>('/pricing/catalog', query),
       calculateQuote: (body: {
         cityId: string;
         zoneId?: string;
         bookingType: 'INSTANT' | 'SCHEDULED';
-        waterCategory: 'DRINKING' | 'NON_DRINKING' | 'BOTH';
-        items: Array<{ waterCategory: 'DRINKING' | 'NON_DRINKING'; capacityLiters: number }>;
+        waterCategory?: 'STANDARD' | 'DRINKING' | 'NON_DRINKING' | 'BOTH';
+        items: Array<{
+          waterCategory?: 'STANDARD' | 'DRINKING' | 'NON_DRINKING';
+          capacityLiters: number;
+          variant?: 'FULL' | 'HALF';
+          quantity?: number;
+        }>;
         deliveryLocation: { type: 'Point'; coordinates: [number, number] };
         scheduledDate?: string;
         scheduledSlotCode?: string;
@@ -99,13 +108,15 @@ export function createTankerSevaApi(client: HttpClient) {
       }) =>
         client.post<{
           items: Array<{
-            waterCategory: 'DRINKING' | 'NON_DRINKING';
+            waterCategory: string;
             capacityLiters: number;
+            variant?: 'FULL' | 'HALF';
             breakdown: PriceBreakdownDTO;
           }>;
           totalMinor: number;
           advanceAmountMinor: number;
           remainingAmountMinor: number;
+          discountMinor?: number;
         }>('/pricing/quote', body),
     },
     bookings: {
@@ -248,6 +259,8 @@ export function createTankerSevaApi(client: HttpClient) {
       listPublicCoupons: () => client.get<Array<{ id: string; code: string; title: string; description?: string; discountType: string; discountValue: number; minOrderMinor: number }>>('/coupons'),
     },
     societies: {
+      getProgram: (cityId?: string) =>
+        client.get<SocietyProgramConfigDTO>('/societies/program', cityId ? { cityId } : undefined),
       createRequest: (body: {
         cityId: string;
         societyName: string;
@@ -299,6 +312,7 @@ export function createTankerSevaApi(client: HttpClient) {
       listPricingRules: (cityId?: string) => client.get<unknown[]>('/pricing/rules', { cityId }),
       createPricingRule: (body: unknown) => client.post<unknown>('/pricing/rules', body),
       updatePricingRule: (ruleId: string, body: unknown) => client.patch<unknown>(`/pricing/rules/${ruleId}`, body),
+      deletePricingRule: (ruleId: string) => client.delete<{ deleted: boolean }>(`/pricing/rules/${ruleId}`),
       listCms: () => client.get<Array<Record<string, unknown>>>('/admin/cms'),
       saveCms: (body: unknown) => client.post<Record<string, unknown>>('/admin/cms', body),
       updateCms: (cmsId: string, body: unknown) => client.patch<Record<string, unknown>>(`/admin/cms/${cmsId}`, body),
@@ -343,6 +357,9 @@ export function createTankerSevaApi(client: HttpClient) {
         requestId: string,
         body: { status: 'APPROVED' | 'REJECTED'; adminReviewNotes?: string }
       ) => client.patch<SocietyPlanRequestDTO>(`/admin/society-plans/${requestId}/review`, body),
+      getSocietyProgram: () => client.get<SocietyProgramConfigDTO>('/admin/societies/program'),
+      updateSocietyProgram: (body: Partial<SocietyProgramConfigDTO>) =>
+        client.put<SocietyProgramConfigDTO>('/admin/societies/program', body),
     },
   };
 }

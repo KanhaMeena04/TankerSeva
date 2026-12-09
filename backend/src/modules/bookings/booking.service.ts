@@ -9,6 +9,7 @@ import {
   WATER_CATEGORIES,
   type BookingType,
   type ItemWaterCategory,
+  type TankerVariant,
   type WaterCategory,
 } from '@tankerseva/shared-constants';
 import type { BookingDTO, BookingItemDTO } from '@tankerseva/shared-types';
@@ -86,6 +87,7 @@ export async function serializeBooking(
         bookingId: String(item.bookingId),
         waterCategory: item.waterCategory,
         capacityLiters: item.capacityLiters,
+        variant: item.variant ?? 'FULL',
         status: item.status,
         pricing: {
           ...item.pricing,
@@ -150,8 +152,13 @@ export async function createBooking(params: {
   cityId: string;
   zoneId?: string;
   bookingType: BookingType;
-  waterCategory: WaterCategory;
-  items: Array<{ waterCategory: ItemWaterCategory; capacityLiters: number }>;
+  waterCategory?: WaterCategory;
+  items: Array<{
+    waterCategory?: ItemWaterCategory;
+    capacityLiters: number;
+    variant?: TankerVariant;
+    quantity?: number;
+  }>;
   deliveryAddress: IBooking['deliveryAddress'];
   scheduledDate?: string;
   scheduledSlotCode?: string;
@@ -168,19 +175,7 @@ export async function createBooking(params: {
     }
   }
 
-  // Validate Both-water separation rule
-  if (params.waterCategory === WATER_CATEGORIES.BOTH) {
-    const categories = new Set(params.items.map((i) => i.waterCategory));
-    if (params.items.length !== 2 || !categories.has('DRINKING') || !categories.has('NON_DRINKING')) {
-      throw new BadRequestError(
-        'BOTH water category requires separate DRINKING and NON_DRINKING items (never mixed in one tanker)'
-      );
-    }
-  } else {
-    if (params.items.length !== 1 || params.items[0].waterCategory !== params.waterCategory) {
-      throw new BadRequestError('Booking item water category must match selected water category');
-    }
-  }
+  const effectiveWaterCategory: WaterCategory = params.waterCategory ?? WATER_CATEGORIES.STANDARD;
 
   let scheduledSlotLabel: string | undefined;
   let scheduledSlotStartAt: Date | undefined;
@@ -214,7 +209,7 @@ export async function createBooking(params: {
     cityId: params.cityId,
     zoneId: params.zoneId,
     bookingType: params.bookingType,
-    waterCategory: params.waterCategory,
+    waterCategory: effectiveWaterCategory,
     status: BOOKING_STATUSES.PAYMENT_PENDING,
     scheduledDate: params.scheduledDate,
     scheduledSlotCode: params.scheduledSlotCode,
@@ -241,6 +236,7 @@ export async function createBooking(params: {
         zoneId: params.zoneId,
         waterCategory: qItem.waterCategory,
         capacityLiters: qItem.capacityLiters,
+        variant: qItem.variant,
         status: BOOKING_ITEM_STATUSES.PENDING_PAYMENT,
         pricing: qItem.breakdown,
       })

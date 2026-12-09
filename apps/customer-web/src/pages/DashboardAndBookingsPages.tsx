@@ -401,8 +401,8 @@ export function BookingDetailsPage() {
                 <Truck className="h-5 w-5 text-brand-primary" />
                 <div>
                   <div className="font-bold text-[#123456]">
-                    {item.waterCategory === 'DRINKING' ? 'Drinking Water' : 'Non-Drinking Water'} —{' '}
-                    {item.capacityLiters.toLocaleString()} L
+                    Water Tanker ({item.variant === 'HALF' ? 'Half Load' : 'Full Tanker'}) —{' '}
+                    {item.capacityLiters.toLocaleString('en-IN')} L
                   </div>
                   <div className="text-xs text-slate-500">Item Status: {item.status.replace(/_/g, ' ')}</div>
                 </div>

@@ -104,7 +104,6 @@ export async function findEligibleSupplierCandidates(
       supplierId: { $in: supplierIds },
       cityId: item.cityId,
       capacityLiters: item.capacityLiters,
-      waterEligibility: item.waterCategory,
       status: TANKER_STATUSES.AVAILABLE,
       documentsVerified: true,
       isDeleted: false,

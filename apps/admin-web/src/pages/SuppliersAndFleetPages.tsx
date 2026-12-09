@@ -207,8 +207,8 @@ export function FleetPage() {
       cell: ({ row }) => `${row.original.capacityLiters.toLocaleString()} L`,
     },
     {
-      header: 'Water Eligibility',
-      cell: ({ row }) => row.original.waterEligibility.join(', '),
+      header: 'Tanker Spec',
+      cell: ({ row }) => row.original.vehicleCategory || 'Water Tanker',
     },
     { accessorKey: 'status', header: 'Status' },
     {

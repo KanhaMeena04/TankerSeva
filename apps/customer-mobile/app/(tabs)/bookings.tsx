@@ -233,7 +233,7 @@ export default function CustomerBookingsTabScreen() {
               style={styles.rebookBtn}
               onPress={() =>
                 router.push(
-                  `/booking/new?capacity=${lastBooking.items[0]?.capacityLiters ?? 5000}&type=${lastBooking.bookingType}`
+                  `/booking/new?capacity=${lastBooking.items[0]?.capacityLiters ?? 6000}&type=${lastBooking.bookingType}`
                 )
               }
             >

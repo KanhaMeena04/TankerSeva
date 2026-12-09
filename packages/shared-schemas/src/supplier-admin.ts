@@ -37,8 +37,16 @@ export const createTankerSchema = z.object({
   vehicleCategory: z.string().trim().min(2).max(50).default('WATER_TANKER'),
   capacityLiters: z.number().int().min(1000).max(50000),
   waterEligibility: z
-    .array(z.enum([ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING]))
-    .min(1),
+    .array(
+      z.enum([
+        ITEM_WATER_CATEGORIES.STANDARD,
+        ITEM_WATER_CATEGORIES.DRINKING,
+        ITEM_WATER_CATEGORIES.NON_DRINKING,
+      ])
+    )
+    .min(1)
+    .optional()
+    .default([ITEM_WATER_CATEGORIES.STANDARD]),
   rcNumber: z.string().trim().min(4).max(40).optional(),
   insuranceExpiryAt: z.string().optional(),
   fitnessExpiryAt: z.string().optional(),
@@ -99,9 +107,15 @@ export const createCitySchema = z.object({
   platformFeePercent: z.number().min(0).max(30).optional(),
   taxPercent: z.number().min(0).max(30).optional(),
   enabledWaterCategories: z
-    .array(z.enum([ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING]))
-    .default(['DRINKING', 'NON_DRINKING']),
-  enabledCapacitiesLiters: z.array(z.number().int().positive()).default([2000, 5000, 10000, 12000, 16000, 20000]),
+    .array(
+      z.enum([
+        ITEM_WATER_CATEGORIES.STANDARD,
+        ITEM_WATER_CATEGORIES.DRINKING,
+        ITEM_WATER_CATEGORIES.NON_DRINKING,
+      ])
+    )
+    .default(['STANDARD']),
+  enabledCapacitiesLiters: z.array(z.number().int().positive()).default([3000, 6000, 10000]),
 });
 
 export const createZoneSchema = z.object({
@@ -122,13 +136,35 @@ export const createZoneSchema = z.object({
 export const createPricingRuleSchema = z.object({
   cityId: objectIdSchema,
   zoneId: objectIdSchema.optional(),
-  waterCategory: z.enum([ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING]),
+  waterCategory: z
+    .enum([
+      ITEM_WATER_CATEGORIES.STANDARD,
+      ITEM_WATER_CATEGORIES.DRINKING,
+      ITEM_WATER_CATEGORIES.NON_DRINKING,
+    ])
+    .optional()
+    .default(ITEM_WATER_CATEGORIES.STANDARD),
   capacityLiters: z.number().int().positive(),
+  title: z.string().trim().max(120).optional(),
+  subtitle: z.string().trim().max(200).optional(),
+  description: z.string().trim().max(500).optional(),
+  badge: z.string().trim().max(40).optional(),
+  imageUrl: z.string().trim().max(500).optional(),
+  deliveryTimeLabel: z.string().trim().max(80).optional(),
+  supportsHalfTanker: z.boolean().optional(),
+  halfBasePriceMinor: z.number().int().nonnegative().optional(),
   basePriceMinor: z.number().int().nonnegative(),
+  deliveryChargeMinor: z.number().int().nonnegative().default(0),
   perKmChargeMinor: z.number().int().nonnegative().default(0),
   freeDistanceKm: z.number().min(0).max(100).default(5),
   platformFeeMinor: z.number().int().nonnegative().default(0),
+  otherChargesMinor: z.number().int().nonnegative().default(0),
   peakMultiplier: z.number().min(1).max(5).default(1),
+  peakHourChargeMinor: z.number().int().nonnegative().default(0),
+  peakHoursLabel: z.string().trim().max(120).optional(),
+  isPeakHoursActive: z.boolean().optional().default(false),
+  sortOrder: z.number().int().optional().default(0),
+  isActive: z.boolean().optional().default(true),
   effectiveFrom: z.string(),
   effectiveTo: z.string().optional(),
 });

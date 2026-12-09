@@ -15,9 +15,11 @@ export interface IBookingItem extends Document {
   zoneId?: mongoose.Types.ObjectId;
   waterCategory: ItemWaterCategory;
   capacityLiters: number;
+  variant: 'FULL' | 'HALF';
   status: BookingItemStatus;
   pricing: {
     basePriceMinor: number;
+    deliveryChargeMinor?: number;
     distanceChargeMinor: number;
     peakSurchargeMinor: number;
     platformFeeMinor: number;
@@ -63,9 +65,14 @@ const bookingItemSchema = new Schema<IBookingItem>(
     waterCategory: {
       type: String,
       enum: Object.values(ITEM_WATER_CATEGORIES),
-      required: true,
+      default: ITEM_WATER_CATEGORIES.STANDARD,
     },
     capacityLiters: { type: Number, required: true },
+    variant: {
+      type: String,
+      enum: ['FULL', 'HALF'],
+      default: 'FULL',
+    },
     status: {
       type: String,
       enum: Object.values(BOOKING_ITEM_STATUSES),
@@ -74,6 +81,7 @@ const bookingItemSchema = new Schema<IBookingItem>(
     },
     pricing: {
       basePriceMinor: { type: Number, required: true },
+      deliveryChargeMinor: { type: Number, default: 0 },
       distanceChargeMinor: { type: Number, default: 0 },
       peakSurchargeMinor: { type: Number, default: 0 },
       platformFeeMinor: { type: Number, default: 0 },

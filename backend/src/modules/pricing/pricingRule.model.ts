@@ -6,12 +6,25 @@ export interface IPricingRule extends Document {
   zoneId?: mongoose.Types.ObjectId;
   waterCategory: ItemWaterCategory;
   capacityLiters: number;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  badge?: string;
+  imageUrl?: string;
+  deliveryTimeLabel?: string;
+  supportsHalfTanker?: boolean;
+  halfBasePriceMinor?: number;
   basePriceMinor: number;
+  deliveryChargeMinor: number;
   perKmChargeMinor: number;
   freeDistanceKm: number;
   platformFeeMinor: number;
   otherChargesMinor: number;
   peakMultiplier: number;
+  peakHourChargeMinor: number;
+  peakHoursLabel?: string;
+  isPeakHoursActive: boolean;
+  sortOrder: number;
   effectiveFrom: Date;
   effectiveTo?: Date;
   isActive: boolean;
@@ -26,15 +39,28 @@ const pricingRuleSchema = new Schema<IPricingRule>(
     waterCategory: {
       type: String,
       enum: Object.values(ITEM_WATER_CATEGORIES),
-      required: true,
+      default: ITEM_WATER_CATEGORIES.STANDARD,
     },
     capacityLiters: { type: Number, required: true },
+    title: { type: String, trim: true },
+    subtitle: { type: String, trim: true },
+    description: { type: String, trim: true },
+    badge: { type: String, trim: true },
+    imageUrl: { type: String, trim: true },
+    deliveryTimeLabel: { type: String, trim: true, default: '30 - 45 mins' },
+    supportsHalfTanker: { type: Boolean, default: false },
+    halfBasePriceMinor: { type: Number, min: 0 },
     basePriceMinor: { type: Number, required: true, min: 0 },
+    deliveryChargeMinor: { type: Number, default: 0, min: 0 },
     perKmChargeMinor: { type: Number, default: 0, min: 0 },
     freeDistanceKm: { type: Number, default: 5, min: 0 },
     platformFeeMinor: { type: Number, default: 0, min: 0 },
     otherChargesMinor: { type: Number, default: 0, min: 0 },
     peakMultiplier: { type: Number, default: 1, min: 1 },
+    peakHourChargeMinor: { type: Number, default: 0, min: 0 },
+    peakHoursLabel: { type: String, trim: true },
+    isPeakHoursActive: { type: Boolean, default: false },
+    sortOrder: { type: Number, default: 0 },
     effectiveFrom: { type: Date, required: true },
     effectiveTo: { type: Date },
     isActive: { type: Boolean, default: true, index: true },

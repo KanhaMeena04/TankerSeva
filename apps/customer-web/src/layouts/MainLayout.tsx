@@ -26,9 +26,20 @@ export function MainLayout() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const { data: catalogRes } = useQuery({
+    queryKey: ['public-catalog-nav'],
+    queryFn: () => api.pricing.getCatalog(),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const cities = citiesRes?.data ?? [];
-  const primaryCity = cities[0]?.name || 'Hyderabad';
+  const primaryCity = cities[0]?.name || 'Jaipur';
   const extraCitiesCount = Math.max(0, cities.length - 1);
+  const feesSummary = catalogRes?.data?.feesSummary;
+  const supportPhone = feesSummary?.supportPhone || '+91 1800-102-8265';
+  const whatsappNumber = (feesSummary?.whatsappNumber || '9118001028265').replace(/\D/g, '');
+  const serviceHoursLabel = feesSummary?.serviceHoursLabel || 'Deliveries 6 AM – 11 PM, 7 days a week';
+  const dynamicTankers = catalogRes?.data?.tankers ?? [];
 
   const navLinks = [
     { to: '/pricing', label: 'Pricing' },
@@ -56,20 +67,20 @@ export function MainLayout() {
             <span className="hidden text-slate-600 sm:inline">|</span>
             <span className="hidden items-center gap-1.5 sm:inline-flex">
               <Clock className="h-3.5 w-3.5 text-[#0878C9]" />
-              <span>Deliveries 6 AM – 11 PM, 7 days a week</span>
+              <span>{serviceHoursLabel}</span>
             </span>
           </div>
 
           <div className="flex items-center gap-4">
             <a
-              href="tel:+9118001028265"
+              href={`tel:${supportPhone.replace(/\s+/g, '')}`}
               className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#0878C9]"
             >
               <PhoneCall className="h-3.5 w-3.5 text-[#0878C9]" />
-              <span>+91 1800-102-8265</span>
+              <span>{supportPhone}</span>
             </a>
             <a
-              href="https://wa.me/9118001028265?text=Hi%20TankerSeva%2C%20I%20want%20to%20book%20a%20water%20tanker"
+              href={`https://wa.me/${whatsappNumber}?text=Hi%20TankerSeva%2C%20I%20want%20to%20book%20a%20water%20tanker`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 font-medium text-emerald-300 hover:text-emerald-200"
@@ -217,7 +228,7 @@ export function MainLayout() {
 
       {/* Floating WhatsApp Quick-Help Button */}
       <a
-        href="https://wa.me/9118001028265?text=Hi%20TankerSeva%2C%20I%20need%20help%20booking%20a%20water%20tanker"
+        href={`https://wa.me/${whatsappNumber}?text=Hi%20TankerSeva%2C%20I%20need%20help%20booking%20a%20water%20tanker`}
         target="_blank"
         rel="noreferrer"
         aria-label="Chat on WhatsApp"
@@ -239,10 +250,10 @@ export function MainLayout() {
             </div>
             <p className="mt-3 text-sm text-slate-400">
               Multi-city on-demand and scheduled water tanker marketplace with verified suppliers,
-              food-grade separation, fixed pricing, and live GPS tracking.
+              measured capacities, fixed pricing, and live GPS tracking.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-emerald-400">
-              <ShieldCheck className="h-4 w-4" /> BIS-Aligned Source & Fleet Checks
+              <ShieldCheck className="h-4 w-4" /> Verified Fleet &amp; Gate PIN Delivery
             </div>
           </div>
 
@@ -257,25 +268,38 @@ export function MainLayout() {
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold text-white">Water Categories</h4>
+            <h4 className="text-sm font-semibold text-white">Tanker Capacities</h4>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link to="/drinking-water" className="hover:text-white">Drinking Water Tankers</Link></li>
-              <li><Link to="/non-drinking-water" className="hover:text-white">Non-Drinking & Construction</Link></li>
-              <li><Link to="/bookings" className="hover:text-white">Track Order & Live GPS</Link></li>
-              <li><Link to="/payments" className="hover:text-white">Payments & Receipts</Link></li>
+              {(dynamicTankers.length > 0
+                ? dynamicTankers.map((t) => ({
+                    to: `/book?capacity=${t.capacityLiters}`,
+                    label: `${t.capacityLiters.toLocaleString('en-IN')} L${t.supportsHalfTanker ? ' (Half / Full)' : ''}`,
+                  }))
+                : [
+                    { to: '/book?capacity=3000', label: '3,000 L Tanker' },
+                    { to: '/book?capacity=6000', label: '6,000 L (Half / Full)' },
+                    { to: '/book?capacity=10000', label: '10,000 L (Half / Full)' },
+                  ]
+              ).map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="hover:text-white">{item.label}</Link>
+                </li>
+              ))}
+              <li><Link to="/bookings" className="hover:text-white">Track Order &amp; Live GPS</Link></li>
+              <li><Link to="/payments" className="hover:text-white">Payments &amp; Receipts</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold text-white">Policies & Support</h4>
+            <h4 className="text-sm font-semibold text-white">Policies &amp; Support</h4>
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link to="/faqs" className="hover:text-white">FAQs</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact Support</Link></li>
-              <li><Link to="/terms" className="hover:text-white">Terms & Conditions</Link></li>
+              <li><Link to="/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
               <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
-              <li><Link to="/refund-policy" className="hover:text-white">Refund & Cancellation</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-white">Refund &amp; Cancellation</Link></li>
               <li className="flex items-center gap-1.5 pt-1 text-[#0878C9]">
-                <PhoneCall className="h-4 w-4" /> +91 1800-102-8265
+                <PhoneCall className="h-4 w-4" /> {supportPhone}
               </li>
             </ul>
           </div>

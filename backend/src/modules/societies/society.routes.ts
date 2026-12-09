@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Response } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { USER_ROLES } from '@tankerseva/shared-constants';
 import { mobileSchema, objectIdSchema } from '@tankerseva/shared-schemas';
@@ -8,9 +8,76 @@ import { generateCode } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { CityModel } from '../cities/city.model.js';
+import { getPublicTankerCatalog } from '../pricing/pricing.service.js';
 import { SocietyPlanRequestModel, type ISocietyPlanRequest } from './societyPlanRequest.model.js';
+import {
+  getOrCreateSocietyProgramConfig,
+  type ISocietyProgramPackage,
+} from './societyProgramConfig.model.js';
 
 export const societyRouter = Router();
+
+// Public dynamic Society Program configuration + live DB rates
+societyRouter.get(
+  '/program',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const cityId = typeof req.query.cityId === 'string' && req.query.cityId ? req.query.cityId : undefined;
+      const [programDoc, catalog] = await Promise.all([
+        getOrCreateSocietyProgramConfig(),
+        getPublicTankerCatalog({ cityId }),
+      ]);
+      const program = programDoc.toObject();
+      const rateByCap = new Map(catalog.tankers.map((t) => [t.capacityLiters, t.fullTotalMinor]));
+      const fallbackRate = catalog.tankers[catalog.tankers.length - 1]?.fullTotalMinor ?? 0;
+
+      const liveRatesByCapacity: Record<string, { standardUnitMinor: number; discountedUnitMinor: number }> = {};
+      for (const cap of program.allowedCapacitiesLiters) {
+        const standardUnitMinor = rateByCap.get(cap) ?? fallbackRate;
+        const discountedUnitMinor = Math.round(
+          standardUnitMinor * (1 - (program.societyDiscountPercent ?? 0) / 100)
+        );
+        liveRatesByCapacity[String(cap)] = { standardUnitMinor, discountedUnitMinor };
+      }
+
+      const enrichedPackages = ((program.packages ?? []) as ISocietyProgramPackage[])
+        .filter((p) => p.isActive)
+        .map((pkg) => {
+          const standardUnitPriceMinor = rateByCap.get(pkg.capacityLiters) ?? fallbackRate;
+          const discountedUnitPriceMinor = Math.round(
+            standardUnitPriceMinor * (1 - (pkg.discountPercent ?? program.societyDiscountPercent ?? 0) / 100)
+          );
+          const monthlyTrips = pkg.deliveriesPerWeek * 4 * pkg.tankersPerDelivery;
+          return {
+            ...pkg,
+            standardUnitPriceMinor,
+            discountedUnitPriceMinor,
+            estimatedMonthlyMinor: monthlyTrips * discountedUnitPriceMinor,
+          };
+        });
+
+      sendSuccess(res, {
+        id: String(program._id),
+        heroBadge: program.heroBadge,
+        heroTitle: program.heroTitle,
+        heroSubtitle: program.heroSubtitle,
+        approvalPolicyTitle: program.approvalPolicyTitle,
+        approvalPolicyDescription: program.approvalPolicyDescription,
+        societyDiscountPercent: program.societyDiscountPercent,
+        allowedCapacitiesLiters: program.allowedCapacitiesLiters,
+        deliveriesPerWeekOptions: program.deliveriesPerWeekOptions,
+        tankersPerDeliveryOptions: program.tankersPerDeliveryOptions,
+        timeWindows: program.timeWindows,
+        features: program.features,
+        workflowSteps: program.workflowSteps,
+        packages: enrichedPackages,
+        liveRatesByCapacity,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 export function mapSocietyPlanToDTO(doc: ISocietyPlanRequest) {
   return {

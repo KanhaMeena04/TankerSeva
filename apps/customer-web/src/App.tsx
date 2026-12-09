@@ -21,7 +21,6 @@ import {
   FaqsPage,
   PolicyPage,
   ServicesPage,
-  WaterCategoryPage,
 } from './pages/StaticAndSupportPages';
 import { LiveTrackingPage, PaymentsPage, ProfilePage } from './pages/TrackingAndPaymentsPages';
 
@@ -49,8 +48,6 @@ export function App() {
               <Route path="/suppliers" element={<SuppliersLandingPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />
-              <Route path="/drinking-water" element={<WaterCategoryPage mode="DRINKING" />} />
-              <Route path="/non-drinking-water" element={<WaterCategoryPage mode="NON_DRINKING" />} />
               <Route path="/book" element={<BookingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/faqs" element={<FaqsPage />} />

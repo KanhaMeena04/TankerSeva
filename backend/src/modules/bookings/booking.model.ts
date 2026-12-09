@@ -66,7 +66,7 @@ const bookingSchema = new Schema<IBooking>(
     waterCategory: {
       type: String,
       enum: Object.values(WATER_CATEGORIES),
-      required: true,
+      default: WATER_CATEGORIES.STANDARD,
       index: true,
     },
     status: {

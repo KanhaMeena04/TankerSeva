@@ -89,7 +89,7 @@ export async function onboardSupplier(params: {
       ? SUPPLIER_VERIFICATION_STATUSES.APPROVED
       : SUPPLIER_VERIFICATION_STATUSES.PENDING_VERIFICATION;
 
-  if (params.onboardingMode === 'SELF' && params.autoApproved && config.autoApproveNonDrinkingSuppliers) {
+  if (params.onboardingMode === 'SELF' && params.autoApproved && config.autoApproveSuppliers) {
     initialStatus = SUPPLIER_VERIFICATION_STATUSES.APPROVED;
   }
 

@@ -108,6 +108,7 @@ export interface LocalityDTO {
 
 export interface PriceBreakdownDTO {
   basePriceMinor: MinorCurrencyAmount;
+  deliveryChargeMinor?: MinorCurrencyAmount;
   distanceChargeMinor: MinorCurrencyAmount;
   peakSurchargeMinor: MinorCurrencyAmount;
   platformFeeMinor: MinorCurrencyAmount;
@@ -122,11 +123,71 @@ export interface PriceBreakdownDTO {
   pricingRuleId?: string;
 }
 
+export interface TankerCatalogItemDTO {
+  id: string;
+  cityId: string;
+  zoneId?: string;
+  capacityLiters: number;
+  title: string;
+  subtitle: string;
+  description: string;
+  badge?: string;
+  imageUrl?: string;
+  deliveryTimeLabel: string;
+  supportsHalfTanker: boolean;
+  fullBasePriceMinor: MinorCurrencyAmount;
+  halfBasePriceMinor?: MinorCurrencyAmount;
+  deliveryChargeMinor: MinorCurrencyAmount;
+  perKmChargeMinor: MinorCurrencyAmount;
+  freeDistanceKm: number;
+  platformFeeMinor: MinorCurrencyAmount;
+  otherChargesMinor: MinorCurrencyAmount;
+  peakMultiplier: number;
+  peakHourChargeMinor: MinorCurrencyAmount;
+  peakHoursLabel?: string;
+  isPeakHoursActive: boolean;
+  taxPercent: number;
+  instantAdvancePercent: number;
+  scheduledAdvancePercent: number;
+  fullTotalMinor: MinorCurrencyAmount;
+  halfTotalMinor?: MinorCurrencyAmount;
+  fullBreakdown: PriceBreakdownDTO;
+  halfBreakdown?: PriceBreakdownDTO;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PublicPricingCatalogDTO {
+  city: CityDTO;
+  tankers: TankerCatalogItemDTO[];
+  instantDeliveryWindows: string[];
+  scheduledSlots: Array<{
+    code: string;
+    label: string;
+    startHour: number;
+    endHour: number;
+    maxCapacity: number;
+    isActive: boolean;
+  }>;
+  feesSummary: {
+    instantAdvancePercent: number;
+    scheduledAdvancePercent: number;
+    platformFeePercent: number;
+    taxPercent: number;
+    peakHourDefaultChargeMinor: MinorCurrencyAmount;
+    peakHoursLabel: string;
+    serviceHoursLabel: string;
+    supportPhone: string;
+    whatsappNumber: string;
+  };
+}
+
 export interface BookingItemDTO {
   id: string;
   bookingId: string;
   waterCategory: ItemWaterCategory;
   capacityLiters: number;
+  variant?: 'FULL' | 'HALF';
   status: BookingItemStatus;
   pricing: PriceBreakdownDTO;
   assignedSupplierId?: string;
@@ -433,4 +494,51 @@ export interface SocietyPlanRequestDTO {
   notes?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SocietyProgramPackageDTO {
+  id: string;
+  code: string;
+  name: string;
+  badge?: string;
+  recommendedFor: string;
+  capacityLiters: number;
+  deliveriesPerWeek: number;
+  tankersPerDelivery: number;
+  discountPercent: number;
+  description: string;
+  highlights: string[];
+  isActive: boolean;
+  standardUnitPriceMinor?: MinorCurrencyAmount;
+  discountedUnitPriceMinor?: MinorCurrencyAmount;
+  estimatedMonthlyMinor?: MinorCurrencyAmount;
+}
+
+export interface SocietyProgramConfigDTO {
+  id: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  approvalPolicyTitle: string;
+  approvalPolicyDescription: string;
+  societyDiscountPercent: number;
+  allowedCapacitiesLiters: number[];
+  deliveriesPerWeekOptions: number[];
+  tankersPerDeliveryOptions: number[];
+  timeWindows: string[];
+  features: Array<{
+    icon: string;
+    title: string;
+    desc: string;
+  }>;
+  workflowSteps: Array<{
+    stepNumber: number;
+    title: string;
+    description: string;
+  }>;
+  packages: SocietyProgramPackageDTO[];
+  liveRatesByCapacity?: Record<string, {
+    standardUnitMinor: MinorCurrencyAmount;
+    discountedUnitMinor: MinorCurrencyAmount;
+  }>;
 }

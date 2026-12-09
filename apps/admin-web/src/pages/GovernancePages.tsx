@@ -176,7 +176,15 @@ export function SettingsAdminPage() {
   const [taxPct, setTaxPct] = useState('18');
   const [timeoutSec, setTimeoutSec] = useState('120');
   const [visibilityMin, setVisibilityMin] = useState('120');
-  const [autoApproveNonDrink, setAutoApproveNonDrink] = useState(false);
+  const [autoApproveSuppliers, setAutoApproveSuppliers] = useState(false);
+  const [instantWindowsText, setInstantWindowsText] = useState(
+    'ASAP (Within 30 - 45 mins)\nDeliver within 1 Hour\nDeliver within 2 Hours\nDeliver before 4:00 PM Today\nDeliver before 7:00 PM Today\nDeliver before 10:00 PM Today'
+  );
+  const [peakHoursLabel, setPeakHoursLabel] = useState('Peak hours (7 AM – 10 AM & 6 PM – 9 PM)');
+  const [peakHourDefaultChargeInr, setPeakHourDefaultChargeInr] = useState('0');
+  const [supportPhone, setSupportPhone] = useState('+91 1800-102-8265');
+  const [whatsappNumber, setWhatsappNumber] = useState('9118001028265');
+  const [serviceHoursLabel, setServiceHoursLabel] = useState('Deliveries 6 AM – 11 PM, 7 days a week');
 
   // Dynamic Third-Party Integrations
   const [paymentProvider, setPaymentProvider] = useState('cashfree');
@@ -218,9 +226,19 @@ export function SettingsAdminPage() {
       if (s.taxPercent !== undefined) setTaxPct(String(s.taxPercent));
       if (s.supplierResponseTimeoutSeconds !== undefined) setTimeoutSec(String(s.supplierResponseTimeoutSeconds));
       if (s.scheduledVisibilityMinutes !== undefined) setVisibilityMin(String(s.scheduledVisibilityMinutes));
-      if (s.autoApproveNonDrinkingSuppliers !== undefined) {
-        setAutoApproveNonDrink(Boolean(s.autoApproveNonDrinkingSuppliers));
+      if (s.autoApproveSuppliers !== undefined || s.autoApproveNonDrinkingSuppliers !== undefined) {
+        setAutoApproveSuppliers(Boolean(s.autoApproveSuppliers ?? s.autoApproveNonDrinkingSuppliers));
       }
+      if (Array.isArray(s.instantDeliveryWindows) && s.instantDeliveryWindows.length > 0) {
+        setInstantWindowsText(s.instantDeliveryWindows.map(String).join('\n'));
+      }
+      if (typeof s.peakHoursLabel === 'string') setPeakHoursLabel(s.peakHoursLabel);
+      if (s.peakHourDefaultChargeMinor !== undefined) {
+        setPeakHourDefaultChargeInr(String(Number(s.peakHourDefaultChargeMinor) / 100));
+      }
+      if (typeof s.supportPhone === 'string') setSupportPhone(s.supportPhone);
+      if (typeof s.whatsappNumber === 'string') setWhatsappNumber(s.whatsappNumber);
+      if (typeof s.serviceHoursLabel === 'string') setServiceHoursLabel(s.serviceHoursLabel);
 
       if (typeof s.paymentGatewayProvider === 'string') setPaymentProvider(s.paymentGatewayProvider);
       if (typeof s.cashfreeEnv === 'string') setCashfreeEnv(s.cashfreeEnv);
@@ -250,7 +268,16 @@ export function SettingsAdminPage() {
         taxPercent: Number(taxPct),
         supplierResponseTimeoutSeconds: Number(timeoutSec),
         scheduledVisibilityMinutes: Number(visibilityMin),
-        autoApproveNonDrinkingSuppliers: autoApproveNonDrink,
+        autoApproveSuppliers,
+        instantDeliveryWindows: instantWindowsText
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean),
+        peakHoursLabel: peakHoursLabel.trim(),
+        peakHourDefaultChargeMinor: Math.round(Number(peakHourDefaultChargeInr || 0) * 100),
+        supportPhone: supportPhone.trim(),
+        whatsappNumber: whatsappNumber.trim(),
+        serviceHoursLabel: serviceHoursLabel.trim(),
 
         paymentGatewayProvider: paymentProvider,
         cashfreeEnv,
@@ -335,12 +362,43 @@ export function SettingsAdminPage() {
             <input
               id="auto-approve"
               type="checkbox"
-              checked={autoApproveNonDrink}
-              onChange={(e) => setAutoApproveNonDrink(e.target.checked)}
+              checked={autoApproveSuppliers}
+              onChange={(e) => setAutoApproveSuppliers(e.target.checked)}
             />
             <label htmlFor="auto-approve" className="text-xs font-medium text-slate-700">
-              Auto-approve non-drinking suppliers
+              Auto-approve verified suppliers
             </label>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Default Peak Hour Charge (₹)</label>
+            <input type="number" value={peakHourDefaultChargeInr} onChange={(e) => setPeakHourDefaultChargeInr(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="lg:col-span-2">
+            <label className="block text-xs font-medium text-slate-600">Peak Hours Window Label</label>
+            <input value={peakHoursLabel} onChange={(e) => setPeakHoursLabel(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">Support Phone</label>
+            <input value={supportPhone} onChange={(e) => setSupportPhone(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600">WhatsApp Number (digits)</label>
+            <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="lg:col-span-2">
+            <label className="block text-xs font-medium text-slate-600">Service Hours Banner Label</label>
+            <input value={serviceHoursLabel} onChange={(e) => setServiceHoursLabel(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="block text-xs font-medium text-slate-600">
+              Instant Delivery Time Windows (one per line — synced live to Customer App &amp; Website)
+            </label>
+            <textarea
+              rows={3}
+              value={instantWindowsText}
+              onChange={(e) => setInstantWindowsText(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
+            />
           </div>
         </div>
       </div>

@@ -9,10 +9,25 @@ import {
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { sendSuccess } from '../../utils/response.js';
-import { calculateBookingQuote } from './pricing.service.js';
+import { calculateBookingQuote, getPublicTankerCatalog } from './pricing.service.js';
 import { PricingRuleModel } from './pricingRule.model.js';
 
 export const pricingRouter = Router();
+
+pricingRouter.get(
+  '/catalog',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const catalog = await getPublicTankerCatalog({
+        cityId: typeof req.query.cityId === 'string' && req.query.cityId ? req.query.cityId : undefined,
+        zoneId: typeof req.query.zoneId === 'string' && req.query.zoneId ? req.query.zoneId : undefined,
+      });
+      sendSuccess(res, catalog, 'Tanker pricing catalog fetched');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 pricingRouter.post(
   '/quote',
@@ -47,7 +62,12 @@ pricingRouter.get(
       const rules = await PricingRuleModel.find(filter).sort({ createdAt: -1 }).lean();
       sendSuccess(
         res,
-        rules.map((r) => ({ ...r, id: String(r._id), cityId: String(r.cityId) }))
+        rules.map((r) => ({
+          ...r,
+          id: String(r._id),
+          cityId: String(r.cityId),
+          zoneId: r.zoneId ? String(r.zoneId) : undefined,
+        }))
       );
     } catch (err) {
       next(err);
@@ -106,6 +126,31 @@ pricingRouter.patch(
         afterState: req.body,
       });
       sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Pricing rule updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.delete(
+  '/rules/:ruleId',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PRICING_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const deleted = await PricingRuleModel.findByIdAndDelete(String(req.params.ruleId));
+      if (!deleted) {
+        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Pricing rule not found' } });
+        return;
+      }
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'DELETE_PRICING_RULE',
+        resourceType: 'PricingRule',
+        resourceId: String(deleted._id),
+        cityId: String(deleted.cityId),
+      });
+      sendSuccess(res, { deleted: true }, 'Pricing rule deleted');
     } catch (err) {
       next(err);
     }

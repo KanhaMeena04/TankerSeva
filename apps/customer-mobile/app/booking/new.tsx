@@ -25,14 +25,14 @@ import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
-const INSTANT_DELIVERY_WINDOWS = [
+const INSTANT_DELIVERY_WINDOWS: readonly string[] = [
   'ASAP (Within 30 - 45 mins)',
   'Deliver within 1 Hour',
   'Deliver within 2 Hours',
   'Deliver before 4:00 PM Today',
   'Deliver before 7:00 PM Today',
   'Deliver before 10:00 PM Today',
-] as const;
+];
 
 function getDateOptions() {
   const out: Array<{ label: string; iso: string; dayNum: string; weekday: string }> = [];
@@ -173,7 +173,30 @@ export default function NewMobileBookingScreen() {
   }, [cities, cityId, selectedAddress?.cityId]);
 
   const activeCity = cities.find((c) => c.id === cityId) ?? cities[0];
-  const enabledCapacities = [3000, 6000, 10000];
+
+  const { data: catalogRes } = useQuery({
+    queryKey: ['mobile-booking-catalog', activeCity?.id],
+    queryFn: () => customerApi.pricing.getCatalog({ cityId: activeCity!.id }),
+    enabled: Boolean(activeCity?.id),
+  });
+  const catalog = catalogRes?.data;
+  const tankersCatalog = catalog?.tankers ?? [];
+  const enabledCapacities =
+    tankersCatalog.length > 0 ? tankersCatalog.map((t) => t.capacityLiters) : [3000, 6000, 10000];
+  const instantDeliveryWindows =
+    catalog?.instantDeliveryWindows?.length ? catalog.instantDeliveryWindows : INSTANT_DELIVERY_WINDOWS;
+  const activeTankerMeta = tankersCatalog.find((t) => t.capacityLiters === tankerCapacity);
+  const supportsHalfSelected = activeTankerMeta
+    ? activeTankerMeta.supportsHalfTanker
+    : tankerCapacity >= 6000;
+  const effectiveVariant: 'FULL' | 'HALF' =
+    supportsHalfSelected && tankerVariant === 'HALF' ? 'HALF' : 'FULL';
+
+  useEffect(() => {
+    if (instantDeliveryWindows.length > 0 && !instantDeliveryWindows.includes(instantWindow)) {
+      setInstantWindow(instantDeliveryWindows[0]);
+    }
+  }, [instantDeliveryWindows.join('|')]);
 
   useEffect(() => {
     if (enabledCapacities.length > 0 && !enabledCapacities.includes(tankerCapacity)) {
@@ -203,17 +226,16 @@ export default function NewMobileBookingScreen() {
   });
   const publicCoupons = couponsRes?.data ?? [];
 
-  // Internal single tanker water category supported by active city
-  const effectiveItemCategory = (activeCity?.enabledWaterCategories?.[0] ??
-    'DRINKING') as 'DRINKING' | 'NON_DRINKING';
-
   const items = useMemo(
-    () =>
-      Array.from({ length: tankerQty }, () => ({
-        waterCategory: effectiveItemCategory,
+    () => [
+      {
+        waterCategory: 'STANDARD' as const,
         capacityLiters: tankerCapacity,
-      })),
-    [tankerQty, effectiveItemCategory, tankerCapacity]
+        variant: effectiveVariant,
+        quantity: tankerQty,
+      },
+    ],
+    [tankerQty, tankerCapacity, effectiveVariant]
   );
 
   // Use selected address coordinates if in selected city, else active city center
@@ -231,8 +253,8 @@ export default function NewMobileBookingScreen() {
       'mobile-quote',
       cityId,
       bookingType,
-      effectiveItemCategory,
       tankerCapacity,
+      effectiveVariant,
       tankerQty,
       quoteCoordinates[0],
       quoteCoordinates[1],
@@ -242,7 +264,7 @@ export default function NewMobileBookingScreen() {
       customerApi.pricing.calculateQuote({
         cityId,
         bookingType,
-        waterCategory: effectiveItemCategory,
+        waterCategory: 'STANDARD',
         items,
         deliveryLocation: { type: 'Point', coordinates: quoteCoordinates },
         couponCode: appliedCoupon || undefined,
@@ -471,7 +493,7 @@ export default function NewMobileBookingScreen() {
       const res = await customerApi.bookings.create({
         cityId: activeCity.id,
         bookingType,
-        waterCategory: effectiveItemCategory,
+        waterCategory: 'STANDARD',
         items,
         scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
         scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? slotCode : undefined,
@@ -655,9 +677,17 @@ export default function NewMobileBookingScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.capScrollRow}
           >
-            {enabledCapacities.map((liters) => {
+            {(tankersCatalog.length > 0
+              ? tankersCatalog.map((t) => ({
+                  liters: t.capacityLiters,
+                  supportsHalfFull: t.supportsHalfTanker,
+                }))
+              : enabledCapacities.map((liters) => ({
+                  liters,
+                  supportsHalfFull: liters === 6000 || liters === 10000,
+                }))
+            ).map(({ liters, supportsHalfFull }) => {
               const active = tankerCapacity === liters;
-              const supportsHalfFull = liters === 6000 || liters === 10000;
               return (
                 <Pressable
                   key={liters}
@@ -687,7 +717,7 @@ export default function NewMobileBookingScreen() {
             })}
           </ScrollView>
 
-          {/* Compact Number of Tankers + Side-by-Side Half/Full Dropdown (for 6000L & 10000L) */}
+          {/* Compact Number of Tankers + Side-by-Side Half/Full Dropdown */}
           <View style={styles.qtyRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={styles.qtyLabel}>Tankers</Text>
@@ -708,7 +738,7 @@ export default function NewMobileBookingScreen() {
               </View>
             </View>
 
-            {(tankerCapacity === 6000 || tankerCapacity === 10000) && (
+            {supportsHalfSelected && (
               <Pressable
                 style={styles.variantDropdownPill}
                 onPress={() => setVariantDropdownOpen(true)}
@@ -1429,7 +1459,7 @@ export default function NewMobileBookingScreen() {
             </Text>
             <ScrollView style={{ maxHeight: 340 }}>
               {bookingType === BOOKING_TYPES.INSTANT ? (
-                INSTANT_DELIVERY_WINDOWS.map((win) => {
+                instantDeliveryWindows.map((win) => {
                   const active = instantWindow === win;
                   return (
                     <Pressable

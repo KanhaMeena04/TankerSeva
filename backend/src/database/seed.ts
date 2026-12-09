@@ -16,6 +16,7 @@ import { CustomerProfileModel } from '../modules/customers/customerProfile.model
 import { LocalityModel } from '../modules/localities/locality.model.js';
 import { PricingRuleModel } from '../modules/pricing/pricingRule.model.js';
 import { ScheduledSlotConfigModel } from '../modules/scheduling/slotConfig.model.js';
+import { getOrCreateSocietyProgramConfig } from '../modules/societies/societyProgramConfig.model.js';
 import { SubscriptionPlanModel } from '../modules/subscriptions/subscriptionPlan.model.js';
 import { createDriverAccount, onboardSupplier } from '../modules/suppliers/supplier.service.js';
 import { SupplierProfileModel } from '../modules/suppliers/supplierProfile.model.js';
@@ -33,7 +34,12 @@ export async function seedDatabase(): Promise<void> {
     { key: 'taxPercent', value: 18, category: 'PAYMENT' },
     { key: 'supplierResponseTimeoutSeconds', value: 120, category: 'ALLOCATION' },
     { key: 'scheduledVisibilityMinutes', value: 120, category: 'SCHEDULING' },
-    { key: 'autoApproveNonDrinkingSuppliers', value: false, category: 'VERIFICATION' },
+    { key: 'autoApproveSuppliers', value: false, category: 'VERIFICATION' },
+    { key: 'supportPhone', value: '+91 1800-102-8265', category: 'SUPPORT' },
+    { key: 'whatsappNumber', value: '9118001028265', category: 'SUPPORT' },
+    { key: 'serviceHoursLabel', value: 'Deliveries 6 AM – 11 PM, 7 days a week', category: 'OPERATIONS' },
+    { key: 'peakHoursLabel', value: 'Peak hours (7 AM – 10 AM & 6 PM – 9 PM)', category: 'PRICING' },
+    { key: 'peakHourDefaultChargeMinor', value: 0, category: 'PRICING' },
   ];
 
   for (const s of defaultSettings) {
@@ -56,7 +62,7 @@ export async function seedDatabase(): Promise<void> {
         isActive: true,
         center: { type: 'Point', coordinates: [75.7873, 26.9124] },
         defaultDeliveryRadiusKm: 30,
-        enabledWaterCategories: [ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING],
+        enabledWaterCategories: [ITEM_WATER_CATEGORIES.STANDARD],
         enabledCapacitiesLiters: [...TANKER_CAPACITY_LITERS],
       },
     },
@@ -76,7 +82,7 @@ export async function seedDatabase(): Promise<void> {
         defaultDeliveryRadiusKm: 35,
         instantAdvancePercent: 25,
         scheduledAdvancePercent: 50,
-        enabledWaterCategories: [ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING],
+        enabledWaterCategories: [ITEM_WATER_CATEGORIES.STANDARD],
         enabledCapacitiesLiters: [...TANKER_CAPACITY_LITERS],
       },
     },
@@ -128,44 +134,99 @@ export async function seedDatabase(): Promise<void> {
     { upsert: true }
   );
 
-  // 4. Pricing Rules for all capacities & water types
-  const basePriceByCapacity: Record<number, number> = {
-    2000: 60000,
-    5000: 110000,
-    10000: 180000,
-    12000: 210000,
-    16000: 270000,
-    20000: 330000,
+  // 4. Unified Pricing & Tanker Catalog Rules (3,000L, 6,000L Half/Full, 10,000L Half/Full)
+  const catalogSeedSpecs: Record<
+    number,
+    {
+      title: string;
+      subtitle: string;
+      description: string;
+      badge: string;
+      deliveryTimeLabel: string;
+      supportsHalfTanker: boolean;
+      basePriceMinor: number;
+      halfBasePriceMinor?: number;
+      imageUrl: string;
+      sortOrder: number;
+    }
+  > = {
+    3000: {
+      title: '3 KL Water Tanker (3,000 L)',
+      subtitle: 'Duplexes, small homes & urgent top-ups',
+      description: 'Compact 3,000 Ltr verified water tanker for narrow lanes and residential needs.',
+      badge: 'BESTSELLER',
+      deliveryTimeLabel: '30 - 45 mins',
+      supportsHalfTanker: false,
+      basePriceMinor: 95000,
+      imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+      sortOrder: 1,
+    },
+    6000: {
+      title: '6 KL Water Tanker (6,000 L)',
+      subtitle: 'Independent houses, villas & shops (Half / Full)',
+      description: 'Most popular 6,000 Ltr tanker with flexible Half & Full load options.',
+      badge: 'MOST BOOKED',
+      deliveryTimeLabel: '35 - 50 mins',
+      supportsHalfTanker: true,
+      basePriceMinor: 145000,
+      halfBasePriceMinor: 90000,
+      imageUrl: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=800&q=80',
+      sortOrder: 2,
+    },
+    10000: {
+      title: '10 KL Water Tanker (10,000 L)',
+      subtitle: 'Apartments, societies, sites & events (Half / Full)',
+      description: 'High-capacity 10,000 Ltr bulk water supply tanker with Half & Full options.',
+      badge: 'BULK SUPPLY',
+      deliveryTimeLabel: '45 - 60 mins',
+      supportsHalfTanker: true,
+      basePriceMinor: 215000,
+      halfBasePriceMinor: 130000,
+      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=800&q=80',
+      sortOrder: 3,
+    },
   };
 
   for (const city of [jaipur, bengaluru]) {
     for (const cap of TANKER_CAPACITY_LITERS) {
-      for (const waterCategory of [ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING]) {
-        const multiplier = waterCategory === ITEM_WATER_CATEGORIES.DRINKING ? 1.25 : 1;
-        await PricingRuleModel.findOneAndUpdate(
-          {
+      const spec = catalogSeedSpecs[cap];
+      await PricingRuleModel.findOneAndUpdate(
+        {
+          cityId: city._id,
+          zoneId: { $exists: false },
+          waterCategory: ITEM_WATER_CATEGORIES.STANDARD,
+          capacityLiters: cap,
+        },
+        {
+          $setOnInsert: {
             cityId: city._id,
-            zoneId: { $exists: false },
-            waterCategory,
+            waterCategory: ITEM_WATER_CATEGORIES.STANDARD,
             capacityLiters: cap,
+            title: spec.title,
+            subtitle: spec.subtitle,
+            description: spec.description,
+            badge: spec.badge,
+            imageUrl: spec.imageUrl,
+            deliveryTimeLabel: spec.deliveryTimeLabel,
+            supportsHalfTanker: spec.supportsHalfTanker,
+            halfBasePriceMinor: spec.halfBasePriceMinor,
+            basePriceMinor: spec.basePriceMinor,
+            deliveryChargeMinor: 0,
+            perKmChargeMinor: 3500,
+            freeDistanceKm: 5,
+            platformFeeMinor: 5000,
+            otherChargesMinor: 0,
+            peakMultiplier: 1,
+            peakHourChargeMinor: 0,
+            peakHoursLabel: '7 AM – 10 AM & 6 PM – 9 PM',
+            isPeakHoursActive: false,
+            sortOrder: spec.sortOrder,
+            effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+            isActive: true,
           },
-          {
-            $setOnInsert: {
-              cityId: city._id,
-              waterCategory,
-              capacityLiters: cap,
-              basePriceMinor: Math.round(basePriceByCapacity[cap] * multiplier),
-              perKmChargeMinor: 3500,
-              freeDistanceKm: 5,
-              platformFeeMinor: 5000,
-              peakMultiplier: 1,
-              effectiveFrom: new Date('2026-01-01T00:00:00Z'),
-              isActive: true,
-            },
-          },
-          { upsert: true }
-        );
-      }
+        },
+        { upsert: true }
+      );
     }
 
     await ScheduledSlotConfigModel.findOneAndUpdate(
@@ -332,13 +393,13 @@ export async function seedDatabase(): Promise<void> {
       { $set: { verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED } }
     );
 
-    const drinkingTanker = await TankerModel.create({
+    const standardTanker = await TankerModel.create({
       supplierId: profile._id,
       cityId: jaipur._id,
       vehicleNumber: 'RJ14GT4501',
-      vehicleCategory: 'SS_FOOD_GRADE',
-      capacityLiters: 5000,
-      waterEligibility: [ITEM_WATER_CATEGORIES.DRINKING],
+      vehicleCategory: 'WATER_TANKER',
+      capacityLiters: 6000,
+      waterEligibility: [ITEM_WATER_CATEGORIES.STANDARD],
       documentsVerified: true,
     });
 
@@ -346,9 +407,9 @@ export async function seedDatabase(): Promise<void> {
       supplierId: profile._id,
       cityId: jaipur._id,
       vehicleNumber: 'RJ14GT4502',
-      vehicleCategory: 'INDUSTRIAL_TANKER',
+      vehicleCategory: 'WATER_TANKER',
       capacityLiters: 10000,
-      waterEligibility: [ITEM_WATER_CATEGORIES.NON_DRINKING],
+      waterEligibility: [ITEM_WATER_CATEGORIES.STANDARD],
       documentsVerified: true,
     });
 
@@ -357,7 +418,7 @@ export async function seedDatabase(): Promise<void> {
       name: 'Mahesh Singh',
       mobile: '+919822223333',
       licenceNumber: 'RJ14-20200012345',
-      assignedTankerId: String(drinkingTanker._id),
+      assignedTankerId: String(standardTanker._id),
       temporaryPin: '123456',
     });
   }
@@ -382,23 +443,49 @@ export async function seedDatabase(): Promise<void> {
   const cmsSeeds = [
     {
       type: 'BANNER',
-      slug: 'hero-pure-drinking-water',
-      title: 'BIS-Verified Drinking Water Tankers in 45 Mins',
-      subtitle: 'Instant & Scheduled Delivery Across Multi-City Zones',
-      body: 'Zero mixing guarantee: dedicated food-grade stainless steel tankers for drinking water.',
+      slug: 'hero-fast-water-tankers',
+      title: 'Verified Water Tankers in 30–45 Mins',
+      subtitle: '3,000 L · 6,000 L (Half/Full) · 10,000 L (Half/Full)',
+      body: 'Fixed upfront pricing configured by zone with live GPS tracking and 4-digit Gate PIN confirmation.',
+      imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+      sortOrder: 1,
+    },
+    {
+      type: 'BANNER',
+      slug: 'society-bulk-priority-banner',
+      title: 'Housing Society Priority Bulk Supply',
+      subtitle: 'Monthly GST Invoice & Dedicated Fleet',
+      body: 'Submit your society schedule for Admin verification and lock priority slots for summer demand.',
+      imageUrl: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=800&q=80',
+      sortOrder: 2,
+    },
+    {
+      type: 'FAQ',
+      slug: 'faq-tanker-sizes-half-full',
+      title: 'What tanker capacities and Half / Full options are available?',
+      body: 'We offer 3,000 L (3 KL), 6,000 L (6 KL with Half / Full options), and 10,000 L (10 KL with Half / Full options) water tankers.',
       sortOrder: 1,
     },
     {
       type: 'FAQ',
-      slug: 'faq-both-water-separation',
-      title: 'How does booking Both Drinking and Non-Drinking water work?',
-      body: 'We create two separate tanker dispatches under one parent order so drinking and non-drinking water are never mixed.',
-      sortOrder: 1,
+      slug: 'faq-instant-vs-scheduled',
+      title: 'How does Instant vs Scheduled booking work?',
+      body: 'Instant booking dispatches the nearest verified supplier within your chosen delivery window; Scheduled booking lets you pick a future date & time slot.',
+      sortOrder: 2,
+    },
+    {
+      type: 'FAQ',
+      slug: 'faq-society-approval',
+      title: 'How does Society / Apartment bulk booking approval work?',
+      body: 'Society requests go directly to the TankerSeva Admin Team for verification and dedicated fleet assignment before going live—never broadcast openly to random drivers.',
+      sortOrder: 3,
     },
   ];
   for (const cms of cmsSeeds) {
     await CmsContentModel.findOneAndUpdate({ slug: cms.slug }, { $setOnInsert: cms }, { upsert: true });
   }
+
+  await getOrCreateSocietyProgramConfig();
 
   logger.info({ jaipurId: String(jaipur._id), bengaluruId: String(bengaluru._id), blrZoneEast: String(blrZoneEast._id) }, 'Seed completed');
 }

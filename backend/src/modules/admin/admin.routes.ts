@@ -43,6 +43,7 @@ import { ScheduledSlotConfigModel } from '../scheduling/slotConfig.model.js';
 import { SettlementModel } from '../settlements/settlement.model.js';
 import { mapSocietyPlanToDTO } from '../societies/society.routes.js';
 import { SocietyPlanRequestModel } from '../societies/societyPlanRequest.model.js';
+import { getOrCreateSocietyProgramConfig, SocietyProgramConfigModel } from '../societies/societyProgramConfig.model.js';
 import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription.model.js';
 import { SupplierDocumentModel } from '../suppliers/supplierDocument.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
@@ -1029,6 +1030,71 @@ adminRouter.patch(
       });
 
       sendSuccess(res, mapSocietyPlanToDTO(doc), `Society plan ${req.body.status.toLowerCase()}`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/societies/program',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const cfg = await getOrCreateSocietyProgramConfig();
+      const obj = cfg.toObject();
+      sendSuccess(res, { ...obj, id: String(obj._id) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.put(
+  '/societies/program',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await getOrCreateSocietyProgramConfig();
+      const allowedUpdates: Record<string, unknown> = {};
+      const editableFields = [
+        'heroBadge',
+        'heroTitle',
+        'heroSubtitle',
+        'approvalPolicyTitle',
+        'approvalPolicyDescription',
+        'societyDiscountPercent',
+        'allowedCapacitiesLiters',
+        'deliveriesPerWeekOptions',
+        'tankersPerDeliveryOptions',
+        'timeWindows',
+        'features',
+        'workflowSteps',
+        'packages',
+      ] as const;
+      for (const field of editableFields) {
+        if (req.body[field] !== undefined) {
+          allowedUpdates[field] = req.body[field];
+        }
+      }
+
+      const updated = await SocietyProgramConfigModel.findOneAndUpdate(
+        { code: 'DEFAULT' },
+        { $set: allowedUpdates },
+        { new: true, upsert: true }
+      );
+
+      await recordAuditLog({
+        actor: req.actor,
+        correlationId: req.correlationId,
+        action: 'UPDATE_SOCIETY_PROGRAM_CONFIG',
+        resourceType: 'SocietyProgramConfig',
+        resourceId: String(updated._id),
+        afterState: allowedUpdates,
+      });
+
+      const obj = updated.toObject();
+      sendSuccess(res, { ...obj, id: String(obj._id) }, 'Society program configuration saved');
     } catch (err) {
       next(err);
     }

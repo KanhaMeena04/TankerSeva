@@ -44,11 +44,11 @@ const citySchema = new Schema<ICity>(
     enabledWaterCategories: {
       type: [String],
       enum: Object.values(ITEM_WATER_CATEGORIES),
-      default: ['DRINKING', 'NON_DRINKING'],
+      default: ['STANDARD'],
     },
     enabledCapacitiesLiters: {
       type: [Number],
-      default: [2000, 5000, 10000, 12000, 16000, 20000],
+      default: [3000, 6000, 10000],
     },
     isDeleted: { type: Boolean, default: false },
   },

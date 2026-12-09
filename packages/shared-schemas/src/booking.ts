@@ -4,6 +4,7 @@ import {
   COLLECTION_METHODS,
   ITEM_WATER_CATEGORIES,
   TANKER_CAPACITY_LITERS,
+  TANKER_VARIANTS,
   WATER_CATEGORIES,
 } from '@tankerseva/shared-constants';
 import { geoPointSchema, mobileSchema, objectIdSchema } from './auth.js';
@@ -34,20 +35,36 @@ export const capacityLitersSchema = z
   );
 
 export const bookingItemRequirementSchema = z.object({
-  waterCategory: z.enum([ITEM_WATER_CATEGORIES.DRINKING, ITEM_WATER_CATEGORIES.NON_DRINKING]),
+  waterCategory: z
+    .enum([
+      ITEM_WATER_CATEGORIES.STANDARD,
+      ITEM_WATER_CATEGORIES.DRINKING,
+      ITEM_WATER_CATEGORIES.NON_DRINKING,
+    ])
+    .optional()
+    .default(ITEM_WATER_CATEGORIES.STANDARD),
   capacityLiters: capacityLitersSchema,
+  variant: z
+    .enum([TANKER_VARIANTS.FULL, TANKER_VARIANTS.HALF])
+    .optional()
+    .default(TANKER_VARIANTS.FULL),
+  quantity: z.number().int().min(1).max(10).optional().default(1),
 });
 
 export const priceQuoteRequestSchema = z.object({
   cityId: objectIdSchema,
   zoneId: objectIdSchema.optional(),
   bookingType: z.enum([BOOKING_TYPES.INSTANT, BOOKING_TYPES.SCHEDULED]),
-  waterCategory: z.enum([
-    WATER_CATEGORIES.DRINKING,
-    WATER_CATEGORIES.NON_DRINKING,
-    WATER_CATEGORIES.BOTH,
-  ]),
-  items: z.array(bookingItemRequirementSchema).min(1).max(2),
+  waterCategory: z
+    .enum([
+      WATER_CATEGORIES.STANDARD,
+      WATER_CATEGORIES.DRINKING,
+      WATER_CATEGORIES.NON_DRINKING,
+      WATER_CATEGORIES.BOTH,
+    ])
+    .optional()
+    .default(WATER_CATEGORIES.STANDARD),
+  items: z.array(bookingItemRequirementSchema).min(1).max(10),
   deliveryLocation: geoPointSchema,
   scheduledDate: z.string().optional(),
   scheduledSlotCode: z.string().optional(),

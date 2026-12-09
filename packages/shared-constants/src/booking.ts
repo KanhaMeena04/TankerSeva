@@ -5,6 +5,7 @@ export const BOOKING_TYPES = {
 export type BookingType = (typeof BOOKING_TYPES)[keyof typeof BOOKING_TYPES];
 
 export const WATER_CATEGORIES = {
+  STANDARD: 'STANDARD',
   DRINKING: 'DRINKING',
   NON_DRINKING: 'NON_DRINKING',
   BOTH: 'BOTH',
@@ -12,15 +13,22 @@ export const WATER_CATEGORIES = {
 export type WaterCategory = (typeof WATER_CATEGORIES)[keyof typeof WATER_CATEGORIES];
 
 export const ITEM_WATER_CATEGORIES = {
+  STANDARD: 'STANDARD',
   DRINKING: 'DRINKING',
   NON_DRINKING: 'NON_DRINKING',
 } as const;
 export type ItemWaterCategory = (typeof ITEM_WATER_CATEGORIES)[keyof typeof ITEM_WATER_CATEGORIES];
 
+export const TANKER_VARIANTS = {
+  FULL: 'FULL',
+  HALF: 'HALF',
+} as const;
+export type TankerVariant = (typeof TANKER_VARIANTS)[keyof typeof TANKER_VARIANTS];
+
 export const TANKER_CAPACITIES = [
-  { code: 'SMALL', label: 'Small', liters: 3000 },
-  { code: 'MEDIUM', label: 'Medium', liters: 6000 },
-  { code: 'LARGE', label: 'Large', liters: 10000 },
+  { code: 'COMPACT', label: '3 KL Tanker', liters: 3000, supportsHalf: false },
+  { code: 'MEDIUM', label: '6 KL Tanker', liters: 6000, supportsHalf: true },
+  { code: 'LARGE', label: '10 KL Tanker', liters: 10000, supportsHalf: true },
 ] as const;
 
 export const TANKER_CAPACITY_LITERS = [3000, 6000, 10000] as const;

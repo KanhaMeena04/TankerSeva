@@ -14,54 +14,27 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { BOOKING_TYPES } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
-const WEBSITE_HIGHLIGHTS = [
-  {
-    icon: 'repeat-outline' as const,
-    title: 'Recurring schedules',
-    desc: 'Pick weekly days & slots once; deliveries repeat reliably.',
-  },
-  {
-    icon: 'layers-outline' as const,
-    title: 'Several tankers / slot',
-    desc: 'Send 2, 3 or more tankers together to fill large sumps.',
-  },
-  {
-    icon: 'document-text-outline' as const,
-    title: 'Monthly GST invoice',
-    desc: 'One consolidated GST statement listing every completed trip.',
-  },
-  {
-    icon: 'sunny-outline' as const,
-    title: 'Summer priority',
-    desc: 'Reserved society slots stay protected during peak demand.',
-  },
-  {
-    icon: 'shield-checkmark-outline' as const,
-    title: 'Gate PIN security',
-    desc: 'Every tanker verifies booking ID & Gate PIN at entry.',
-  },
-  {
-    icon: 'headset-outline' as const,
-    title: 'Dedicated coordinator',
-    desc: 'Admin-approved account support for schedule adjustments.',
-  },
-];
+const ICON_BY_KEY: Record<string, keyof typeof Ionicons.glyphMap> = {
+  repeat: 'repeat-outline',
+  layers: 'layers-outline',
+  file: 'document-text-outline',
+  sun: 'sunny-outline',
+  shield: 'shield-checkmark-outline',
+  headphones: 'headset-outline',
+};
 
-const FREQUENCY_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
-const TANKERS_PER_SLOT_OPTIONS = [1, 2, 3, 4];
-const TIME_WINDOWS = [
+const FALLBACK_TIME_WINDOWS = [
   'Early Morning (6:00 AM - 9:00 AM)',
   'Morning (9:00 AM - 12:00 PM)',
   'Afternoon (12:00 PM - 4:00 PM)',
   'Evening (4:00 PM - 8:00 PM)',
   'Night (8:00 PM - 11:00 PM)',
-] as const;
+];
 
 type DropdownType = 'CITY' | 'FREQ' | 'SIZE' | 'QTY' | 'TIME' | null;
 
@@ -73,28 +46,12 @@ export default function MobileSocietiesScreen() {
   const scrollOffsetRef = useRef(0);
   const isUserDraggingRef = useRef(false);
 
-  useEffect(() => {
-    const CARD_STEP = 178; // 170 card width + 8 gap
-    const LOOP_WIDTH = WEBSITE_HIGHLIGHTS.length * CARD_STEP;
-    const timer = setInterval(() => {
-      if (isUserDraggingRef.current) return;
-      scrollOffsetRef.current += 1.2;
-      if (scrollOffsetRef.current >= LOOP_WIDTH) {
-        scrollOffsetRef.current = 0;
-        benefitsScrollRef.current?.scrollTo({ x: 0, animated: false });
-      } else {
-        benefitsScrollRef.current?.scrollTo({ x: scrollOffsetRef.current, animated: false });
-      }
-    }, 24);
-    return () => clearInterval(timer);
-  }, []);
-
   // Plan Estimator Dropdown States
   const [cityId, setCityId] = useState('');
   const [deliveriesPerWeek, setDeliveriesPerWeek] = useState(2);
   const [tankerSize, setTankerSize] = useState(10000);
   const [tankersPerDelivery, setTankersPerDelivery] = useState(2);
-  const [preferredTimeWindow, setPreferredTimeWindow] = useState<string>(TIME_WINDOWS[0]);
+  const [preferredTimeWindow, setPreferredTimeWindow] = useState<string>(FALLBACK_TIME_WINDOWS[0]);
   const [activeDropdown, setActiveDropdown] = useState<DropdownType>(null);
 
   // Society Full Details & Authorised Signatory Form States
@@ -126,7 +83,45 @@ export default function MobileSocietiesScreen() {
   }, [cities, cityId]);
 
   const activeCity = cities.find((c) => c.id === cityId) ?? cities[0];
-  const cityCapacities = [3000, 6000, 10000];
+
+  const { data: programRes, isFetching: quoting } = useQuery({
+    queryKey: ['mobile-society-program', activeCity?.id],
+    queryFn: () => customerApi.societies.getProgram(activeCity?.id),
+  });
+  const program = programRes?.data;
+
+  const dynamicHighlights = program?.features ?? [
+    { icon: 'repeat', title: 'Recurring schedules', desc: 'Pick weekly days & slots once; deliveries repeat reliably.' },
+    { icon: 'layers', title: 'Several tankers / slot', desc: 'Send 2, 3 or more tankers together to fill large sumps.' },
+    { icon: 'file', title: 'Monthly GST invoice', desc: 'One consolidated GST statement listing every completed trip.' },
+    { icon: 'sun', title: 'Summer priority', desc: 'Reserved society slots stay protected during peak demand.' },
+  ];
+  const FREQUENCY_OPTIONS = program?.deliveriesPerWeekOptions ?? [1, 2, 3, 4, 5, 6, 7];
+  const TANKERS_PER_SLOT_OPTIONS = program?.tankersPerDeliveryOptions ?? [1, 2, 3, 4, 5];
+  const TIME_WINDOWS = program?.timeWindows?.length ? program.timeWindows : FALLBACK_TIME_WINDOWS;
+  const cityCapacities = program?.allowedCapacitiesLiters ?? [3000, 6000, 10000];
+
+  useEffect(() => {
+    const CARD_STEP = 178;
+    const LOOP_WIDTH = Math.max(1, dynamicHighlights.length) * CARD_STEP;
+    const timer = setInterval(() => {
+      if (isUserDraggingRef.current) return;
+      scrollOffsetRef.current += 1.2;
+      if (scrollOffsetRef.current >= LOOP_WIDTH) {
+        scrollOffsetRef.current = 0;
+        benefitsScrollRef.current?.scrollTo({ x: 0, animated: false });
+      } else {
+        benefitsScrollRef.current?.scrollTo({ x: scrollOffsetRef.current, animated: false });
+      }
+    }, 24);
+    return () => clearInterval(timer);
+  }, [dynamicHighlights.length]);
+
+  useEffect(() => {
+    if (TIME_WINDOWS.length > 0 && !TIME_WINDOWS.includes(preferredTimeWindow)) {
+      setPreferredTimeWindow(TIME_WINDOWS[0]);
+    }
+  }, [TIME_WINDOWS.join('|')]);
 
   useEffect(() => {
     if (cityCapacities.length > 0 && !cityCapacities.includes(tankerSize)) {
@@ -138,36 +133,9 @@ export default function MobileSocietiesScreen() {
     }
   }, [activeCity?.id, cityCapacities.join(',')]);
 
-  const effectiveCat = (activeCity?.enabledWaterCategories?.[0] ?? 'DRINKING') as
-    | 'DRINKING'
-    | 'NON_DRINKING';
-
-  // Live quote from Admin Pricing Rules for active city + capacity
-  const { data: quoteRes, isFetching: quoting } = useQuery({
-    queryKey: ['mobile-society-quote', activeCity?.id, effectiveCat, tankerSize],
-    enabled: Boolean(activeCity?.id),
-    queryFn: () =>
-      customerApi.pricing.calculateQuote({
-        cityId: activeCity!.id,
-        bookingType: BOOKING_TYPES.SCHEDULED,
-        waterCategory: effectiveCat,
-        items: [{ waterCategory: effectiveCat, capacityLiters: tankerSize }],
-        deliveryLocation: {
-          type: 'Point',
-          coordinates: activeCity!.center.coordinates,
-        },
-      }),
-  });
-
-  const fallbackUnitMinor =
-    tankerSize <= 2000
-      ? 99900
-      : tankerSize <= 5000
-        ? 149900
-        : tankerSize <= 10000
-          ? 249900
-          : 420000;
-  const unitPriceMinor = quoteRes?.data.totalMinor ?? fallbackUnitMinor;
+  const liveRateEntry = program?.liveRatesByCapacity?.[String(tankerSize)];
+  const fallbackUnitMinor = tankerSize <= 3000 ? 95000 : tankerSize <= 6000 ? 145000 : 215000;
+  const unitPriceMinor = liveRateEntry?.discountedUnitMinor ?? fallbackUnitMinor;
   const monthlyTrips = deliveriesPerWeek * 4 * tankersPerDelivery;
   const estimatedMonthlyMinor = monthlyTrips * unitPriceMinor;
 
@@ -256,16 +224,20 @@ export default function MobileSocietiesScreen() {
           </View>
         </View>
 
-        {/* Website-Matching Hero Card */}
+        {/* Dynamic Hero Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroPill}>
             <Ionicons name="business-outline" size={13} color={COLORS.primary} />
-            <Text style={styles.heroPillText}>Apartments, Gated Communities &amp; Associations</Text>
+            <Text style={styles.heroPillText}>
+              {program?.heroBadge || 'Apartments, Gated Communities & Associations'}
+            </Text>
           </View>
-          <Text style={styles.heroTitle}>Built for facility managers &amp; societies</Text>
+          <Text style={styles.heroTitle}>
+            {program?.heroTitle || 'Built for facility managers & societies'}
+          </Text>
           <Text style={styles.heroSub}>
-            Recurring priority water slots, multiple tankers per delivery, Gate PIN entry control,
-            and one consolidated monthly GST invoice.
+            {program?.heroSubtitle ||
+              'Recurring priority water slots, multiple tankers per delivery, Gate PIN entry control, and one consolidated monthly GST invoice.'}
           </Text>
         </View>
 
@@ -323,10 +295,14 @@ export default function MobileSocietiesScreen() {
           }}
           contentContainerStyle={styles.benefitsLoopRow}
         >
-          {[...WEBSITE_HIGHLIGHTS, ...WEBSITE_HIGHLIGHTS].map((item, idx) => (
+          {[...dynamicHighlights, ...dynamicHighlights].map((item, idx) => (
             <View key={`${item.title}-${idx}`} style={styles.benefitItem}>
               <View style={styles.benefitIconBox}>
-                <Ionicons name={item.icon} size={16} color={COLORS.primary} />
+                <Ionicons
+                  name={ICON_BY_KEY[item.icon] || 'shield-checkmark-outline'}
+                  size={16}
+                  color={COLORS.primary}
+                />
               </View>
               <Text style={styles.benefitTitle} numberOfLines={1}>
                 {item.title}
@@ -337,6 +313,48 @@ export default function MobileSocietiesScreen() {
             </View>
           ))}
         </ScrollView>
+
+        {/* Admin-Configured Society Bulk Packages */}
+        {(program?.packages?.length ?? 0) > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {program!.packages.map((pkg) => (
+              <Pressable
+                key={pkg.id}
+                onPress={() => {
+                  setTankerSize(pkg.capacityLiters);
+                  setDeliveriesPerWeek(pkg.deliveriesPerWeek);
+                  setTankersPerDelivery(pkg.tankersPerDelivery);
+                }}
+                style={{
+                  width: 225,
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 16,
+                  padding: 13,
+                  borderWidth: 1,
+                  borderColor: COLORS.border,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.primary }}>
+                    {pkg.badge || pkg.code}
+                  </Text>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#009F9A' }}>
+                    {pkg.discountPercent}% OFF
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.text, marginTop: 4 }} numberOfLines={1}>
+                  {pkg.name}
+                </Text>
+                <Text style={{ fontSize: 11, color: COLORS.muted, marginTop: 2 }} numberOfLines={2}>
+                  {pkg.capacityLiters.toLocaleString('en-IN')} L · {pkg.deliveriesPerWeek}x/wk · {pkg.tankersPerDelivery} tanker(s)
+                </Text>
+                <Text style={{ fontSize: 14, fontWeight: '900', color: COLORS.primary, marginTop: 6 }}>
+                  {pkg.estimatedMonthlyMinor ? `${formatCurrencyMinor(pkg.estimatedMonthlyMinor)}/mo` : 'Tap to apply'}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
 
         {/* 1. Monthly Supply Estimator (All Clean Dropdowns) */}
         <View style={styles.card}>

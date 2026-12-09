@@ -15,17 +15,16 @@ import { BOOKING_TYPES, type BookingType } from '@tankerseva/shared-constants';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
 
-const SIZES = [
-  { label: 'Small', sub: '2,000 L', liters: 2000 },
-  { label: 'Medium', sub: '5,000 L', liters: 5000 },
-  { label: 'Large', sub: '10,000 L', liters: 10000 },
-  { label: 'Custom', sub: '20,000 L', liters: 20000 },
+const FALLBACK_SIZES = [
+  { label: 'Compact', sub: '3,000 L', liters: 3000 },
+  { label: 'Medium', sub: '6,000 L · Half/Full', liters: 6000 },
+  { label: 'Large', sub: '10,000 L · Half/Full', liters: 10000 },
 ] as const;
 
 export default function QuickBookTabScreen() {
   const router = useRouter();
   const [cityIndex, setCityIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState<number>(5000);
+  const [selectedSize, setSelectedSize] = useState<number>(6000);
   const [bookingType, setBookingType] = useState<BookingType>(BOOKING_TYPES.INSTANT);
 
   const { data: citiesRes } = useQuery({
@@ -34,6 +33,19 @@ export default function QuickBookTabScreen() {
   });
   const cities = citiesRes?.data ?? [];
   const activeCity = cities[cityIndex % Math.max(1, cities.length)];
+
+  const { data: catalogRes } = useQuery({
+    queryKey: ['mobile-quick-catalog', activeCity?.id],
+    queryFn: () => customerApi.pricing.getCatalog(activeCity?.id ? { cityId: activeCity.id } : undefined),
+  });
+  const SIZES =
+    (catalogRes?.data?.tankers?.length ?? 0) > 0
+      ? catalogRes!.data.tankers.map((t) => ({
+          label: `${t.capacityLiters / 1000} KL`,
+          sub: `${t.capacityLiters.toLocaleString('en-IN')} L${t.supportsHalfTanker ? ' · Half/Full' : ''}`,
+          liters: t.capacityLiters,
+        }))
+      : FALLBACK_SIZES;
 
   return (
     <SafeAreaView style={styles.safe}>

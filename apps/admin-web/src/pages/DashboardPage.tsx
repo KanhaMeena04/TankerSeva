@@ -82,7 +82,6 @@ function DonutGaugeCard({
 export function DashboardPage() {
   const [cityId, setCityId] = useState('');
   const [bookingType, setBookingType] = useState('');
-  const [waterCategory, setWaterCategory] = useState('');
 
   const { data: citiesRes } = useQuery({
     queryKey: ['admin-cities'],
@@ -90,12 +89,11 @@ export function DashboardPage() {
   });
 
   const { data: dashRes, isLoading } = useQuery({
-    queryKey: ['admin-dashboard', cityId, bookingType, waterCategory],
+    queryKey: ['admin-dashboard', cityId, bookingType],
     queryFn: () =>
       adminApi.admin.getDashboard({
         cityId: cityId || undefined,
         bookingType: bookingType || undefined,
-        waterCategory: waterCategory || undefined,
       }),
   });
 
@@ -216,26 +214,14 @@ export function DashboardPage() {
             <option value="INSTANT">Instant</option>
             <option value="SCHEDULED">Scheduled</option>
           </select>
-
-          <select
-            value={waterCategory}
-            onChange={(e) => setWaterCategory(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-medium text-slate-700"
-          >
-            <option value="">All Water Categories</option>
-            <option value="DRINKING">Drinking Water</option>
-            <option value="NON_DRINKING">Non-Drinking Water</option>
-            <option value="BOTH">Both</option>
-          </select>
         </div>
 
-        {(cityId || bookingType || waterCategory) && (
+        {(cityId || bookingType) && (
           <button
             type="button"
             onClick={() => {
               setCityId('');
               setBookingType('');
-              setWaterCategory('');
             }}
             className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >

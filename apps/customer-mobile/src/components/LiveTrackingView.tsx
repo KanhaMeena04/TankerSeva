@@ -140,7 +140,7 @@ export function LiveTrackingView({
     booking.remainingAmountMinor - booking.remainingPaidMinor
   );
   const supplier = item?.supplierSnapshot;
-  const capacityLiters = item?.capacityLiters ?? 5000;
+  const capacityLiters = item?.capacityLiters ?? 6000;
   const initials = (user?.name || 'T').slice(0, 1).toUpperCase();
   const createdTime = new Date(booking.createdAt).toLocaleTimeString('en-IN', {
     hour: '2-digit',

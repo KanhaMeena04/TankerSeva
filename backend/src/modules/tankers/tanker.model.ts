@@ -41,7 +41,7 @@ const tankerSchema = new Schema<ITanker>(
     waterEligibility: {
       type: [String],
       enum: Object.values(ITEM_WATER_CATEGORIES),
-      required: true,
+      default: [ITEM_WATER_CATEGORIES.STANDARD],
     },
     rcNumber: { type: String },
     insuranceExpiryAt: { type: Date },

@@ -13,7 +13,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BOOKING_TYPES } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
@@ -84,64 +83,50 @@ export default function AvailableTankersScreen() {
   }, [cities, selectedCityId]);
 
   const activeCity = cities.find((c) => c.id === selectedCityId) ?? cities[0];
-  const cityCapacities = [3000, 6000, 10000];
 
-  const effectiveCat = (activeCity?.enabledWaterCategories?.[0] ?? 'DRINKING') as
-    | 'DRINKING'
-    | 'NON_DRINKING';
-
-  const { data: quotesMap } = useQuery({
-    queryKey: ['avail-quotes-all', activeCity?.id, effectiveCat, cityCapacities.join(',')],
+  const { data: catalogRes } = useQuery({
+    queryKey: ['avail-catalog', activeCity?.id],
     enabled: Boolean(activeCity?.id),
-    queryFn: async () => {
-      if (!activeCity) return {} as Record<string, number>;
-      const out: Record<string, number> = {};
-      await Promise.all(
-        cityCapacities.map(async (cap) => {
-          try {
-            const res = await customerApi.pricing.calculateQuote({
-              cityId: activeCity.id,
-              bookingType: BOOKING_TYPES.INSTANT,
-              waterCategory: effectiveCat,
-              items: [{ waterCategory: effectiveCat, capacityLiters: cap }],
-              deliveryLocation: { type: 'Point', coordinates: activeCity.center.coordinates },
-            });
-            out[String(cap)] = res.data.totalMinor;
-          } catch {
-            // Fallback estimate below if pricing rule not configured
-          }
-        })
-      );
-      return out;
-    },
+    queryFn: () => customerApi.pricing.getCatalog({ cityId: activeCity!.id }),
   });
 
-  const fallbackPriceFor = (cap: number) =>
-    cap <= 2000 ? 99900 : cap <= 5000 ? 149900 : cap <= 10000 ? 249900 : 420000;
+  const catalogTankers = catalogRes?.data?.tankers ?? [];
+  const cityCapacities =
+    catalogTankers.length > 0 ? catalogTankers.map((t) => t.capacityLiters) : [3000, 6000, 10000];
 
-  const allOptions = cityCapacities.flatMap((cap) => {
-    const priceMinor = quotesMap?.[String(cap)] ?? fallbackPriceFor(cap);
-    const klLabel = cap >= 1000 ? `${cap / 1000} KL` : `${cap} L`;
+  const allOptions = (catalogTankers.length > 0
+    ? catalogTankers
+    : [3000, 6000, 10000].map((cap) => ({
+        id: String(cap),
+        capacityLiters: cap,
+        title: `${cap / 1000} KL Water Tanker`,
+        deliveryTimeLabel: '30 - 45 mins',
+        badge: cap === 6000 ? 'MOST BOOKED' : undefined,
+        fullTotalMinor: cap === 3000 ? 95000 : cap === 6000 ? 145000 : 215000,
+        supportsHalfTanker: cap >= 6000,
+      }))
+  ).flatMap((t) => {
+    const klLabel = t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`;
     return [
       {
-        id: `inst-${cap}`,
+        id: `inst-${t.capacityLiters}`,
         title: `${klLabel} Water Tanker · Instant`,
-        badge: cap === 5000 ? 'Recommended' : undefined,
-        capacity: cap,
+        badge: t.badge || (t.capacityLiters === 6000 ? 'Recommended' : undefined),
+        capacity: t.capacityLiters,
         type: 'INSTANT' as const,
-        eta: '30 - 45 min',
-        distance: '2.8 km',
-        priceMinor,
+        eta: t.deliveryTimeLabel || '30 - 45 mins',
+        distance: 'Verified Zone Rate',
+        priceMinor: t.fullTotalMinor,
       },
       {
-        id: `sched-${cap}`,
+        id: `sched-${t.capacityLiters}`,
         title: `${klLabel} Water Tanker · Scheduled`,
         badge: undefined,
-        capacity: cap,
+        capacity: t.capacityLiters,
         type: 'SCHEDULED' as const,
         eta: 'Choose preferred slot',
-        distance: '4.1 km',
-        priceMinor,
+        distance: 'Verified Zone Rate',
+        priceMinor: t.fullTotalMinor,
       },
     ];
   });

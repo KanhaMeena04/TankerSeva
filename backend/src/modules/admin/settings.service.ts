@@ -10,8 +10,23 @@ export interface PlatformBusinessConfig {
   taxPercent: number;
   supplierResponseTimeoutSeconds: number;
   scheduledVisibilityMinutes: number;
-  autoApproveNonDrinkingSuppliers: boolean;
+  autoApproveSuppliers: boolean;
+  instantDeliveryWindows: string[];
+  supportPhone: string;
+  whatsappNumber: string;
+  serviceHoursLabel: string;
+  peakHourDefaultChargeMinor: number;
+  peakHoursLabel: string;
 }
+
+export const DEFAULT_INSTANT_DELIVERY_WINDOWS = [
+  'ASAP (Within 30 - 45 mins)',
+  'Deliver within 1 Hour',
+  'Deliver within 2 Hours',
+  'Deliver before 4:00 PM Today',
+  'Deliver before 7:00 PM Today',
+  'Deliver before 10:00 PM Today',
+];
 
 export interface RuntimeIntegrationConfig {
   paymentGatewayProvider: 'razorpay' | 'cashfree';
@@ -76,12 +91,24 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
         'taxPercent',
         'supplierResponseTimeoutSeconds',
         'scheduledVisibilityMinutes',
+        'autoApproveSuppliers',
         'autoApproveNonDrinkingSuppliers',
+        'instantDeliveryWindows',
+        'supportPhone',
+        'whatsappNumber',
+        'serviceHoursLabel',
+        'peakHourDefaultChargeMinor',
+        'peakHoursLabel',
       ],
     },
   }).lean();
 
   const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+  const rawWindows = map.get('instantDeliveryWindows');
+  const instantDeliveryWindows =
+    Array.isArray(rawWindows) && rawWindows.length > 0
+      ? rawWindows.map((v) => String(v).trim()).filter(Boolean)
+      : DEFAULT_INSTANT_DELIVERY_WINDOWS;
 
   return {
     instantAdvancePercent: Number(
@@ -101,7 +128,27 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
     scheduledVisibilityMinutes: Number(
       map.get('scheduledVisibilityMinutes') ?? env.DEFAULT_SCHEDULED_VISIBILITY_MINUTES
     ),
-    autoApproveNonDrinkingSuppliers: Boolean(map.get('autoApproveNonDrinkingSuppliers') ?? false),
+    autoApproveSuppliers: Boolean(
+      map.get('autoApproveSuppliers') ?? map.get('autoApproveNonDrinkingSuppliers') ?? false
+    ),
+    instantDeliveryWindows,
+    supportPhone:
+      typeof map.get('supportPhone') === 'string' && String(map.get('supportPhone')).trim()
+        ? String(map.get('supportPhone')).trim()
+        : '+91 1800-102-8265',
+    whatsappNumber:
+      typeof map.get('whatsappNumber') === 'string' && String(map.get('whatsappNumber')).trim()
+        ? String(map.get('whatsappNumber')).trim()
+        : '9118001028265',
+    serviceHoursLabel:
+      typeof map.get('serviceHoursLabel') === 'string' && String(map.get('serviceHoursLabel')).trim()
+        ? String(map.get('serviceHoursLabel')).trim()
+        : 'Deliveries 6 AM – 11 PM, 7 days a week',
+    peakHourDefaultChargeMinor: Number(map.get('peakHourDefaultChargeMinor') ?? 0),
+    peakHoursLabel:
+      typeof map.get('peakHoursLabel') === 'string' && String(map.get('peakHoursLabel')).trim()
+        ? String(map.get('peakHoursLabel')).trim()
+        : 'Peak hours (7 AM – 10 AM & 6 PM – 9 PM)',
   };
 }
 
