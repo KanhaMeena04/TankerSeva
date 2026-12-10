@@ -8,7 +8,6 @@ import {
   Image,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -16,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
@@ -247,7 +247,7 @@ export default function CustomerProfileScreen() {
               : 'Edit Profile';
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
@@ -425,7 +425,7 @@ export default function CustomerProfileScreen() {
             style={styles.logoutBtn}
             onPress={async () => {
               await logout();
-              router.replace('/(auth)/login');
+              router.replace('/(auth)/welcome?step=2');
             }}
           >
             <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />

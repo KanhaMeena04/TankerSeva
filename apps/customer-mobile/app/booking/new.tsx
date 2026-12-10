@@ -8,13 +8,13 @@ import {
   Alert,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BOOKING_TYPES,
   type BookingType,
@@ -22,6 +22,7 @@ import {
 import { formatCurrencyMinor, type SavedAddressDTO } from '@tankerseva/shared-types';
 import { AddressLocationMap } from '../../src/components/AddressLocationMap';
 import { customerApi } from '../../src/services/api';
+import { reverseGeocodePlace, searchAddressCoordinates } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -301,27 +302,17 @@ export default function NewMobileBookingScreen() {
     );
   }, [quote]);
 
-  // Reverse geocode helper for live Map Pin -> Area/Locality/Pincode
+  // Reverse geocode helper for live Map Pin -> Area/Locality/Pincode (Expo + Google fallback)
   const resolveLocalityFromCoords = async (lng: number, lat: number) => {
-    try {
-      const rev = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
-      const first = rev[0];
-      if (first) {
-        const title = first.district || first.subregion || first.name || first.city || 'Selected Pin';
-        const line = [first.street || first.name, first.district || first.subregion, first.city, first.region, first.postalCode]
-          .filter(Boolean)
-          .join(', ');
-        setDraftLocalityTitle(title);
-        setDraftLocalityLine(line || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-        setDraftPincode(first.postalCode || '');
-      } else {
-        setDraftLocalityTitle(activeCity?.name || 'Pinned Location');
-        setDraftLocalityLine(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-      }
-    } catch {
-      setDraftLocalityTitle(activeCity?.name || 'Pinned Location');
-      setDraftLocalityLine(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    const place = await reverseGeocodePlace(lng, lat);
+    if (place) {
+      setDraftLocalityTitle(place.title);
+      setDraftLocalityLine(place.formattedLine);
+      if (place.pincode) setDraftPincode(place.pincode);
+      return;
     }
+    setDraftLocalityTitle(activeCity?.name || 'Pinned Location');
+    setDraftLocalityLine(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
   };
 
   const handleUseCurrentLocation = async () => {
@@ -332,7 +323,9 @@ export default function NewMobileBookingScreen() {
         Alert.alert('Permission Needed', 'Please allow location permission to detect your current address.');
         return;
       }
-      const pos = await Location.getCurrentPositionAsync({});
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
       const next: [number, number] = [pos.coords.longitude, pos.coords.latitude];
       setDraftCoords(next);
       await resolveLocalityFromCoords(next[0], next[1]);
@@ -348,16 +341,15 @@ export default function NewMobileBookingScreen() {
     if (!q) return;
     try {
       setLocatingMap(true);
-      const results = await Location.geocodeAsync(
-        activeCity ? `${q}, ${activeCity.name}` : q
-      );
-      if (results.length === 0) {
+      const place = await searchAddressCoordinates(q, activeCity?.name);
+      if (!place?.coordinates) {
         Alert.alert('Not Found', 'Could not find that area/street. Try nearby landmark.');
         return;
       }
-      const next: [number, number] = [results[0].longitude, results[0].latitude];
-      setDraftCoords(next);
-      await resolveLocalityFromCoords(next[0], next[1]);
+      setDraftCoords(place.coordinates);
+      setDraftLocalityTitle(place.title);
+      setDraftLocalityLine(place.formattedLine);
+      if (place.pincode) setDraftPincode(place.pincode);
     } catch {
       Alert.alert('Search Error', 'Address search failed. Please drag map or use GPS.');
     } finally {
@@ -366,7 +358,7 @@ export default function NewMobileBookingScreen() {
   };
 
   const openAddNewAddressFlow = () => {
-    const center = activeCity?.center.coordinates ?? [75.8577, 22.7196];
+    const center = activeCity?.center.coordinates ?? [75.7873, 26.9124];
     setEditingAddressId(null);
     setDraftCoords(center);
     setDraftLocalityTitle(activeCity?.name ?? 'Delivery Area');
@@ -381,7 +373,7 @@ export default function NewMobileBookingScreen() {
     setDraftIsDefault(savedAddresses.length === 0 || true);
     setAddressListOpen(false);
     setMapPickerOpen(true);
-    void resolveLocalityFromCoords(center[0], center[1]);
+    void handleUseCurrentLocation();
   };
 
   const openEditAddressFlow = (addr: SavedAddressDTO) => {
@@ -500,26 +492,30 @@ export default function NewMobileBookingScreen() {
         couponCode: appliedCoupon || undefined,
         notes: preferredNotesParts.length > 0 ? preferredNotesParts.join(' | ') : undefined,
         deliveryAddress: {
-          label: selectedAddress.label,
-          houseOrFlat: selectedAddress.houseOrFlat,
-          localityName: selectedAddress.localityName,
-          landmark: selectedAddress.landmark,
-          pincode: selectedAddress.pincode,
+          label: selectedAddress.label || 'Home',
+          houseOrFlat: selectedAddress.houseOrFlat?.trim() || 'Delivery Address',
+          localityName: selectedAddress.localityName?.trim() || undefined,
+          landmark: selectedAddress.landmark?.trim() || undefined,
+          pincode: selectedAddress.pincode?.trim() || undefined,
           cityId: activeCity.id,
           location: {
             type: 'Point',
             coordinates: quoteCoordinates,
           },
-          contactName: selectedAddress.contactName,
-          contactMobile: selectedAddress.contactMobile,
-          deliveryInstructions: selectedAddress.deliveryInstructions,
+          contactName: selectedAddress.contactName?.trim() || user?.name || 'Customer',
+          contactMobile: selectedAddress.contactMobile?.trim() || user?.mobile || '+919999999999',
+          deliveryInstructions: selectedAddress.deliveryInstructions?.trim() || undefined,
         },
       });
 
-      await customerApi.payments.createOrder(
-        { bookingId: res.data.id, purpose: 'ADVANCE' },
-        `mob-adv-${res.data.id}`
-      );
+      try {
+        await customerApi.payments.createOrder(
+          { bookingId: res.data.id, purpose: 'ADVANCE' },
+          `mob-adv-${res.data.id}`
+        );
+      } catch {
+        // Payment order can be initiated/retried on the booking payment screen
+      }
       return res.data;
     },
     onSuccess: (booking) => {
@@ -535,7 +531,7 @@ export default function NewMobileBookingScreen() {
   const remainingPercent = aggregatedBreakdown ? Math.max(0, 100 - aggregatedBreakdown.advancePercent) : 75;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       {/* Top Bar matching Reference Screenshots */}
       <View style={styles.topHeader}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
@@ -1031,11 +1027,25 @@ export default function NewMobileBookingScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => createMutation.mutate()}
-          disabled={createMutation.isPending || !quote || !selectedAddress}
+          onPress={() => {
+            if (!selectedAddress) {
+              Alert.alert('Address Required', 'Please add or select a delivery address first.');
+              setAddressListOpen(true);
+              return;
+            }
+            if (!quote) {
+              Alert.alert(
+                'Price Loading',
+                (quoteError as Error)?.message || 'Waiting for live city pricing. Please try again.'
+              );
+              return;
+            }
+            createMutation.mutate();
+          }}
+          disabled={createMutation.isPending}
           style={[
             styles.continueBtn,
-            (createMutation.isPending || !quote || !selectedAddress) && { opacity: 0.55 },
+            createMutation.isPending && { opacity: 0.55 },
           ]}
         >
           <Text style={styles.continueBtnText}>
@@ -1174,7 +1184,7 @@ export default function NewMobileBookingScreen() {
         animationType="slide"
         onRequestClose={() => setMapPickerOpen(false)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.mapHeaderBar}>
             <Pressable onPress={() => setMapPickerOpen(false)}>
               <Ionicons name="arrow-back" size={22} color={COLORS.text} />

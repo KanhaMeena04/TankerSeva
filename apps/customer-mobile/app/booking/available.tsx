@@ -7,12 +7,12 @@ import {
   Image,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
@@ -152,7 +152,7 @@ export default function AvailableTankersScreen() {
         : 'Scheduled';
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
           <Pressable style={styles.iconBtn} onPress={() => router.back()}>

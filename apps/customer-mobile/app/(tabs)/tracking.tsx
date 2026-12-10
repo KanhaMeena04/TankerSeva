@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LiveTrackingView } from '../../src/components/LiveTrackingView';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
@@ -25,7 +26,7 @@ export default function TrackingTabScreen() {
 
   if (!activeBooking) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}

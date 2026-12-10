@@ -1,25 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Redirect } from 'expo-router';
-import { Image, StyleSheet, View } from 'react-native';
+import { Animated, Image, StyleSheet, View } from 'react-native';
 import { useCustomerAuthStore } from '../src/store/authStore';
 
 export default function IndexScreen() {
   const { user, isLoading } = useCustomerAuthStore();
   const [minDelayDone, setMinDelayDone] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.92)).current;
 
   useEffect(() => {
-    const timer = setTimeout(() => setMinDelayDone(true), 2500);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 450,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 7,
+        tension: 60,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const timer = setTimeout(() => setMinDelayDone(true), 2000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [fadeAnim, scaleAnim]);
 
   if (isLoading || !minDelayDone) {
     return (
       <View style={styles.splash}>
-        <Image
-          source={require('../assets/logo.png')}
-          style={styles.logoImg}
-          resizeMode="contain"
-        />
+        <Animated.View style={{ opacity: fadeAnim, transform: [{ scale: scaleAnim }] }}>
+          <Image
+            source={require('../assets/logo.png')}
+            style={styles.logoImg}
+            resizeMode="contain"
+          />
+        </Animated.View>
       </View>
     );
   }
@@ -40,7 +58,7 @@ const styles = StyleSheet.create({
     padding: 32,
   },
   logoImg: {
-    width: 240,
-    height: 120,
+    width: 280,
+    height: 140,
   },
 });

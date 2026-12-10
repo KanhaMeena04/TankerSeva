@@ -21,6 +21,11 @@
     },
     "android": {
       "package": "com.tankerseva.customer",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyAdezYYmmFzsMWzbSYkr1UtHBan7HitQK0"
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"

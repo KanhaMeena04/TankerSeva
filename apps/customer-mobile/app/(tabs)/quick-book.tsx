@@ -5,12 +5,12 @@ import { useRouter } from 'expo-router';
 import {
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BOOKING_TYPES, type BookingType } from '@tankerseva/shared-constants';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
@@ -48,7 +48,7 @@ export default function QuickBookTabScreen() {
       : FALLBACK_SIZES;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
         <View style={styles.topHeader}>
           <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />

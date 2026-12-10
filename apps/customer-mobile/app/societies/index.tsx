@@ -7,13 +7,13 @@ import {
   Alert,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
@@ -150,7 +150,7 @@ export default function MobileSocietiesScreen() {
   const submitMutation = useMutation({
     mutationFn: async () => {
       if (!user) {
-        router.push('/(auth)/login');
+        router.push('/(auth)/welcome?step=2&openAuth=1');
         throw new Error('Please sign in first to submit a Society Plan request.');
       }
       if (!activeCity) throw new Error('Select service city');
@@ -207,7 +207,7 @@ export default function MobileSocietiesScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}

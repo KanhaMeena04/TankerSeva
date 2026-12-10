@@ -6,12 +6,12 @@ import {
   Image,
   Linking,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
 import {
@@ -148,7 +148,7 @@ export function LiveTrackingView({
   });
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}

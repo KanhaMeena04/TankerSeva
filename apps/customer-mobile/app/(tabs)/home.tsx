@@ -8,15 +8,16 @@ import {
   Image,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
+import { reverseGeocodePlace } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -141,15 +142,13 @@ export default function CustomerHomeScreen() {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const loc = await Location.getCurrentPositionAsync({});
-        const rev = await Location.reverseGeocodeAsync({
-          latitude: loc.coords.latitude,
-          longitude: loc.coords.longitude,
+        const loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
         });
-        const first = rev[0];
-        if (first) {
-          const area = first.district || first.subregion || first.city || '';
-          if (area) setDeviceAreaLabel(area);
+        const place = await reverseGeocodePlace(loc.coords.longitude, loc.coords.latitude);
+        if (place) {
+          const label = [place.title, place.city].filter(Boolean).join(', ');
+          if (label) setDeviceAreaLabel(label);
         }
       } catch {
         // Fallback to city center
@@ -229,7 +228,7 @@ export default function CustomerHomeScreen() {
   const initials = (user?.name || 'T').slice(0, 1).toUpperCase();
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
       <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Curved Forest Green Header (Location + Bell + Profile Avatar + Search Pill) */}
         <View style={styles.mergedHeader}>
@@ -769,16 +768,12 @@ export default function CustomerHomeScreen() {
                 try {
                   const { status } = await Location.requestForegroundPermissionsAsync();
                   if (status !== 'granted') return;
-                  const pos = await Location.getCurrentPositionAsync({});
-                  const rev = await Location.reverseGeocodeAsync({
-                    latitude: pos.coords.latitude,
-                    longitude: pos.coords.longitude,
+                  const pos = await Location.getCurrentPositionAsync({
+                    accuracy: Location.Accuracy.Balanced,
                   });
-                  const first = rev[0];
-                  if (first) {
-                    const label = [first.subregion || first.district || first.name, first.city]
-                      .filter(Boolean)
-                      .join(', ');
+                  const place = await reverseGeocodePlace(pos.coords.longitude, pos.coords.latitude);
+                  if (place) {
+                    const label = [place.title, place.city].filter(Boolean).join(', ');
                     if (label) setDeviceAreaLabel(label);
                   }
                   setLocationModalOpen(false);

@@ -6,13 +6,13 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
@@ -159,7 +159,7 @@ export default function MobileBookingDetailScreen() {
   const booking = data?.data;
   if (!booking) {
     return (
-      <SafeAreaView style={styles.loadingWrap}>
+      <SafeAreaView style={styles.loadingWrap} edges={['top', 'bottom', 'left', 'right']}>
         <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={styles.loadingText}>Loading booking &amp; payment details...</Text>
       </SafeAreaView>
@@ -177,7 +177,7 @@ export default function MobileBookingDetailScreen() {
   // ==================== SCREENSHOT 2: STEP 3 OF 3 PAYMENTS ====================
   if (booking.status === 'PAYMENT_PENDING') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.payTopBar}>
           <Pressable onPress={() => router.back()} style={{ padding: 4 }}>
             <Ionicons name="arrow-back" size={20} color={COLORS.text} />
@@ -447,7 +447,7 @@ export default function MobileBookingDetailScreen() {
 
   // ==================== CONFIRMED / ACTIVE / COMPLETED BOOKING DETAILS ====================
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topHeader}>
         <Pressable onPress={() => router.back()} style={{ padding: 4 }}>
           <Ionicons name="arrow-back" size={20} color={COLORS.text} />

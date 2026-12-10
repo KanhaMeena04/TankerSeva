@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LiveTrackingView } from '../../src/components/LiveTrackingView';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
@@ -18,7 +19,7 @@ export default function LiveTrackingMapScreen() {
 
   if (isLoading || !data?.data) {
     return (
-      <SafeAreaView style={styles.center}>
+      <SafeAreaView style={styles.center} edges={['top', 'bottom', 'left', 'right']}>
         <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={styles.loadingText}>Loading live tanker tracking...</Text>
         <Pressable style={styles.backPill} onPress={() => router.replace('/(tabs)/bookings')}>
