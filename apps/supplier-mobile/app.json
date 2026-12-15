@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.tankerseva.supplier",
+      "bundleIdentifier": "in.fouroclocktechnologies.tankerseva.partner",
       "infoPlist": {
         "UIBackgroundModes": ["location"],
         "NSLocationWhenInUseUsageDescription": "Used to track active tanker deliveries.",
@@ -22,7 +22,7 @@
       }
     },
     "android": {
-      "package": "com.tankerseva.supplier",
+      "package": "in.fouroclocktechnologies.tankerseva.partner",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"

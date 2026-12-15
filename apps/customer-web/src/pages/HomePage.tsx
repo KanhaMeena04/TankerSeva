@@ -87,10 +87,16 @@ export function HomePage() {
                 <CalendarClock className="h-4 w-4" /> Schedule Booking
               </Link>
               <Link
-                to="/societies"
+                to="/business"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-[#F2FAFD] transition hover:bg-white/20"
               >
-                <Building2 className="h-4 w-4" /> Society / Apartment Plans
+                <Building2 className="h-4 w-4" /> Society, Hostels &amp; Corporate
+              </Link>
+              <Link
+                to="/subscriptions"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-[#F2FAFD] transition hover:bg-white/20"
+              >
+                Water Plans (Basic / Smart / Premium)
               </Link>
             </div>
 

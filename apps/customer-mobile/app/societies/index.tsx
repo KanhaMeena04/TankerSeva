@@ -450,6 +450,42 @@ export default function MobileSocietiesScreen() {
             </View>
           </View>
 
+          <Text style={styles.sectionBlockTitle}>Supply Requirement</Text>
+
+          <View style={styles.twoColRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Frequency</Text>
+              <Pressable style={styles.dropdownBox} onPress={() => setActiveDropdown('FREQ')}>
+                <Text style={styles.dropdownText}>{deliveriesPerWeek}x / week</Text>
+                <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+              </Pressable>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Tanker Size</Text>
+              <Pressable style={styles.dropdownBox} onPress={() => setActiveDropdown('SIZE')}>
+                <Text style={styles.dropdownText}>{tankerSize / 1000} KL</Text>
+                <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.twoColRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Tankers Required</Text>
+              <Pressable style={styles.dropdownBox} onPress={() => setActiveDropdown('QTY')}>
+                <Text style={styles.dropdownText}>{tankersPerDelivery} {tankersPerDelivery === 1 ? 'Tanker' : 'Tankers'}</Text>
+                <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+              </Pressable>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Available Time</Text>
+              <Pressable style={styles.dropdownBox} onPress={() => setActiveDropdown('TIME')}>
+                <Text style={styles.dropdownText} numberOfLines={1}>{preferredTimeWindow}</Text>
+                <Ionicons name="chevron-down" size={16} color={COLORS.muted} />
+              </Pressable>
+            </View>
+          </View>
+
           <Text style={styles.sectionBlockTitle}>Society / Association Details</Text>
           <TextInput
             value={societyName}

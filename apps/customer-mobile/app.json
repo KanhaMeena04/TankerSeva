@@ -14,13 +14,13 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.tankerseva.customer",
+      "bundleIdentifier": "in.fouroclocktechnologies.tankerseva",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "TankerSeva uses your location to pin accurate water tanker delivery addresses."
       }
     },
     "android": {
-      "package": "com.tankerseva.customer",
+      "package": "in.fouroclocktechnologies.tankerseva",
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAdezYYmmFzsMWzbSYkr1UtHBan7HitQK0"

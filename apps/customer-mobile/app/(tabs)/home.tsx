@@ -590,7 +590,7 @@ export default function CustomerHomeScreen() {
                 padding: 14,
                 justifyContent: 'space-between',
               }}
-              onPress={() => router.push(combo.route as never)}
+              onPress={() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never)}
             >
               <View>
                 <View style={{ alignSelf: 'flex-start', backgroundColor: '#D8F5F0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginBottom: 8 }}>
@@ -602,7 +602,7 @@ export default function CustomerHomeScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456' }}>{combo.price}</Text>
                 <View style={{ backgroundColor: '#0878C9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Book Plan</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Book Now</Text>
                 </View>
               </View>
             </Pressable>
@@ -641,7 +641,7 @@ export default function CustomerHomeScreen() {
           </View>
 
           <Pressable style={styles.societyCtaBtn} onPress={() => router.push('/societies')}>
-            <Text style={styles.societyCtaText}>Estimate Monthly Water Bill →</Text>
+            <Text style={styles.societyCtaText}>Bulk Booking for Society, Hostels &amp; Corporate →</Text>
           </Pressable>
         </View>
 
