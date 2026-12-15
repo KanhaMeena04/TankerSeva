@@ -33,9 +33,61 @@ customerSubscriptionRouter.get(
   '/customer-plans',
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      const plans = await CustomerSubscriptionPlanModel.find({ isActive: true })
+      let plans = await CustomerSubscriptionPlanModel.find({ isActive: true })
         .sort({ priceMinor: 1 })
         .lean();
+      if (plans.length === 0) {
+        await CustomerSubscriptionPlanModel.insertMany([
+          {
+            name: 'Basic Plan',
+            code: 'BASIC_FREE',
+            tier: 'BASIC',
+            description: 'Standard one-time tanker bookings with Gate PIN security.',
+            priceMinor: 0,
+            durationDays: 30,
+            deliveryDiscountPercent: 0,
+            platformFeeDiscountPercent: 0,
+            priorityLevel: 0,
+            maxSavedAddresses: 3,
+            allowRecurringSchedules: false,
+            benefits: ['Standard tanker booking', 'Live GPS tracking', 'Gate PIN security'],
+            isActive: true,
+          },
+          {
+            name: 'Smart Plan',
+            code: 'SMART_MONTHLY',
+            tier: 'SMART',
+            description: 'Save 10% on delivery charges with automated recurring schedules.',
+            priceMinor: 29900,
+            durationDays: 30,
+            deliveryDiscountPercent: 10,
+            platformFeeDiscountPercent: 25,
+            priorityLevel: 2,
+            maxSavedAddresses: 10,
+            allowRecurringSchedules: true,
+            benefits: ['10% off delivery charges', 'Recurring Daily/Weekly schedules', 'Priority dispatch'],
+            isActive: true,
+          },
+          {
+            name: 'Premium Plan',
+            code: 'PREMIUM_MONTHLY',
+            tier: 'PREMIUM',
+            description: 'Maximum savings for frequent homes, societies & priority slots.',
+            priceMinor: 59900,
+            durationDays: 30,
+            deliveryDiscountPercent: 20,
+            platformFeeDiscountPercent: 50,
+            priorityLevel: 5,
+            maxSavedAddresses: 25,
+            allowRecurringSchedules: true,
+            benefits: ['20% off delivery charges', '50% off platform fee', 'Top priority slots & support'],
+            isActive: true,
+          },
+        ]);
+        plans = await CustomerSubscriptionPlanModel.find({ isActive: true })
+          .sort({ priceMinor: 1 })
+          .lean();
+      }
       sendSuccess(res, plans.map((p) => ({ ...p, id: String(p._id) })));
     } catch (err) {
       next(err);

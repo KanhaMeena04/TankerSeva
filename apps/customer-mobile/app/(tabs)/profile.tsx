@@ -719,17 +719,20 @@ export default function CustomerProfileScreen() {
               {activeSheet === 'REFER' && (
                 <View style={styles.referBox}>
                   <Ionicons name="gift" size={44} color="#EA580C" />
-                  <Text style={styles.referTitle}>Invite Friends &amp; Societies</Text>
+                  <Text style={styles.referTitle}>Invite Friends &amp; Earn ₹50</Text>
                   <Text style={styles.referSub}>
-                    Share TankerSeva with your friends and housing societies for reliable water
-                    tanker delivery with Gate PIN security.
+                    Earn ₹50 on every referral! Complete 30 referrals to unlock 1 FREE Water Tanker.
                   </Text>
+                  <View style={{ backgroundColor: '#F2FAFD', borderWidth: 1, borderColor: '#D9E8EF', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 12 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0878C9', letterSpacing: 1 }}>
+                      Code: TS-{String(user?.id ?? 'TANKER').slice(-6).toUpperCase()}
+                    </Text>
+                  </View>
                   <Pressable
                     style={styles.sheetPrimaryBtn}
                     onPress={() =>
                       void Share.share({
-                        message:
-                          'Book verified water tankers on TankerSeva with live GPS tracking & Gate PIN security!',
+                        message: `Book verified water tankers on TankerSeva! Use my referral code TS-${String(user?.id ?? 'TANKER').slice(-6).toUpperCase()} to get started.`,
                       })
                     }
                   >

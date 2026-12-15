@@ -356,7 +356,8 @@ export default function MobileSocietiesScreen() {
           </ScrollView>
         )}
 
-        {/* 1. Monthly Supply Estimator (All Clean Dropdowns) */}
+        {/* 1. Monthly Supply Estimator (Hidden per user request) */}
+        {false && (
         <View style={styles.card}>
           <View style={styles.cardHeadRow}>
             <MaterialCommunityIcons name="calculator-variant" size={20} color={COLORS.primary} />
@@ -432,6 +433,7 @@ export default function MobileSocietiesScreen() {
             </Text>
           </View>
         </View>
+        )}
 
         {/* 2. Priority Society Approval Request Form */}
         <View style={styles.card}>

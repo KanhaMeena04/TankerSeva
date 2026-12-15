@@ -40,7 +40,40 @@ export default function SubscriptionsScreen() {
         api.get<Record<string, unknown> | null>('/subscriptions/customer-me').catch(() => ({ data: null })),
         api.get<Record<string, unknown>[]>('/subscriptions/recurring').catch(() => ({ data: [] as Record<string, unknown>[] })),
       ]);
-      setPlans(plansRes?.data ?? []);
+      const fetchedPlans = plansRes?.data ?? [];
+      setPlans(
+        fetchedPlans.length > 0
+          ? fetchedPlans
+          : [
+              {
+                id: 'basic-default',
+                name: 'Basic Plan',
+                tier: 'BASIC',
+                priceMinor: 0,
+                durationDays: 30,
+                deliveryDiscountPercent: 0,
+                benefits: ['Standard tanker booking', 'Live GPS tracking', 'Gate PIN security'],
+              },
+              {
+                id: 'smart-default',
+                name: 'Smart Plan',
+                tier: 'SMART',
+                priceMinor: 29900,
+                durationDays: 30,
+                deliveryDiscountPercent: 10,
+                benefits: ['10% off delivery charges', 'Recurring Daily/Weekly schedules', 'Priority dispatch'],
+              },
+              {
+                id: 'premium-default',
+                name: 'Premium Plan',
+                tier: 'PREMIUM',
+                priceMinor: 59900,
+                durationDays: 30,
+                deliveryDiscountPercent: 20,
+                benefits: ['20% off delivery charges', '50% off platform fee', 'Top priority slots & support'],
+              },
+            ]
+      );
       setActiveSub(meRes?.data ?? null);
       setSchedules(recRes?.data ?? []);
     } catch (err) {

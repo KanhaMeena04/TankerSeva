@@ -412,49 +412,34 @@ export default function CustomerHomeScreen() {
           </Pressable>
         </View>
 
-        <Pressable
-          style={styles.societyCenterTab}
-          onPress={() => router.push('/societies')}
-        >
-          <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
-            <Ionicons name="business-outline" size={20} color={COLORS.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.actionTitle}>Society / Apartment Booking</Text>
-            <Text style={styles.actionSub}>Priority bulk supply &amp; monthly plans</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
-        </Pressable>
+        {/* Unified Society/Corporate & Water Plans 2-Column Row */}
+        <View style={styles.actionsRow}>
+          <Pressable
+            style={styles.actionCard}
+            onPress={() => router.push('/societies')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
+              <Ionicons name="business-outline" size={20} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionTitle}>Society &amp; Corporate</Text>
+              <Text style={styles.actionSub}>Bulk, Hospitals &amp; Hotels</Text>
+            </View>
+          </Pressable>
 
-        {/* Corporate & Business Water Supply */}
-        <Pressable
-          style={styles.societyCenterTab}
-          onPress={() => router.push('/b2b' as never)}
-        >
-          <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-            <Ionicons name="briefcase-outline" size={20} color={COLORS.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.actionTitle}>Corporate &amp; Business Water Supply</Text>
-            <Text style={styles.actionSub}>Hotels, Hospitals, Factories, Schools &amp; Offices</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
-        </Pressable>
-
-        {/* Customer Plans & Recurring Subscriptions */}
-        <Pressable
-          style={styles.societyCenterTab}
-          onPress={() => router.push('/subscriptions' as never)}
-        >
-          <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
-            <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.actionTitle}>Water Plans &amp; Recurring Delivery</Text>
-            <Text style={styles.actionSub}>Basic Free, Smart &amp; Premium • Daily/Weekly</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#009F9A" />
-        </Pressable>
+          <Pressable
+            style={styles.actionCard}
+            onPress={() => router.push('/subscriptions' as never)}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
+              <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionTitle}>Water Plans</Text>
+              <Text style={styles.actionSub}>Daily, Weekly &amp; Monthly</Text>
+            </View>
+          </Pressable>
+        </View>
 
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
@@ -557,6 +542,71 @@ export default function CustomerHomeScreen() {
               </View>
             ))}
           </View>
+        </ScrollView>
+
+        {/* Best Plans for Society, Corporate & Hospitals */}
+        <View style={[styles.sectionHeader, { marginTop: 6 }]}>
+          <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
+          <Pressable onPress={() => router.push('/subscriptions' as never)}>
+            <Text style={styles.viewAll}>View Plans →</Text>
+          </Pressable>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}
+        >
+          {[
+            {
+              tag: 'DAILY COMBO',
+              title: 'Society Daily (2x 10KL)',
+              sub: '20,000 L/day • Priority morning slot & Gate PIN',
+              price: '₹3,999/day',
+              route: '/societies',
+            },
+            {
+              tag: 'WEEKLY PACK',
+              title: 'Hospital & Hotel Weekly',
+              sub: '7x 10KL assured • Potable & backup tanker SLA',
+              price: '₹12,999/wk',
+              route: '/societies',
+            },
+            {
+              tag: 'MONTHLY PLAN',
+              title: 'Smart / Premium Member',
+              sub: 'Up to 20% off delivery • Automated recurring',
+              price: 'From ₹299/mo',
+              route: '/subscriptions',
+            },
+          ].map((combo, idx) => (
+            <Pressable
+              key={idx}
+              style={{
+                width: 220,
+                backgroundColor: '#FFFFFF',
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#D9E8EF',
+                padding: 14,
+                justifyContent: 'space-between',
+              }}
+              onPress={() => router.push(combo.route as never)}
+            >
+              <View>
+                <View style={{ alignSelf: 'flex-start', backgroundColor: '#D8F5F0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginBottom: 8 }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#009F9A' }}>{combo.tag}</Text>
+                </View>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#123456' }} numberOfLines={1}>{combo.title}</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4 }} numberOfLines={2}>{combo.sub}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456' }}>{combo.price}</Text>
+                <View style={{ backgroundColor: '#0878C9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Book Plan</Text>
+                </View>
+              </View>
+            </Pressable>
+          ))}
         </ScrollView>
 
         {/* Built for Facility Managers & Housing Societies (Dynamic from Admin DB) */}

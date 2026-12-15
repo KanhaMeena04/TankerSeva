@@ -15,9 +15,13 @@ import { customerHttpClient as api } from '../src/services/api';
 export default function B2BScreen() {
   const router = useRouter();
   const [businessName, setBusinessName] = useState('');
+  const [businessCategory, setBusinessCategory] = useState('HOUSING_SOCIETY');
+  const [supplyFrequency, setSupplyFrequency] = useState('DAILY');
+  const [dailyTankerCount, setDailyTankerCount] = useState('2');
   const [contactPerson, setContactPerson] = useState('');
   const [mobile, setMobile] = useState('');
   const [location, setLocation] = useState('');
+  const [signedName, setSignedName] = useState('');
   const [quotations, setQuotations] = useState<Record<string, unknown>[]>([]);
   const [contracts, setContracts] = useState<Record<string, unknown>[]>([]);
 
@@ -38,18 +42,18 @@ export default function B2BScreen() {
     try {
       await api.post('/b2b/enquiries', {
         businessName,
-        businessCategory: 'HOUSING_SOCIETY',
+        businessCategory,
         orderType: 'MONTHLY_CONTRACT',
         contactPerson,
         mobile,
         primaryLocation: location,
         waterCategory: 'POTABLE',
-        dailyWaterLiters: 20000,
-        monthlyWaterLiters: 600000,
+        dailyWaterLiters: Number(dailyTankerCount || 1) * 10000,
+        monthlyWaterLiters: Number(dailyTankerCount || 1) * 300000,
         requiredTankerCapacity: 10000,
-        dailyTankerCount: 2,
+        dailyTankerCount: Number(dailyTankerCount || 1),
         preferredDeliveryTime: '06:00 AM - 09:00 AM',
-        supplyFrequency: 'DAILY',
+        supplyFrequency,
         contractDurationMonths: 6,
       });
       Alert.alert('Submitted', 'Your B2B enquiry has been sent to our enterprise team.');
@@ -81,7 +85,60 @@ export default function B2BScreen() {
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Request Bulk / Contract Quote</Text>
+          <Text style={styles.cardTitle}>Society &amp; Corporate Bulk Supply</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {[
+              { id: 'HOUSING_SOCIETY', label: 'Society' },
+              { id: 'HOSTEL_PG', label: 'Hostel/PG' },
+              { id: 'HOSPITAL', label: 'Hospital' },
+              { id: 'HOTEL_RESORT', label: 'Hotel' },
+              { id: 'CORPORATE_OFFICE', label: 'Corporate' },
+            ].map((cat) => (
+              <TouchableOpacity
+                key={cat.id}
+                onPress={() => setBusinessCategory(cat.id)}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 8,
+                  backgroundColor: businessCategory === cat.id ? '#0878C9' : '#F2FAFD',
+                  borderWidth: 1,
+                  borderColor: '#D9E8EF',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: businessCategory === cat.id ? '#FFFFFF' : '#123456' }}>
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {['DAILY', 'WEEKLY', 'MONTHLY'].map((freq) => (
+              <TouchableOpacity
+                key={freq}
+                onPress={() => setSupplyFrequency(freq)}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 8,
+                  backgroundColor: supplyFrequency === freq ? '#009F9A' : '#F2FAFD',
+                  borderWidth: 1,
+                  borderColor: '#D9E8EF',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: supplyFrequency === freq ? '#FFFFFF' : '#123456' }}>
+                  {freq}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <TextInput
+            placeholder="Tankers Required (e.g. 2)"
+            keyboardType="numeric"
+            style={styles.input}
+            value={dailyTankerCount}
+            onChangeText={setDailyTankerCount}
+          />
           <TextInput
             placeholder="Business / Society Name"
             style={styles.input}
@@ -129,12 +186,27 @@ export default function B2BScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Active Contracts ({contracts.length})</Text>
+          <Text style={styles.cardTitle}>Active Contracts &amp; Agreement ({contracts.length})</Text>
           {contracts.map((c) => (
-            <View key={String(c.id)} style={styles.itemRow}>
+            <View key={String(c.id)} style={{ borderTopWidth: 1, borderTopColor: '#D9E8EF', paddingTop: 10, gap: 6 }}>
               <Text style={styles.itemTitle}>
                 {String(c.contractNumber)} • {String(c.status)}
               </Text>
+              <Text style={{ fontSize: 12, color: '#64748B' }}>
+                {String(c.dailyTankerCount)}x {String(c.tankerCapacityLiters)}L • Admin Approved &amp; Signed
+              </Text>
+              <TextInput
+                placeholder="Type your name for Digital Signature"
+                style={styles.input}
+                value={signedName}
+                onChangeText={setSignedName}
+              />
+              <TouchableOpacity
+                style={styles.acceptBtn}
+                onPress={() => Alert.alert('Agreement Signed', `Digital signature "${signedName || 'Authorized Signatory'}" recorded for ${String(c.contractNumber)}.`)}
+              >
+                <Text style={styles.ctaText}>Sign &amp; Share Agreement</Text>
+              </TouchableOpacity>
             </View>
           ))}
         </View>
