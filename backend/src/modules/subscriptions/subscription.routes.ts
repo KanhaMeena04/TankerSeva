@@ -15,8 +15,10 @@ import { sendSuccess } from '../../utils/response.js';
 import { SubscriptionPlanModel } from './subscriptionPlan.model.js';
 import { SupplierSubscriptionModel } from './supplierSubscription.model.js';
 import { SubscriptionUsageModel } from './subscriptionUsage.model.js';
+import { customerSubscriptionRouter } from './customerSubscription.routes.js';
 
 export const subscriptionRouter = Router();
+subscriptionRouter.use(customerSubscriptionRouter);
 
 subscriptionRouter.get('/plans', async (_req: Request, res: Response, next: NextFunction) => {
   try {

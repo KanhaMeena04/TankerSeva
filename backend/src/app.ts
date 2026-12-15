@@ -15,6 +15,7 @@ import { generalRateLimiter } from './middlewares/rateLimiter.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { allocationRouter } from './modules/allocations/allocation.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { b2bRouter } from './modules/b2b/b2b.routes.js';
 import { bookingRouter } from './modules/bookings/booking.routes.js';
 import { cityRouter } from './modules/cities/city.routes.js';
 import { customerRouter } from './modules/customers/customer.routes.js';
@@ -96,6 +97,7 @@ export function createApp(): Express {
   app.use(apiBase, paymentRouter);
   app.use(apiBase, supplierRouter);
   app.use(`${apiBase}/subscriptions`, subscriptionRouter);
+  app.use(`${apiBase}/b2b`, b2bRouter);
   app.use(apiBase, engagementRouter);
   app.use(`${apiBase}/uploads`, uploadRouter);
   app.use(`${apiBase}/admin`, adminRouter);

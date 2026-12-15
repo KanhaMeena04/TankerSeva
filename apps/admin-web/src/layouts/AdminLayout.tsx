@@ -51,6 +51,13 @@ const NAV_ITEMS: NavItem[] = [
     section: 'OPERATIONS',
   },
   {
+    to: '/b2b',
+    label: 'B2B & Enterprise',
+    icon: Building2,
+    permission: PERMISSIONS.BOOKINGS_READ,
+    section: 'OPERATIONS',
+  },
+  {
     to: '/society-plans',
     label: 'Society Plans',
     icon: ShieldCheck,

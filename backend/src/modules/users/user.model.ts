@@ -29,6 +29,9 @@ export interface IUser extends Document {
   isActive: boolean;
   isBlocked: boolean;
   mustChangePassword: boolean;
+  mustChangePin: boolean;
+  pinFailedAttempts: number;
+  pinLockedUntil?: Date;
   tokenVersion: number;
   deletionRequestedAt?: Date;
   deletionReason?: string;
@@ -66,6 +69,9 @@ const userSchema = new Schema<IUser>(
     isActive: { type: Boolean, default: true },
     isBlocked: { type: Boolean, default: false },
     mustChangePassword: { type: Boolean, default: false },
+    mustChangePin: { type: Boolean, default: false },
+    pinFailedAttempts: { type: Number, default: 0 },
+    pinLockedUntil: { type: Date },
     tokenVersion: { type: Number, default: 0 },
     deletionRequestedAt: { type: Date },
     deletionReason: { type: String },

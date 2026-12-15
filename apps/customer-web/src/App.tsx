@@ -23,6 +23,7 @@ import {
   ServicesPage,
 } from './pages/StaticAndSupportPages';
 import { LiveTrackingPage, PaymentsPage, ProfilePage } from './pages/TrackingAndPaymentsPages';
+import { BusinessWaterPage, CustomerSubscriptionsPage } from './pages/SubscriptionsAndB2BPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -85,6 +86,8 @@ export function App() {
               <Route path="/tracking/:id" element={<ProtectedRoute><LiveTrackingPage /></ProtectedRoute>} />
               <Route path="/payments" element={<ProtectedRoute><PaymentsPage /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              <Route path="/subscriptions" element={<ProtectedRoute><CustomerSubscriptionsPage /></ProtectedRoute>} />
+              <Route path="/business" element={<ProtectedRoute><BusinessWaterPage /></ProtectedRoute>} />
             </Route>
           </Routes>
         </BrowserRouter>

@@ -1,4 +1,7 @@
 import mongoose, { Schema, type Document } from 'mongoose';
+import { DEFAULT_DRIVER_PERMISSIONS, type DriverPermissionKey } from '@tankerseva/shared-constants';
+
+export type IDriverPermissions = Record<DriverPermissionKey, boolean>;
 
 export interface IDriver extends Document {
   userId: mongoose.Types.ObjectId;
@@ -10,6 +13,7 @@ export interface IDriver extends Document {
   licenceExpiryAt?: Date;
   address?: string;
   assignedTankerId?: mongoose.Types.ObjectId;
+  permissions: IDriverPermissions;
   isActive: boolean;
   isDeleted: boolean;
   createdAt: Date;
@@ -23,10 +27,21 @@ const driverSchema = new Schema<IDriver>(
     name: { type: String, required: true, trim: true },
     mobile: { type: String, required: true, trim: true },
     photoFileKey: { type: String },
-    licenceNumber: { type: String, required: true, trim: true },
+    licenceNumber: { type: String, default: 'PENDING_LICENCE', trim: true },
     licenceExpiryAt: { type: Date },
     address: { type: String },
     assignedTankerId: { type: Schema.Types.ObjectId, ref: 'Tanker' },
+    permissions: {
+      viewAssignedBookings: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.viewAssignedBookings },
+      viewCustomerName: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.viewCustomerName },
+      viewCustomerMobile: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.viewCustomerMobile },
+      viewDeliveryAddress: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.viewDeliveryAddress },
+      useNavigation: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.useNavigation },
+      updateBookingStatus: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.updateBookingStatus },
+      viewPaymentCollection: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.viewPaymentCollection },
+      confirmPaymentCollection: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.confirmPaymentCollection },
+      uploadDeliveryProof: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.uploadDeliveryProof },
+    },
     isActive: { type: Boolean, default: true },
     isDeleted: { type: Boolean, default: false },
   },

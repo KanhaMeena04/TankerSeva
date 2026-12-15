@@ -11,6 +11,8 @@ import { validateBody } from '../../middlewares/validate.js';
 import { sendSuccess } from '../../utils/response.js';
 import { calculateBookingQuote, getPublicTankerCatalog } from './pricing.service.js';
 import { PricingRuleModel } from './pricingRule.model.js';
+import { CommercialPolicyModel } from './commercialPolicy.model.js';
+import { commercialPolicyUpdateSchema } from '@tankerseva/shared-schemas';
 
 export const pricingRouter = Router();
 
@@ -23,6 +25,46 @@ pricingRouter.get(
         zoneId: typeof req.query.zoneId === 'string' && req.query.zoneId ? req.query.zoneId : undefined,
       });
       sendSuccess(res, catalog, 'Tanker pricing catalog fetched');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.get(
+  '/commercial-policy',
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const policy =
+        (await CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean()) ??
+        (await CommercialPolicyModel.create({ key: 'GLOBAL' })).toObject();
+      sendSuccess(res, policy);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+pricingRouter.put(
+  '/commercial-policy',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PRICING_WRITE),
+  validateBody(commercialPolicyUpdateSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const policy = await CommercialPolicyModel.findOneAndUpdate(
+        { key: 'GLOBAL' },
+        { $set: { ...req.body, updatedBy: req.actor!.userId } },
+        { new: true, upsert: true }
+      );
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'UPDATE_COMMERCIAL_POLICY',
+        resourceType: 'CommercialPolicy',
+        resourceId: String(policy._id),
+        afterState: req.body,
+      });
+      sendSuccess(res, policy, 'Commercial policy updated');
     } catch (err) {
       next(err);
     }

@@ -31,8 +31,10 @@ import {
   getSupplierDashboardMetrics,
   onboardSupplier,
 } from './supplier.service.js';
+import { supplierV2Router } from './supplierV2.routes.js';
 
 export const supplierRouter = Router();
+supplierRouter.use(supplierV2Router);
 
 // Self-registration for Supplier Owner
 supplierRouter.post(

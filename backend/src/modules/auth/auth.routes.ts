@@ -1,4 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
 import {
   changePasswordSchema,
   passwordLoginSchema,
@@ -16,6 +17,7 @@ import { NotFoundError } from '../../utils/errors.js';
 import { UserModel } from '../users/user.model.js';
 import {
   changeUserPassword,
+  changeUserPin,
   loginWithPassword,
   loginWithPin,
   mapUserToDTO,
@@ -150,6 +152,29 @@ authRouter.post(
         newPassword: req.body.newPassword,
       });
       sendSuccess(res, { updated: true }, 'Password updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/change-pin',
+  authenticate,
+  validateBody(
+    z.object({
+      currentPin: z.string().trim().regex(/^\d{4}$/).optional(),
+      newPin: z.string().trim().regex(/^\d{4}$/, 'New PIN must be 4 digits'),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await changeUserPin({
+        userId: req.actor!.userId,
+        currentPin: req.body.currentPin,
+        newPin: req.body.newPin,
+      });
+      sendSuccess(res, { updated: true }, '4-digit PIN updated');
     } catch (err) {
       next(err);
     }

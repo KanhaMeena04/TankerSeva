@@ -1,17 +1,28 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 import {
   SUPPLIER_AVAILABILITY,
+  SUPPLIER_TYPES,
   SUPPLIER_VERIFICATION_STATUSES,
   type SupplierAvailability,
+  type SupplierType,
   type SupplierVerificationStatus,
 } from '@tankerseva/shared-constants';
 
 export interface ISupplierProfile extends Document {
   userId: mongoose.Types.ObjectId;
+  supplierType: SupplierType;
   ownerName: string;
   mobile: string;
   email?: string;
   residentialAddress?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  ownerPhotoFileKey?: string;
+  aadhaarEncrypted?: string;
+  aadhaarMasked?: string;
+  aadhaarPhotoFileKey?: string;
+  panPhotoFileKey?: string;
   businessName: string;
   businessType: string;
   businessAddress: string;
@@ -24,7 +35,7 @@ export interface ISupplierProfile extends Document {
   panEncrypted: string;
   panMasked: string;
   gstNumber?: string;
-  bankDetails: {
+  bankDetails?: {
     accountHolderName: string;
     bankName: string;
     accountNumberEncrypted: string;
@@ -56,10 +67,24 @@ export interface ISupplierProfile extends Document {
 const supplierProfileSchema = new Schema<ISupplierProfile>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    supplierType: {
+      type: String,
+      enum: Object.values(SUPPLIER_TYPES),
+      default: SUPPLIER_TYPES.INDIVIDUAL_OWNER,
+      index: true,
+    },
     ownerName: { type: String, required: true, trim: true },
     mobile: { type: String, required: true, trim: true, index: true },
     email: { type: String, trim: true, lowercase: true },
     residentialAddress: { type: String },
+    city: { type: String, trim: true },
+    state: { type: String, trim: true },
+    pincode: { type: String, trim: true },
+    ownerPhotoFileKey: { type: String },
+    aadhaarEncrypted: { type: String, select: false },
+    aadhaarMasked: { type: String },
+    aadhaarPhotoFileKey: { type: String },
+    panPhotoFileKey: { type: String },
     businessName: { type: String, required: true, trim: true },
     businessType: { type: String, default: 'PROPRIETORSHIP' },
     businessAddress: { type: String, required: true },
@@ -73,11 +98,11 @@ const supplierProfileSchema = new Schema<ISupplierProfile>(
     panMasked: { type: String, required: true },
     gstNumber: { type: String },
     bankDetails: {
-      accountHolderName: { type: String, required: true },
-      bankName: { type: String, required: true },
-      accountNumberEncrypted: { type: String, required: true, select: false },
-      accountNumberMasked: { type: String, required: true },
-      ifscCode: { type: String, required: true },
+      accountHolderName: { type: String, default: '' },
+      bankName: { type: String, default: '' },
+      accountNumberEncrypted: { type: String, select: false, default: '' },
+      accountNumberMasked: { type: String, default: '' },
+      ifscCode: { type: String, default: '' },
       upiId: { type: String },
     },
     verificationStatus: {

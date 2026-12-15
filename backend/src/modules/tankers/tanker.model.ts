@@ -12,6 +12,9 @@ export interface ITanker extends Document {
   vehicleNumber: string;
   vehicleCategory: string;
   capacityLiters: number;
+  supportsHalfTanker: boolean;
+  dailyAvailability: boolean;
+  availableTimeSlots: string[];
   waterEligibility: ItemWaterCategory[];
   rcNumber?: string;
   insuranceExpiryAt?: Date;
@@ -38,6 +41,12 @@ const tankerSchema = new Schema<ITanker>(
     vehicleNumber: { type: String, required: true, unique: true, uppercase: true, trim: true },
     vehicleCategory: { type: String, default: 'WATER_TANKER' },
     capacityLiters: { type: Number, required: true, index: true },
+    supportsHalfTanker: { type: Boolean, default: false },
+    dailyAvailability: { type: Boolean, default: true },
+    availableTimeSlots: {
+      type: [String],
+      default: ['06:00-10:00', '10:00-14:00', '14:00-18:00', '18:00-22:00'],
+    },
     waterEligibility: {
       type: [String],
       enum: Object.values(ITEM_WATER_CATEGORIES),

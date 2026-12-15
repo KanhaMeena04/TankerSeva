@@ -1,0 +1,312 @@
+import { Router, type NextFunction, type Response } from 'express';
+import { z } from 'zod';
+import {
+  B2B_CONTRACT_STATUSES,
+  B2B_QUOTATION_STATUSES,
+  PERMISSIONS,
+  USER_ROLES,
+} from '@tankerseva/shared-constants';
+import {
+  createB2BEnquirySchema,
+  createB2BQuotationSchema,
+  updateB2BContractStatusSchema,
+} from '@tankerseva/shared-schemas';
+import { recordAuditLog } from '../../middlewares/audit.js';
+import {
+  authenticate,
+  requireAdminPermissions,
+  requireRoles,
+  type AuthenticatedRequest,
+} from '../../middlewares/auth.js';
+import { validateBody } from '../../middlewares/validate.js';
+import { generateCode } from '../../utils/crypto.js';
+import { NotFoundError } from '../../utils/errors.js';
+import { sendSuccess } from '../../utils/response.js';
+import {
+  B2BContractModel,
+  B2BEnquiryModel,
+  B2BInvoiceModel,
+  B2BQuotationModel,
+} from './b2b.model.js';
+
+export const b2bRouter = Router();
+
+// Customer: submit B2B enquiry
+b2bRouter.post(
+  '/enquiries',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  validateBody(createB2BEnquirySchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const enquiry = await B2BEnquiryModel.create({
+        ...req.body,
+        enquiryCode: generateCode('ENQ'),
+        customerId: req.actor!.userId,
+        status: B2B_CONTRACT_STATUSES.ENQUIRY_SUBMITTED,
+      });
+      sendSuccess(res, { ...enquiry.toObject(), id: String(enquiry._id) }, 'B2B enquiry submitted', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/enquiries/me',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BEnquiryModel.find({ customerId: req.actor!.userId }).sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((e) => ({ ...e, id: String(e._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/quotations/me',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BQuotationModel.find({ customerId: req.actor!.userId }).sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((q) => ({ ...q, id: String(q._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/quotations/:id/respond',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  validateBody(
+    z.object({
+      action: z.enum(['ACCEPT', 'REJECT', 'NEGOTIATE']),
+      remarks: z.string().trim().max(400).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const quotation = await B2BQuotationModel.findOne({
+        _id: req.params.id,
+        customerId: req.actor!.userId,
+      });
+      if (!quotation) throw new NotFoundError('B2BQuotation');
+
+      quotation.customerRemarks = req.body.remarks;
+      if (req.body.action === 'ACCEPT') {
+        quotation.status = B2B_QUOTATION_STATUSES.ACCEPTED;
+        await quotation.save();
+
+        const enquiry = await B2BEnquiryModel.findById(quotation.enquiryId);
+        if (enquiry) {
+          enquiry.status = B2B_CONTRACT_STATUSES.ACTIVE;
+          await enquiry.save();
+        }
+
+        const startDate = new Date();
+        const endDate = new Date(startDate);
+        endDate.setMonth(endDate.getMonth() + quotation.contractDurationMonths);
+
+        const contract = await B2BContractModel.create({
+          contractNumber: generateCode('CNT'),
+          enquiryId: quotation.enquiryId,
+          quotationId: quotation._id,
+          customerId: quotation.customerId,
+          businessName: enquiry?.businessName ?? 'Business Partner',
+          waterCategory: quotation.waterCategory,
+          tankerCapacityLiters: quotation.tankerCapacityLiters,
+          dailyTankerCount: quotation.dailyTankerCount,
+          perTankerPriceMinor: quotation.perTankerPriceMinor,
+          monthlyEstimateMinor: quotation.monthlyEstimateMinor,
+          startDate,
+          endDate,
+          status: B2B_CONTRACT_STATUSES.ACTIVE,
+        });
+
+        sendSuccess(
+          res,
+          { quotation: { ...quotation.toObject(), id: String(quotation._id) }, contract: { ...contract.toObject(), id: String(contract._id) } },
+          'Quotation accepted and contract activated'
+        );
+        return;
+      }
+
+      quotation.status =
+        req.body.action === 'REJECT' ? B2B_QUOTATION_STATUSES.REJECTED : B2B_QUOTATION_STATUSES.NEGOTIATION;
+      await quotation.save();
+      sendSuccess(res, { quotation: { ...quotation.toObject(), id: String(quotation._id) } }, 'Response recorded');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/contracts/me',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BContractModel.find({ customerId: req.actor!.userId }).sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((c) => ({ ...c, id: String(c._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/invoices/me',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BInvoiceModel.find({ customerId: req.actor!.userId }).sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((i) => ({ ...i, id: String(i._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Admin B2B Management
+b2bRouter.get(
+  '/admin/enquiries',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BEnquiryModel.find().sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((e) => ({ ...e, id: String(e._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/admin/quotations',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(createB2BQuotationSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const enquiry = await B2BEnquiryModel.findById(req.body.enquiryId);
+      if (!enquiry) throw new NotFoundError('B2BEnquiry');
+
+      const quotation = await B2BQuotationModel.create({
+        ...req.body,
+        quotationCode: generateCode('QTN'),
+        customerId: enquiry.customerId,
+        validUntil: new Date(req.body.validUntil),
+        status: B2B_QUOTATION_STATUSES.SENT,
+        createdBy: req.actor!.userId,
+      });
+
+      enquiry.status = B2B_CONTRACT_STATUSES.QUOTATION_SENT;
+      await enquiry.save();
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'CREATE_B2B_QUOTATION',
+        resourceType: 'B2BQuotation',
+        resourceId: String(quotation._id),
+      });
+
+      sendSuccess(res, { ...quotation.toObject(), id: String(quotation._id) }, 'Quotation sent', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/admin/contracts',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BContractModel.find().sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((c) => ({ ...c, id: String(c._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.patch(
+  '/admin/contracts/:id',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(updateB2BContractStatusSchema),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findByIdAndUpdate(
+        req.params.id,
+        { $set: req.body },
+        { new: true }
+      );
+      if (!contract) throw new NotFoundError('B2BContract');
+      sendSuccess(res, { ...contract.toObject(), id: String(contract._id) }, 'Contract updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/admin/invoices',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PAYMENTS_READ),
+  validateBody(
+    z.object({
+      contractId: z.string(),
+      billingPeriodLabel: z.string().trim().min(2),
+      totalDeliveries: z.number().int().min(0),
+      subtotalMinor: z.number().int().min(0),
+      taxMinor: z.number().int().min(0).default(0),
+      dueDate: z.string(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.body.contractId);
+      if (!contract) throw new NotFoundError('B2BContract');
+      const invoice = await B2BInvoiceModel.create({
+        invoiceNumber: generateCode('INV'),
+        contractId: contract._id,
+        customerId: contract.customerId,
+        businessName: contract.businessName,
+        billingPeriodLabel: req.body.billingPeriodLabel,
+        totalDeliveries: req.body.totalDeliveries,
+        subtotalMinor: req.body.subtotalMinor,
+        taxMinor: req.body.taxMinor,
+        totalAmountMinor: req.body.subtotalMinor + req.body.taxMinor,
+        dueDate: new Date(req.body.dueDate),
+      });
+      sendSuccess(res, { ...invoice.toObject(), id: String(invoice._id) }, 'B2B Invoice generated', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.get(
+  '/admin/invoices',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.PAYMENTS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BInvoiceModel.find().sort({ createdAt: -1 }).lean();
+      sendSuccess(res, list.map((i) => ({ ...i, id: String(i._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);

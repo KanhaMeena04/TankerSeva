@@ -48,7 +48,7 @@ export function mapUserToDTO(user: IUser): UserDTO {
     language: user.language,
     isActive: user.isActive,
     isBlocked: user.isBlocked,
-    mustChangePassword: user.mustChangePassword,
+    mustChangePassword: Boolean(user.mustChangePassword || user.mustChangePin),
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -280,6 +280,11 @@ export async function loginWithPin(params: {
     throw new ForbiddenError('Account is suspended or blocked');
   }
 
+  if (user.pinLockedUntil && user.pinLockedUntil.getTime() > Date.now()) {
+    const minsLeft = Math.ceil((user.pinLockedUntil.getTime() - Date.now()) / 60000);
+    throw new ForbiddenError(`Too many failed PIN attempts. Try again in ${minsLeft} minute(s).`);
+  }
+
   const hashToCheck = user.loginPinHash ?? user.passwordHash;
   if (!hashToCheck) {
     throw new UnauthorizedError('4-digit PIN is not set for this account. Please use OTP login.');
@@ -287,11 +292,49 @@ export async function loginWithPin(params: {
 
   const matched = await verifyPassword(params.pin, hashToCheck);
   if (!matched) {
+    user.pinFailedAttempts = (user.pinFailedAttempts ?? 0) + 1;
+    if (user.pinFailedAttempts >= 5) {
+      user.pinLockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+      user.pinFailedAttempts = 0;
+    }
+    await user.save();
     throw new UnauthorizedError('Invalid mobile number or 4-digit PIN');
+  }
+
+  if (user.pinFailedAttempts > 0 || user.pinLockedUntil) {
+    user.pinFailedAttempts = 0;
+    user.pinLockedUntil = undefined;
+    await user.save();
   }
 
   const tokens = await issueAuthTokens(user);
   return { user: mapUserToDTO(user), tokens };
+}
+
+export async function changeUserPin(params: {
+  userId: string;
+  currentPin?: string;
+  newPin: string;
+}): Promise<void> {
+  const user = await UserModel.findById(params.userId).select('+loginPinHash +passwordHash');
+  if (!user) throw new UnauthorizedError('User not found');
+
+  const existingHash = user.loginPinHash ?? user.passwordHash;
+  if (existingHash && !user.mustChangePin) {
+    if (!params.currentPin) {
+      throw new BadRequestError('Current PIN is required');
+    }
+    const ok = await verifyPassword(params.currentPin, existingHash);
+    if (!ok) throw new UnauthorizedError('Current PIN is incorrect');
+  }
+
+  const newHash = await hashPassword(params.newPin);
+  user.loginPinHash = newHash;
+  user.mustChangePin = false;
+  user.pinFailedAttempts = 0;
+  user.pinLockedUntil = undefined;
+  user.tokenVersion += 1;
+  await user.save();
 }
 
 export async function rotateRefreshToken(rawRefreshToken: string): Promise<AuthTokens> {

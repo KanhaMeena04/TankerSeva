@@ -10,10 +10,12 @@ import { sendSuccess } from '../../utils/response.js';
 import { mapUserToDTO } from '../auth/auth.service.js';
 import { UserModel } from '../users/user.model.js';
 import { CustomerProfileModel } from './customerProfile.model.js';
+import { customerBusinessRouter } from './customerBusiness.routes.js';
 
 export const customerRouter = Router();
 
 customerRouter.use(authenticate, requireRoles(USER_ROLES.CUSTOMER));
+customerRouter.use(customerBusinessRouter);
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),

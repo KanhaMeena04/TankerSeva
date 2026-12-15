@@ -16,6 +16,7 @@ import {
   SupportAdminPage,
 } from './pages/GovernancePages';
 import { SocietyPlansPage } from './pages/SocietyPlansPage';
+import { B2BManagementPage } from './pages/B2BManagementPage';
 import { FleetPage, SuppliersPage } from './pages/SuppliersAndFleetPages';
 import { useAdminAuthStore } from './store/authStore';
 
@@ -54,6 +55,7 @@ export function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/bookings" element={<BookingsControlPage />} />
             <Route path="/society-plans" element={<SocietyPlansPage />} />
+            <Route path="/b2b" element={<B2BManagementPage />} />
             <Route path="/cities" element={<CitiesPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/fleet" element={<FleetPage />} />
