@@ -54,6 +54,26 @@ subscriptionRouter.post(
   }
 );
 
+subscriptionRouter.patch(
+  '/plans/:id',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_WRITE),
+  validateBody(createSubscriptionPlanSchema.partial()),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await SubscriptionPlanModel.findByIdAndUpdate(
+        req.params.id,
+        { $set: req.body },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('SubscriptionPlan');
+      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Supplier plan updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 subscriptionRouter.post(
   '/subscribe',
   authenticate,

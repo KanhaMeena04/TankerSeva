@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { api } from '../src/services/api';
+import { customerHttpClient as api } from '../src/services/api';
 
 interface Plan {
   id: string;
@@ -26,17 +26,25 @@ export default function SubscriptionsScreen() {
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [activeSub, setActiveSub] = useState<Record<string, unknown> | null>(null);
+  const [schedules, setSchedules] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [frequency, setFrequency] = useState<'DAILY' | 'ALTERNATE_DAYS' | 'WEEKLY' | 'MONTHLY'>('DAILY');
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [plansRes, meRes] = await Promise.all([
-        api.get<Plan[]>('/subscriptions/customer-plans'),
-        api.get<Record<string, unknown> | null>('/subscriptions/customer-me').catch(() => null),
+      setErrorMsg(null);
+      const [plansRes, meRes, recRes] = await Promise.all([
+        api.get<Plan[]>('/subscriptions/customer-plans').catch(() => ({ data: [] as Plan[] })),
+        api.get<Record<string, unknown> | null>('/subscriptions/customer-me').catch(() => ({ data: null })),
+        api.get<Record<string, unknown>[]>('/subscriptions/recurring').catch(() => ({ data: [] as Record<string, unknown>[] })),
       ]);
-      setPlans(plansRes ?? []);
-      setActiveSub(meRes ?? null);
+      setPlans(plansRes?.data ?? []);
+      setActiveSub(meRes?.data ?? null);
+      setSchedules(recRes?.data ?? []);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to load subscription plans.');
     } finally {
       setLoading(false);
     }
@@ -78,6 +86,21 @@ export default function SubscriptionsScreen() {
             </View>
           )}
 
+          {errorMsg && (
+            <View style={[styles.card, { borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }]}>
+              <Text style={{ color: '#B91C1C', fontSize: 13 }}>{errorMsg}</Text>
+            </View>
+          )}
+
+          {plans.length === 0 && !errorMsg && (
+            <View style={styles.card}>
+              <Text style={styles.planName}>Plans Coming Soon</Text>
+              <Text style={styles.benefit}>
+                Basic (Free), Smart, and Premium plans are managed by Admin and will appear here once published.
+              </Text>
+            </View>
+          )}
+
           {plans.map((p) => (
             <View key={p.id} style={styles.card}>
               <Text style={styles.tier}>{p.tier}</Text>
@@ -96,6 +119,42 @@ export default function SubscriptionsScreen() {
               </TouchableOpacity>
             </View>
           ))}
+
+          <View style={styles.card}>
+            <Text style={styles.planName}>Recurring Water Delivery</Text>
+            <Text style={styles.benefit}>Automate Daily, Alternate Days, Weekly, or Monthly deliveries.</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {(['DAILY', 'ALTERNATE_DAYS', 'WEEKLY', 'MONTHLY'] as const).map((f) => (
+                <TouchableOpacity
+                  key={f}
+                  onPress={() => setFrequency(f)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    backgroundColor: frequency === f ? '#0878C9' : '#F2FAFD',
+                    borderWidth: 1,
+                    borderColor: '#D9E8EF',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: frequency === f ? '#FFFFFF' : '#123456' }}>
+                    {f.replace('_', ' ')}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {schedules.length === 0 ? (
+              <Text style={[styles.benefit, { marginTop: 10 }]}>No active recurring schedules yet.</Text>
+            ) : (
+              schedules.map((s) => (
+                <View key={String(s.id)} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#D9E8EF' }}>
+                  <Text style={{ fontWeight: '700', color: '#123456', fontSize: 13 }}>
+                    {String(s.capacityLiters)}L • {String(s.frequency)} • {String(s.status)}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
         </ScrollView>
       )}
     </SafeAreaView>

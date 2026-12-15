@@ -426,6 +426,36 @@ export default function CustomerHomeScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
         </Pressable>
 
+        {/* Corporate & Business Water Supply */}
+        <Pressable
+          style={styles.societyCenterTab}
+          onPress={() => router.push('/b2b' as never)}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
+            <Ionicons name="briefcase-outline" size={20} color={COLORS.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionTitle}>Corporate &amp; Business Water Supply</Text>
+            <Text style={styles.actionSub}>Hotels, Hospitals, Factories, Schools &amp; Offices</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
+        </Pressable>
+
+        {/* Customer Plans & Recurring Subscriptions */}
+        <Pressable
+          style={styles.societyCenterTab}
+          onPress={() => router.push('/subscriptions' as never)}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
+            <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionTitle}>Water Plans &amp; Recurring Delivery</Text>
+            <Text style={styles.actionSub}>Basic Free, Smart &amp; Premium • Daily/Weekly</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#009F9A" />
+        </Pressable>
+
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>

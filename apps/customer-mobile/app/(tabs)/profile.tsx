@@ -214,6 +214,24 @@ export default function CustomerProfileScreen() {
       sub: 'View transactions, invoices and receipts',
     },
     {
+      key: 'SUBSCRIPTIONS' as never,
+      icon: 'ribbon-outline',
+      rightIcon: 'ribbon',
+      rightColor: '#0878C9',
+      rightBg: '#E0F2FE',
+      title: 'Water Subscriptions',
+      sub: 'Basic, Smart & Premium recurring plans',
+    },
+    {
+      key: 'B2B' as never,
+      icon: 'business-outline',
+      rightIcon: 'business',
+      rightColor: '#009F9A',
+      rightBg: '#D8F5F0',
+      title: 'Business & B2B Water',
+      sub: 'Bulk enquiries, quotations & contracts',
+    },
+    {
       key: 'SUPPORT',
       icon: 'headset-outline',
       rightIcon: 'chatbubbles',
@@ -400,7 +418,17 @@ export default function CustomerProfileScreen() {
             {menuItems.map((m, idx) => (
               <Pressable
                 key={m.title}
-                onPress={() => setActiveSheet(m.key)}
+                onPress={() => {
+                  if ((m.key as string) === 'SUBSCRIPTIONS') {
+                    router.push('/subscriptions' as never);
+                    return;
+                  }
+                  if ((m.key as string) === 'B2B') {
+                    router.push('/b2b' as never);
+                    return;
+                  }
+                  setActiveSheet(m.key);
+                }}
                 style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
               >
                 <View style={styles.menuIcon}>

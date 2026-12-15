@@ -272,3 +272,42 @@ customerSubscriptionRouter.post(
     }
   }
 );
+
+// Admin: edit/toggle customer subscription plan
+customerSubscriptionRouter.patch(
+  '/customer-plans/:id',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_WRITE),
+  validateBody(createCustomerPlanSchema.partial()),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await CustomerSubscriptionPlanModel.findByIdAndUpdate(
+        req.params.id,
+        { $set: req.body },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('CustomerSubscriptionPlan');
+      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Customer plan updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Admin: recurring schedule job visibility & execution logs
+customerSubscriptionRouter.get(
+  '/admin/recurring-jobs',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const jobs = await RecurringScheduleModel.find()
+        .sort({ nextRunAt: 1 })
+        .limit(100)
+        .lean();
+      sendSuccess(res, jobs.map((j) => ({ ...j, id: String(j._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);

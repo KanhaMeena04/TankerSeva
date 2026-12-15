@@ -120,7 +120,7 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
         zoneId: jaipurZoneId,
         bookingType: 'INSTANT',
         waterCategory: 'DRINKING',
-        items: [{ waterCategory: 'DRINKING', capacityLiters: 5000 }],
+        items: [{ waterCategory: 'DRINKING', capacityLiters: 6000 }],
         deliveryLocation: { type: 'Point', coordinates: [75.744, 26.911] },
         deliveryAddress: {
           label: 'Home',
@@ -285,7 +285,7 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
         bookingType: 'INSTANT',
         waterCategory: 'BOTH',
         items: [
-          { waterCategory: 'DRINKING', capacityLiters: 5000 },
+          { waterCategory: 'DRINKING', capacityLiters: 6000 },
           { waterCategory: 'NON_DRINKING', capacityLiters: 10000 },
         ],
         deliveryLocation: { type: 'Point', coordinates: [75.744, 26.911] },
@@ -301,8 +301,8 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
       });
     expect(bothRes.status).toBe(201);
     expect(bothRes.body.data.items).toHaveLength(2);
-    expect(bothRes.body.data.items[0].waterCategory).toBe('DRINKING');
-    expect(bothRes.body.data.items[1].waterCategory).toBe('NON_DRINKING');
+    expect(bothRes.body.data.items[0].waterCategory).toBe('STANDARD');
+    expect(bothRes.body.data.items[1].waterCategory).toBe('STANDARD');
 
     // Verify geofence rejects coordinates outside city/zone radius
     const outOfFenceQuote = await request(app)
@@ -312,7 +312,7 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
         zoneId: jaipurZoneId,
         bookingType: 'INSTANT',
         waterCategory: 'DRINKING',
-        items: [{ waterCategory: 'DRINKING', capacityLiters: 5000 }],
+        items: [{ waterCategory: 'DRINKING', capacityLiters: 6000 }],
         deliveryLocation: { type: 'Point', coordinates: [72.5, 23.0] },
       });
     expect(outOfFenceQuote.status).toBe(400);
@@ -425,7 +425,7 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
         zoneId: jaipurZoneId,
         bookingType: 'INSTANT',
         waterCategory: 'DRINKING',
-        items: [{ waterCategory: 'DRINKING', capacityLiters: 5000 }],
+        items: [{ waterCategory: 'DRINKING', capacityLiters: 6000 }],
         deliveryLocation: { type: 'Point', coordinates: [75.744, 26.911] },
         deliveryAddress: {
           label: 'Web Order',

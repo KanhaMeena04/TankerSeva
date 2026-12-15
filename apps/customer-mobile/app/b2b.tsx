@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { api } from '../src/services/api';
+import { customerHttpClient as api } from '../src/services/api';
 
 export default function B2BScreen() {
   const router = useRouter();
@@ -26,8 +26,8 @@ export default function B2BScreen() {
       api.get<Record<string, unknown>[]>('/b2b/quotations/me').catch(() => []),
       api.get<Record<string, unknown>[]>('/b2b/contracts/me').catch(() => []),
     ]);
-    setQuotations(qRes ?? []);
-    setContracts(cRes ?? []);
+    setQuotations((qRes as { data?: Record<string, unknown>[] })?.data ?? []);
+    setContracts((cRes as { data?: Record<string, unknown>[] })?.data ?? []);
   };
 
   useEffect(() => {

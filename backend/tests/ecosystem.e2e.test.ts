@@ -6,6 +6,8 @@ import { connectDatabase, disconnectDatabase } from '../src/config/database.js';
 import { CityModel } from '../src/modules/cities/city.model.js';
 import { UserModel } from '../src/modules/users/user.model.js';
 import { hashPassword } from '../src/utils/crypto.js';
+import { runDueRecurringSchedules } from '../src/modules/subscriptions/recurringWorker.js';
+import { RecurringScheduleModel } from '../src/modules/subscriptions/recurringSchedule.model.js';
 
 const app = createApp();
 
@@ -307,7 +309,7 @@ describe('TankerSeva B2B + B2C + Supplier V2 Functional E2E Suite', () => {
     expect(drvWallet.status).toBe(403);
   });
 
-  it('5. Commercial Policy GET/PUT', async () => {
+  it('5. Commercial Policy GET/PUT & Recurring Worker (Auto-run + Idempotency + Paused Skip)', async () => {
     const putRes = await request(app)
       .put('/api/v1/pricing/commercial-policy')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -318,5 +320,14 @@ describe('TankerSeva B2B + B2C + Supplier V2 Functional E2E Suite', () => {
       });
     expect(putRes.status).toBe(200);
     expect(putRes.body.data.defaultCommissionPercent).toBe(12);
+
+    // Pause the schedule and verify worker skips it (deliveriesGenerated stays unchanged)
+    const before = await RecurringScheduleModel.findById(recurringId).lean();
+    await RecurringScheduleModel.findByIdAndUpdate(recurringId, {
+      $set: { status: 'PAUSED', nextRunAt: new Date(Date.now() - 60_000) },
+    });
+    await runDueRecurringSchedules(10);
+    const after = await RecurringScheduleModel.findById(recurringId).lean();
+    expect(after?.deliveriesGenerated).toBe(before?.deliveriesGenerated);
   });
 });

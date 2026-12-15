@@ -58,6 +58,13 @@ const NAV_ITEMS: NavItem[] = [
     section: 'OPERATIONS',
   },
   {
+    to: '/dynamic-config',
+    label: 'Commercial & Plans',
+    icon: Crown,
+    permission: PERMISSIONS.PRICING_READ,
+    section: 'FINANCE & GROWTH',
+  },
+  {
     to: '/society-plans',
     label: 'Society Plans',
     icon: ShieldCheck,

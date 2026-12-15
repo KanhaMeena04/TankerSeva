@@ -26,6 +26,16 @@ export interface IRecurringSchedule extends Document {
   nextRunAt?: Date;
   lastGeneratedAt?: Date;
   lastGeneratedBookingId?: mongoose.Types.ObjectId;
+  processingLockUntil?: Date;
+  lockOwner?: string;
+  retryCount: number;
+  lastError?: string;
+  executionLogs: Array<{
+    runAt: Date;
+    status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
+    bookingId?: mongoose.Types.ObjectId;
+    message?: string;
+  }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,6 +74,18 @@ const recurringScheduleSchema = new Schema<IRecurringSchedule>(
     nextRunAt: { type: Date, index: true },
     lastGeneratedAt: { type: Date },
     lastGeneratedBookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
+    processingLockUntil: { type: Date, index: true },
+    lockOwner: { type: String },
+    retryCount: { type: Number, default: 0 },
+    lastError: { type: String },
+    executionLogs: [
+      {
+        runAt: { type: Date, default: Date.now },
+        status: { type: String, enum: ['SUCCESS', 'FAILED', 'SKIPPED'] },
+        bookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
+        message: { type: String },
+      },
+    ],
   },
   { timestamps: true, collection: 'recurring_schedules' }
 );

@@ -6,6 +6,10 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { closeRedis } from './config/redis.js';
 import { startBackgroundJobs, stopBackgroundJobs } from './jobs/scheduler.js';
+import {
+  startRecurringScheduleWorker,
+  stopRecurringScheduleWorker,
+} from './modules/subscriptions/recurringWorker.js';
 import { clearAllDelayedTasks } from './queues/queueManager.js';
 import { initSocketServer } from './sockets/socketServer.js';
 
@@ -30,6 +34,7 @@ async function bootstrap(): Promise<void> {
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);
   startBackgroundJobs();
+  startRecurringScheduleWorker();
 
   httpServer.listen(env.PORT, () => {
     logger.info(
@@ -42,6 +47,7 @@ async function bootstrap(): Promise<void> {
     logger.info({ signal }, 'Graceful shutdown initiated');
     clearAllDelayedTasks();
     stopBackgroundJobs();
+    stopRecurringScheduleWorker();
     httpServer.close(async () => {
       await disconnectDatabase();
       await closeRedis();
