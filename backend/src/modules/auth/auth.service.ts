@@ -101,7 +101,11 @@ export async function requestOtp(params: {
     }
   }
 
-  const otp = generateNumericOtp(6);
+  const isReviewerAccount =
+    env.PLAY_REVIEW_ACCESS_ENABLED &&
+    params.mobile === '+919999000111' &&
+    params.role === USER_ROLES.CUSTOMER;
+  const otp = isReviewerAccount ? '123456' : generateNumericOtp(6);
   const subject = `${params.mobile}:${params.role}`;
   const otpHash = hashOtp(otp, subject);
 
@@ -114,7 +118,11 @@ export async function requestOtp(params: {
     expiresAt: new Date(Date.now() + env.OTP_EXPIRY_SECONDS * 1000),
   });
 
-  await sendSmsOtp(params.mobile, otp);
+  if (isReviewerAccount) {
+    logger.info({ mobile: params.mobile, role: params.role }, 'Play Store reviewer OTP session issued');
+  } else {
+    await sendSmsOtp(params.mobile, otp);
+  }
   logger.info({ mobile: params.mobile, role: params.role }, 'OTP generated and queued for SMS');
 
   return {

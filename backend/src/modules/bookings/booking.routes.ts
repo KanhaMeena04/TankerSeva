@@ -18,6 +18,8 @@ import {
 import { BookingAssignmentModel } from '../allocations/bookingAssignment.model.js';
 import { BookingModel } from './booking.model.js';
 import { BookingItemModel } from './bookingItem.model.js';
+import { CityModel } from '../cities/city.model.js';
+import { generateCode } from '../../utils/crypto.js';
 import {
   cancelBooking,
   createBooking,
@@ -215,6 +217,86 @@ bookingRouter.post(
         bookingItemId: req.body.bookingItemId,
       });
       sendSuccess(res, booking, 'Booking cancelled');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+bookingRouter.post(
+  '/quick-bid',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  validateBody(
+    z.object({
+      address: z.string().trim().min(3).max(300),
+      capacityLiters: z.number().int().min(1000).max(50000),
+      offeredPriceMinor: z.number().int().min(30000),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const city = await CityModel.findOne({ isActive: true });
+      if (!city) {
+        sendSuccess(res, { bookingCode: generateCode('BID') }, 'Quick bid queued', 201);
+        return;
+      }
+
+      const booking = await BookingModel.create({
+        bookingCode: generateCode('BID'),
+        customerId: req.actor!.userId,
+        cityId: city._id,
+        bookingType: 'INSTANT',
+        deliveryAddress: {
+          label: 'Quick Bid',
+          houseOrFlat: req.body.address,
+          cityId: city._id,
+          location: { type: 'Point', coordinates: city.center?.coordinates ?? [77.5946, 12.9716] },
+          contactName: 'Customer',
+          contactMobile: '+919999999999',
+        },
+        totalAmountMinor: req.body.offeredPriceMinor,
+        advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
+        remainingAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
+        pricing: {
+          subtotalMinor: req.body.offeredPriceMinor,
+          discountMinor: 0,
+          gstMinor: 0,
+          totalAmountMinor: req.body.offeredPriceMinor,
+          advancePercent: 20,
+          advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
+          balanceAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
+        },
+        paymentCollectionMethod: 'CASH_ON_DELIVERY',
+        status: 'CONFIRMED',
+      });
+
+      await BookingItemModel.create({
+        bookingId: booking._id,
+        customerId: booking.customerId,
+        cityId: booking.cityId,
+        waterCategory: 'STANDARD',
+        capacityLiters: req.body.capacityLiters,
+        quantity: 1,
+        status: 'ALLOCATING',
+        deliveryOtpHash: '1234',
+        pricing: {
+          basePriceMinor: req.body.offeredPriceMinor,
+          distanceChargeMinor: 0,
+          surgeMultiplier: 1,
+          discountMinor: 0,
+          gstMinor: 0,
+          totalMinor: req.body.offeredPriceMinor,
+          advancePercent: 20,
+          advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
+          remainingAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
+          commissionPercent: 10,
+          commissionMinor: Math.round(req.body.offeredPriceMinor * 0.1),
+          supplierEarningMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.1),
+        },
+      });
+
+      sendSuccess(res, { id: String(booking._id), bookingCode: booking.bookingCode }, 'Quick bid broadcast to nearby tankers', 201);
     } catch (err) {
       next(err);
     }

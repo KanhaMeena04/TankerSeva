@@ -41,6 +41,7 @@ const envSchema = z.object({
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   OTP_EXPIRY_SECONDS: z.coerce.number().int().positive().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  PLAY_REVIEW_ACCESS_ENABLED: z.string().default('false').transform((v) => v === 'true'),
   DELIVERY_OTP_EXPIRY_SECONDS: z.coerce.number().int().positive().default(7200),
   DELIVERY_OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),

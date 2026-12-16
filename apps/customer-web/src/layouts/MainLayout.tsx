@@ -295,8 +295,9 @@ export function MainLayout() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link to="/faqs" className="hover:text-white">FAQs</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact Support</Link></li>
-              <li><Link to="/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
-              <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+              <li><a href="https://www.4oclocktechnologies.in/tankerseva/terms" target="_blank" rel="noreferrer" className="hover:text-white">Terms &amp; Conditions</a></li>
+              <li><a href="https://www.4oclocktechnologies.in/tankerseva/privacy" target="_blank" rel="noreferrer" className="hover:text-white">Privacy Policy</a></li>
+              <li><a href="https://www.4oclocktechnologies.in/tankerseva/delete-account" target="_blank" rel="noreferrer" className="hover:text-white">Account Deletion</a></li>
               <li><Link to="/refund-policy" className="hover:text-white">Refund &amp; Cancellation</Link></li>
               <li className="flex items-center gap-1.5 pt-1 text-[#0878C9]">
                 <PhoneCall className="h-4 w-4" /> {supportPhone}

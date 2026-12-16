@@ -223,13 +223,13 @@ export default function CustomerProfileScreen() {
       sub: 'Basic, Smart & Premium recurring plans',
     },
     {
-      key: 'B2B' as never,
-      icon: 'business-outline',
-      rightIcon: 'business',
+      key: 'DASHBOARD' as never,
+      icon: 'stats-chart-outline',
+      rightIcon: 'stats-chart',
       rightColor: '#009F9A',
       rightBg: '#D8F5F0',
-      title: 'Business & B2B Water',
-      sub: 'Bulk enquiries, quotations & contracts',
+      title: 'My Dashboard',
+      sub: 'Contracts, tanker progress, supplier & dues',
     },
     {
       key: 'SUPPORT',
@@ -423,8 +423,8 @@ export default function CustomerProfileScreen() {
                     router.push('/subscriptions' as never);
                     return;
                   }
-                  if ((m.key as string) === 'B2B') {
-                    router.push('/b2b' as never);
+                  if ((m.key as string) === 'DASHBOARD') {
+                    router.push('/dashboard' as never);
                     return;
                   }
                   setActiveSheet(m.key);

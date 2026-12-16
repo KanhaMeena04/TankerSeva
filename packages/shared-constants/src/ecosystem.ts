@@ -1,3 +1,12 @@
+export const LEGAL_URLS = {
+  WEBSITE_URL: 'https://www.4oclocktechnologies.in/tankerseva',
+  PRIVACY_POLICY_URL: 'https://www.4oclocktechnologies.in/tankerseva/privacy',
+  TERMS_URL: 'https://www.4oclocktechnologies.in/tankerseva/terms',
+  ACCOUNT_DELETION_URL: 'https://www.4oclocktechnologies.in/tankerseva/delete-account',
+  PARENT_COMPANY: '4 O\'Clock Technologies',
+  PRODUCT_BRAND: 'TankerSeva',
+} as const;
+
 export const SUPPLIER_TYPES = {
   INDIVIDUAL_OWNER: 'INDIVIDUAL_OWNER',
   MULTIPLE_TANKER_OWNER: 'MULTIPLE_TANKER_OWNER',

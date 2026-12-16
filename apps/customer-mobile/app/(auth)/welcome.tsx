@@ -42,7 +42,7 @@ const SLIDES: OnboardingSlide[] = [
     titleLine1: 'Water Supply,',
     titleLead: 'Anytime, ',
     titleHighlight: 'Anywhere',
-    desc: 'Book verified water tankers for your home, business or site with ease.',
+    desc: 'Book a water tanker in just a few taps at your home, business, or construction site.',
     image: require('../../assets/spl1.png'),
   },
   {
@@ -627,7 +627,8 @@ const styles = StyleSheet.create({
   },
   slideBody: {
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 12,
   },
   textBlockTop: {
     paddingHorizontal: 26,

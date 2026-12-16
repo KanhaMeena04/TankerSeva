@@ -441,6 +441,21 @@ export default function CustomerHomeScreen() {
           </Pressable>
         </View>
 
+        {/* Rapido-style Quick Bid / Offer Your Price */}
+        <Pressable
+          style={styles.societyCenterTab}
+          onPress={() => router.push('/quick-bid' as never)}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
+            <Ionicons name="flash-outline" size={20} color="#0878C9" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
+            <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#0878C9" />
+        </Pressable>
+
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>
