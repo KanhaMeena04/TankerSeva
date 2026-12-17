@@ -13,8 +13,8 @@ export default function SupplierRootLayout() {
   const initialize = useSupplierAuthStore((s) => s.initialize);
 
   useEffect(() => {
-    void initialize();
-    void configureSupplierNotifications();
+    void initialize().catch(() => undefined);
+    void Promise.resolve(configureSupplierNotifications()).catch(() => undefined);
   }, [initialize]);
 
   return (
