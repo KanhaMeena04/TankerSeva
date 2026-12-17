@@ -11,11 +11,31 @@ function normalizeSmsRecipient(mobile: string): string {
 
 export async function sendSmsOtp(mobile: string, otp: string): Promise<boolean> {
   if (env.NODE_ENV === 'test') return false;
+  const recipient = normalizeSmsRecipient(mobile);
+
+  if (env.TWOFACTOR_API_KEY) {
+    try {
+      const url = `https://2factor.in/API/V1/${env.TWOFACTOR_API_KEY}/SMS/${recipient}/${encodeURIComponent(otp)}`;
+      const res = (await fetch(url, { method: 'GET' })) as unknown as {
+        ok: boolean;
+        status: number;
+        text: () => Promise<string>;
+      };
+      if (res.ok) {
+        logger.info({ mobile }, '2Factor SMS OTP sent');
+        return true;
+      }
+      const errText = await res.text();
+      logger.warn({ status: res.status, errText, mobile }, '2Factor SMS dispatch failed');
+    } catch (err) {
+      logger.warn({ err, mobile }, '2Factor SMS dispatch error');
+    }
+  }
+
   const cfg = await getIntegrationConfig();
   if (!cfg.brevoApiKey) return false;
 
   try {
-    const recipient = normalizeSmsRecipient(mobile);
     const res = (await fetch('https://api.brevo.com/v3/transactionalSMS/sms', {
       method: 'POST',
       headers: {

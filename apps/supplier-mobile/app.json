@@ -16,7 +16,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "in.fouroclocktechnologies.tankerseva.partner",
       "infoPlist": {
-        "UIBackgroundModes": ["location"],
+        "UIBackgroundModes": [
+          "location"
+        ],
         "NSLocationWhenInUseUsageDescription": "Used to track active tanker deliveries.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Used for live GPS tracking while delivering an active water tanker trip."
       }
@@ -31,7 +33,12 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE"
+        "FOREGROUND_SERVICE",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "plugins": [
@@ -50,6 +57,12 @@
         }
       ],
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "26faf83f-5923-4b54-af39-788f6f298ff7"
+      }
+    }
   }
 }
