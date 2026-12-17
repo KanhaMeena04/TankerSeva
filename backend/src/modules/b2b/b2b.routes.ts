@@ -175,6 +175,56 @@ b2bRouter.get(
   }
 );
 
+// Supplier: view upcoming B2B contract opportunities & submit bid
+b2bRouter.get(
+  '/supplier/opportunities',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BContractModel.find({
+        status: { $in: [B2B_CONTRACT_STATUSES.ACTIVE, B2B_CONTRACT_STATUSES.PENDING_AGREEMENT] },
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+      sendSuccess(res, list.map((c) => ({ ...c, id: String(c._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/supplier/opportunities/:contractId/bid',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(z.object({ proposedRateMinor: z.number().int().min(100).optional(), notes: z.string().trim().max(300).optional() })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.contractId);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'SUPPLIER_CONTRACT_BID',
+        resourceType: 'B2BContract',
+        resourceId: String(contract._id),
+        afterState: { supplierId: req.actor!.supplierId, ...req.body },
+      });
+
+      sendSuccess(
+        res,
+        { contractId: String(contract._id), contractNumber: contract.contractNumber, bidSubmitted: true },
+        'Contract bid submitted to Admin for review',
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Admin B2B Management
 b2bRouter.get(
   '/admin/enquiries',
@@ -305,6 +355,56 @@ b2bRouter.get(
     try {
       const list = await B2BInvoiceModel.find().sort({ createdAt: -1 }).lean();
       sendSuccess(res, list.map((i) => ({ ...i, id: String(i._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Supplier: view upcoming B2B contract opportunities & submit bid
+b2bRouter.get(
+  '/supplier/opportunities',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const list = await B2BContractModel.find({
+        status: { $in: [B2B_CONTRACT_STATUSES.ACTIVE, B2B_CONTRACT_STATUSES.PENDING_AGREEMENT] },
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+      sendSuccess(res, list.map((c) => ({ ...c, id: String(c._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/supplier/opportunities/:contractId/bid',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(z.object({ proposedRateMinor: z.number().int().min(100).optional(), notes: z.string().trim().max(300).optional() })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.contractId);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'SUPPLIER_CONTRACT_BID',
+        resourceType: 'B2BContract',
+        resourceId: String(contract._id),
+        afterState: { supplierId: req.actor!.supplierId, ...req.body },
+      });
+
+      sendSuccess(
+        res,
+        { contractId: String(contract._id), contractNumber: contract.contractNumber, bidSubmitted: true },
+        'Contract bid submitted to Admin for review',
+        201
+      );
     } catch (err) {
       next(err);
     }
