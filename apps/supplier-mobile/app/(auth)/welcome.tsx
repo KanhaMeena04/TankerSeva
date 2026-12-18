@@ -1,23 +1,27 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../../src/theme/colors';
 
 const SLIDES = [
   {
-    badge: 'PARTNER WITH TANKERSEVA',
-    title: 'More Trips Near Your Base. Less Idle Time.',
-    desc: 'Receive pre-confirmed bookings from homes and housing societies in your active zones with real-time order alerts.',
+    badge: 'BECOME A TANKERSEVA PARTNER',
+    title: 'Water Supply,\nPartnered With You',
+    desc: 'Receive pre-confirmed tanker booking opportunities from homes, societies, and businesses in your active zones.',
+    image: require('../../assets/spl1.png'),
   },
   {
-    badge: 'FLEET & DRIVER CONTROL',
-    title: 'Duty ON/OFF Toggle & One Trip Per Driver',
-    desc: 'Go online or offline anytime. Assign your tankers and drivers cleanly with dedicated Driver Mode navigation.',
+    badge: 'MANAGE TANKERS & DRIVERS',
+    title: 'Fleet & Driver Control\nin One App',
+    desc: 'Manage single or multiple tankers, assign drivers cleanly, and monitor live delivery progress.',
+    image: require('../../assets/spl2.png'),
   },
   {
-    badge: 'DAILY 9 PM PAYOUTS',
-    title: 'Automated Bank Settlements & Cash Tracking',
-    desc: 'Track online advance, gate UPI/cash collections, and daily 9 PM bank settlements directly inside your wallet.',
+    badge: 'GROW YOUR EARNINGS',
+    title: 'Transparent Payouts\n& Bulk Contracts',
+    desc: 'Track daily earnings, cash/UPI collections, bank settlements, and high-value B2B contract opportunities.',
+    image: require('../../assets/spl3.png'),
   },
 ];
 
@@ -35,22 +39,29 @@ export default function SupplierWelcomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.topRow}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={styles.brandRow}>
           <Image
             source={require('../../assets/logo.png')}
-            style={{ width: 38, height: 38, borderRadius: 10 }}
+            style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.brand}>TankerSeva Partner</Text>
+          <View>
+            <Text style={styles.brand}>TankerSeva</Text>
+            <Text style={styles.brandSub}>PARTNER APP</Text>
+          </View>
         </View>
-        <Pressable onPress={() => router.replace('/(auth)/login')}>
+        <Pressable onPress={() => router.replace('/(auth)/login')} hitSlop={10}>
           <Text style={styles.skip}>Skip</Text>
         </Pressable>
       </View>
 
       <View style={styles.center}>
+        <View style={styles.imageWrap}>
+          <Image source={current.image} style={styles.heroImage} resizeMode="contain" />
+        </View>
+
         <View style={styles.heroCard}>
           <Text style={styles.badge}>{current.badge}</Text>
           <Text style={styles.title}>{current.title}</Text>
@@ -70,7 +81,7 @@ export default function SupplierWelcomeScreen() {
       <View style={styles.footer}>
         <Pressable style={styles.primaryBtn} onPress={handleNext}>
           <Text style={styles.primaryBtnText}>
-            {step === SLIDES.length - 1 ? 'Login or Register Partner' : 'Next'}
+            {step === SLIDES.length - 1 ? 'Get Started →' : 'Next →'}
           </Text>
         </Pressable>
       </View>
@@ -79,30 +90,110 @@ export default function SupplierWelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.primary, justifyContent: 'space-between', padding: 24 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
-  brand: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
-  skip: { fontSize: 14, fontWeight: '700', color: COLORS.sand },
-  center: { flex: 1, justifyContent: 'center' },
-  heroCard: {
-    backgroundColor: 'rgba(227, 220, 210, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(227, 220, 210, 0.25)',
-    borderRadius: 24,
-    padding: 28,
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    justifyContent: 'space-between',
   },
-  badge: { fontSize: 11, fontWeight: '800', color: COLORS.secondary, letterSpacing: 1.2 },
-  title: { fontSize: 26, fontWeight: '900', color: '#FFFFFF', marginTop: 12, lineHeight: 33 },
-  desc: { fontSize: 15, color: COLORS.sand, marginTop: 14, lineHeight: 22 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(227, 220, 210, 0.3)' },
-  dotActive: { width: 24, backgroundColor: COLORS.secondary },
-  footer: { paddingBottom: 12 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  logo: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+  },
+  brand: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  brandSub: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: 1,
+  },
+  skip: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 18,
+  },
+  imageWrap: {
+    height: 230,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.background,
+    borderRadius: 24,
+    padding: 12,
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroCard: {
+    gap: 8,
+  },
+  badge: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.primary,
+    letterSpacing: 0.8,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: COLORS.navy,
+    lineHeight: 32,
+  },
+  desc: {
+    fontSize: 14,
+    color: COLORS.muted,
+    lineHeight: 20,
+  },
+  dots: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.border,
+  },
+  dotActive: {
+    width: 24,
+    backgroundColor: COLORS.primary,
+  },
+  footer: {
+    paddingTop: 8,
+  },
   primaryBtn: {
-    backgroundColor: COLORS.secondary,
-    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
   },
-  primaryBtnText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  primaryBtnText: {
+    color: COLORS.surface,
+    fontSize: 16,
+    fontWeight: '700',
+  },
 });
