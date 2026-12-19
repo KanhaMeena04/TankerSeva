@@ -10,7 +10,6 @@ export default function SupplierWalletScreen() {
     queryKey: ['sup-wallet'],
     queryFn: () => supplierApi.suppliers.getWallet(),
   });
-
   const { data: settlementsRes } = useQuery({
     queryKey: ['sup-settlements'],
     queryFn: () => supplierApi.suppliers.listSettlements(),
