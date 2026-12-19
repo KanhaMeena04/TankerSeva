@@ -319,17 +319,17 @@ export default function BookingDetailsScreen() {
               const circleBg = step.isDanger
                 ? COLORS.danger
                 : step.isDone
-                  ? '#16A34A'
+                  ? COLORS.teal
                   : step.isActive
                     ? COLORS.teal
-                    : '#F1F5F9';
+                    : COLORS.background;
               const circleBorder = step.isDanger
                 ? COLORS.danger
                 : step.isDone
-                  ? '#16A34A'
+                  ? COLORS.teal
                   : step.isActive
                     ? COLORS.teal
-                    : '#CBD5E1';
+                    : COLORS.border;
               const iconColor =
                 step.isDone || step.isActive || step.isDanger ? COLORS.surface : '#64748B';
 
@@ -341,7 +341,7 @@ export default function BookingDetailsScreen() {
                         styles.stepLineLeft,
                         {
                           backgroundColor:
-                            i <= stepIndex && !isCancelled ? '#16A34A' : '#CBD5E1',
+                            i <= stepIndex && !isCancelled ? COLORS.teal : COLORS.border,
                         },
                       ]}
                     />
@@ -352,7 +352,7 @@ export default function BookingDetailsScreen() {
                         styles.stepLineRight,
                         {
                           backgroundColor:
-                            i < stepIndex && !isCancelled ? '#16A34A' : '#CBD5E1',
+                            i < stepIndex && !isCancelled ? COLORS.teal : COLORS.border,
                         },
                       ]}
                     />
@@ -450,10 +450,10 @@ export default function BookingDetailsScreen() {
                   styles.paymentPill,
                   {
                     backgroundColor: booking.paymentPaid
-                      ? '#DCFCE7'
+                      ? COLORS.sand
                       : isCancelled
-                        ? '#FEF3C7'
-                        : '#E4F2FC',
+                        ? COLORS.background
+                        : COLORS.background,
                   },
                 ]}
               >
@@ -462,9 +462,9 @@ export default function BookingDetailsScreen() {
                     styles.paymentPillText,
                     {
                       color: booking.paymentPaid
-                        ? '#15803D'
+                        ? COLORS.teal
                         : isCancelled
-                          ? '#B45309'
+                          ? COLORS.warning
                           : COLORS.primary,
                     },
                   ]}
@@ -564,18 +564,18 @@ export default function BookingDetailsScreen() {
               const isLast = idx === timeline.length - 1;
               const dotColor =
                 item.state === 'done'
-                  ? '#16A34A'
+                  ? COLORS.teal
                   : item.state === 'current'
                     ? COLORS.teal
                     : item.state === 'cancelled'
                       ? COLORS.danger
-                      : '#CBD5E1';
+                      : COLORS.border;
 
               return (
                 <View key={item.key} style={styles.timelineRow}>
                   <View style={styles.timelineRail}>
                     {item.state === 'done' ? (
-                      <View style={[styles.tlCircleFilled, { backgroundColor: '#16A34A' }]}>
+                      <View style={[styles.tlCircleFilled, { backgroundColor: COLORS.teal }]}>
                         <Ionicons name="checkmark" size={12} color={COLORS.surface} />
                       </View>
                     ) : item.state === 'cancelled' ? (
@@ -596,7 +596,7 @@ export default function BookingDetailsScreen() {
                           styles.tlLine,
                           {
                             backgroundColor:
-                              item.state === 'done' ? '#16A34A' : '#E2E8F0',
+                              item.state === 'done' ? COLORS.teal : '#E2E8F0',
                           },
                         ]}
                       />
@@ -607,7 +607,7 @@ export default function BookingDetailsScreen() {
                     <Text
                       style={[
                         styles.tlTitle,
-                        item.state === 'pending' && { color: '#475569' },
+                        item.state === 'pending' && { color: COLORS.muted },
                         item.state === 'cancelled' && { color: COLORS.danger },
                       ]}
                     >
@@ -631,7 +631,7 @@ export default function BookingDetailsScreen() {
         <Pressable
           style={[
             styles.primaryActionBtn,
-            isCancelled && { backgroundColor: '#475569' },
+            isCancelled && { backgroundColor: COLORS.muted },
           ]}
           onPress={() => router.push(`/delivery/${booking.itemId}`)}
         >
@@ -803,7 +803,7 @@ function InvoiceLine({
         style={[
           styles.invVal,
           bold && { fontWeight: '800', fontSize: 14.5 },
-          isDiscount && { color: '#15803D' },
+          isDiscount && { color: COLORS.teal },
         ]}
       >
         {isDiscount ? `-${formatInrCompact(Math.abs(amount))}` : formatInrCompact(amount)}
@@ -896,10 +896,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#EAF7F5',
+    backgroundColor: COLORS.background,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#C5EAE4',
+    borderColor: COLORS.border,
     paddingHorizontal: 14,
     paddingVertical: 13,
     ...CARD_SHADOW,
@@ -912,7 +912,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  idLabel: { fontSize: 11.5, fontWeight: '600', color: '#475569' },
+  idLabel: { fontSize: 11.5, fontWeight: '600', color: COLORS.muted },
   idValue: { fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 1 },
   headerStatusPill: {
     flexDirection: 'row',
@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
   stepLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#475569',
+    color: COLORS.muted,
     marginTop: 6,
     textAlign: 'center',
   },
@@ -970,9 +970,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#EAF7F5',
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
-    borderBottomColor: '#D4EFEA',
+    borderBottomColor: COLORS.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -986,11 +986,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: COLORS.background,
     gap: 10,
   },
   infoLabelCol: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  infoLabel: { fontSize: 12.5, color: '#475569', fontWeight: '500' },
+  infoLabel: { fontSize: 12.5, color: COLORS.muted, fontWeight: '500' },
   infoValueCol: { flex: 1.15, alignItems: 'flex-end' },
   infoValue: {
     fontSize: 12.5,
@@ -1005,8 +1005,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: '#BFE4DF',
-    backgroundColor: '#F2FBF9',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -1032,9 +1032,9 @@ const styles = StyleSheet.create({
     width: 54,
     height: 46,
     borderRadius: 9,
-    backgroundColor: '#F3F8FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#E5EFF5',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#E4F2FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1.5,
     borderColor: COLORS.primary,
     alignItems: 'center',
@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
   tlDetail: {
     flex: 0.9,
     fontSize: 11,
-    color: '#475569',
+    color: COLORS.muted,
     textAlign: 'right',
     paddingTop: 2,
   },
@@ -1142,7 +1142,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: COLORS.background,
   },
-  driverOptionActive: { borderColor: COLORS.primary, backgroundColor: '#E4F2FC' },
+  driverOptionActive: { borderColor: COLORS.primary, backgroundColor: COLORS.surface },
   driverOptionName: { fontSize: 14, fontWeight: '700', color: COLORS.navy },
   driverOptionPhone: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
 
@@ -1155,7 +1155,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   invRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  invLabel: { fontSize: 13, color: '#475569' },
+  invLabel: { fontSize: 13, color: COLORS.muted },
   invVal: { fontSize: 13, fontWeight: '700', color: COLORS.navy },
   invoiceDivider: { height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
   closeInvoiceBtn: {

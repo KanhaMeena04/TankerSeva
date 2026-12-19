@@ -244,25 +244,25 @@ export default function SupplierDashboardScreen() {
     {
       label: 'Add Tanker',
       route: '/fleet/add' as const,
-      bg: '#FFF4E6',
+      bg: COLORS.background,
       kind: 'tanker' as const,
     },
     {
       label: 'Add Driver',
       route: '/drivers' as const,
-      bg: '#E8F7F4',
+      bg: COLORS.background,
       kind: 'driver' as const,
     },
     {
       label: 'Bookings',
       route: '/(tabs)/bookings' as const,
-      bg: '#EAF4FC',
+      bg: COLORS.background,
       kind: 'bookings' as const,
     },
     {
       label: 'Wallet',
       route: '/(tabs)/wallet' as const,
-      bg: '#E8F8F3',
+      bg: COLORS.background,
       kind: 'wallet' as const,
     },
   ];
@@ -346,7 +346,7 @@ export default function SupplierDashboardScreen() {
                     <Ionicons
                       name={copiedId ? 'checkmark' : 'copy-outline'}
                       size={12}
-                      color={copiedId ? '#86EFAC' : '#D8EEF9'}
+                      color={copiedId ? COLORS.aqua : COLORS.sand}
                     />
                   )}
                 </Pressable>
@@ -361,7 +361,7 @@ export default function SupplierDashboardScreen() {
                 <View
                   style={[
                     styles.statusDot,
-                    { backgroundColor: isDutyOn ? '#22C55E' : '#94A3B8' },
+                    { backgroundColor: isDutyOn ? COLORS.teal : COLORS.muted },
                   ]}
                 />
                 <Text style={styles.onlineText}>{isDutyOn ? 'Online' : 'Offline'}</Text>
@@ -391,9 +391,9 @@ export default function SupplierDashboardScreen() {
               onPress={() => router.push('/(auth)/onboarding')}
             >
               <View style={styles.pendingIconWrap}>
-                <MaterialCommunityIcons name="shield-account" size={28} color="#C26A18" />
+                <MaterialCommunityIcons name="shield-account" size={28} color={COLORS.primary} />
                 <View style={styles.pendingClockBadge}>
-                  <Ionicons name="time" size={11} color="#C26A18" />
+                  <Ionicons name="time" size={11} color={COLORS.primary} />
                 </View>
               </View>
 
@@ -412,7 +412,7 @@ export default function SupplierDashboardScreen() {
                 </Text>
               </View>
 
-              <Ionicons name="chevron-forward" size={18} color="#9A4E12" />
+              <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
             </Pressable>
           )}
 
@@ -485,7 +485,7 @@ export default function SupplierDashboardScreen() {
           <View style={styles.kpiRows}>
             <View style={styles.kpiRow}>
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: '#E8F7F2', borderColor: '#CBEADF' }]}
+                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
                 onPress={() => router.push('/(tabs)/wallet')}
               >
                 <View style={styles.kpiIconBox}>
@@ -502,11 +502,11 @@ export default function SupplierDashboardScreen() {
               </Pressable>
 
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: '#FFF3E4', borderColor: '#F8DFC1' }]}
+                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
                 <View style={styles.kpiIconBox}>
-                  <MaterialCommunityIcons name="truck-outline" size={28} color="#D97706" />
+                  <MaterialCommunityIcons name="truck-outline" size={28} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.kpiValue}>{dash?.metrics.activeTrips ?? 0}</Text>
@@ -519,7 +519,7 @@ export default function SupplierDashboardScreen() {
 
             <View style={styles.kpiRow}>
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: '#EAF4FC', borderColor: '#CFE4F6' }]}
+                style={[styles.kpiCard, { backgroundColor: COLORS.background, borderColor: COLORS.border }]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
                 <View style={styles.kpiIconBox}>
@@ -534,11 +534,11 @@ export default function SupplierDashboardScreen() {
               </Pressable>
 
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: '#FCEEF1', borderColor: '#F4D5DC' }]}
+                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
                 <View style={styles.kpiIconBox}>
-                  <MaterialCommunityIcons name="calendar-check-outline" size={26} color="#DC2626" />
+                  <MaterialCommunityIcons name="calendar-check-outline" size={26} color={COLORS.danger} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.kpiValue}>{dash?.metrics.todayBookings ?? 0}</Text>
@@ -556,8 +556,8 @@ export default function SupplierDashboardScreen() {
               style={({ pressed }) => [styles.splitCard, pressed && styles.cardPressed]}
               onPress={() => router.push('/(tabs)/bookings')}
             >
-              <View style={[styles.splitIconCircle, { backgroundColor: '#FFF2DF' }]}>
-                <Ionicons name="flash" size={20} color="#D97706" />
+              <View style={[styles.splitIconCircle, { backgroundColor: COLORS.background }]}>
+                <Ionicons name="flash" size={20} color={COLORS.primary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.splitTitle}>Active Trips</Text>
@@ -575,7 +575,7 @@ export default function SupplierDashboardScreen() {
               style={({ pressed }) => [styles.splitCard, pressed && styles.cardPressed]}
               onPress={() => router.push('/(tabs)/fleet')}
             >
-              <View style={[styles.splitIconCircle, { backgroundColor: '#E6F7F3' }]}>
+              <View style={[styles.splitIconCircle, { backgroundColor: COLORS.background }]}>
                 <Ionicons name="calendar-outline" size={20} color={COLORS.teal} />
               </View>
               <View style={{ flex: 1 }}>
@@ -634,7 +634,7 @@ export default function SupplierDashboardScreen() {
                 <View style={[styles.quickIconWrap, { backgroundColor: item.bg }]}>
                   {item.kind === 'tanker' && (
                     <View>
-                      <MaterialCommunityIcons name="tanker-truck" size={26} color="#D97706" />
+                      <MaterialCommunityIcons name="tanker-truck" size={26} color={COLORS.primary} />
                       <View style={styles.quickPlusDot}>
                         <Ionicons name="add" size={10} color={COLORS.surface} />
                       </View>
@@ -647,7 +647,7 @@ export default function SupplierDashboardScreen() {
                     <MaterialCommunityIcons name="calendar-text-outline" size={25} color={COLORS.primary} />
                   )}
                   {item.kind === 'wallet' && (
-                    <Ionicons name="wallet-outline" size={25} color="#0D9488" />
+                    <Ionicons name="wallet-outline" size={25} color={COLORS.teal} />
                   )}
                 </View>
                 <Text style={styles.quickLabel} numberOfLines={1}>
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 22,
   },
-  brandTitleAccent: { color: '#FBBF24' },
+  brandTitleAccent: { color: COLORS.aqua },
   partnerBadge: {
     backgroundColor: COLORS.teal,
     paddingHorizontal: 10,
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444',
+    backgroundColor: COLORS.danger,
     borderWidth: 1.5,
     borderColor: COLORS.navy,
   },
@@ -960,7 +960,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     maxWidth: '100%',
   },
-  idPillText: { fontSize: 11, color: '#E2F3FB', fontWeight: '600' },
+  idPillText: { fontSize: 11, color: COLORS.sand, fontWeight: '600' },
   onlinePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -981,8 +981,8 @@ const styles = StyleSheet.create({
     padding: 2,
     justifyContent: 'center',
   },
-  toggleTrackOn: { backgroundColor: '#22C55E', alignItems: 'flex-end' },
-  toggleTrackOff: { backgroundColor: '#64748B', alignItems: 'flex-start' },
+  toggleTrackOn: { backgroundColor: COLORS.teal, alignItems: 'flex-end' },
+  toggleTrackOff: { backgroundColor: COLORS.muted, alignItems: 'flex-start' },
   toggleThumb: {
     width: 18,
     height: 18,
@@ -1000,8 +1000,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFF6EA',
-    borderColor: '#F7D9B4',
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
     borderWidth: 1,
     borderRadius: 18,
     paddingHorizontal: 14,
@@ -1022,11 +1022,11 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#FFF6EA',
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#F7D9B4',
+    borderColor: COLORS.border,
   },
   pendingTitleRow: {
     flexDirection: 'row',
@@ -1035,15 +1035,15 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 3,
   },
-  pendingTitle: { fontSize: 13.5, fontWeight: '800', color: '#431407' },
+  pendingTitle: { fontSize: 13.5, fontWeight: '800', color: COLORS.navy },
   pendingPill: {
-    backgroundColor: '#FDE4C4',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
   },
-  pendingPillText: { fontSize: 11, fontWeight: '800', color: '#9A4409' },
-  pendingDesc: { fontSize: 11.5, color: '#6E3B16', lineHeight: 16.5 },
+  pendingPillText: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
+  pendingDesc: { fontSize: 11.5, color: COLORS.muted, lineHeight: 16.5 },
 
   /* Promo Carousel */
   bannerWrap: { gap: 8 },
@@ -1051,7 +1051,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E3EEF5',
+    borderColor: COLORS.border,
     overflow: 'hidden',
     ...cardShadow,
   },
@@ -1110,7 +1110,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: COLORS.border,
   },
   dotActive: {
     width: 18,
@@ -1144,7 +1144,7 @@ const styles = StyleSheet.create({
   },
   kpiLabel: {
     fontSize: 11.5,
-    color: '#475569',
+    color: COLORS.muted,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: '#E3EEF5',
+    borderColor: COLORS.border,
     ...cardShadow,
   },
   splitIconCircle: {
@@ -1183,7 +1183,7 @@ const styles = StyleSheet.create({
 
   /* Supplier Wallet Card */
   walletCard: {
-    backgroundColor: '#123457',
+    backgroundColor: COLORS.navy,
     borderRadius: 20,
     paddingLeft: 15,
     paddingRight: 11,
@@ -1218,7 +1218,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 159, 154, 0.22)',
   },
   walletInfo: { flex: 1, minWidth: 102, zIndex: 2 },
-  walletLabel: { fontSize: 12, color: '#D3EBFA', fontWeight: '700' },
+  walletLabel: { fontSize: 12, color: COLORS.sand, fontWeight: '700' },
   walletAmount: {
     fontSize: 22,
     fontWeight: '900',
@@ -1226,7 +1226,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     letterSpacing: -0.3,
   },
-  walletSub: { fontSize: 10, color: '#A9CEE6', marginTop: 2, fontWeight: '500' },
+  walletSub: { fontSize: 10, color: COLORS.aqua, marginTop: 2, fontWeight: '500' },
   walletDivider: {
     width: 1,
     height: 48,
@@ -1263,7 +1263,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E3EEF5',
+    borderColor: COLORS.border,
     gap: 7,
     ...cardShadow,
   },

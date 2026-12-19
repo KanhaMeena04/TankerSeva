@@ -186,8 +186,8 @@ export default function SupplierProfileScreen() {
       label: 'Onboarding & KYC Status',
       sub: 'View verification & documents',
       icon: 'shield-checkmark-outline',
-      iconBg: isApproved ? '#DCFCE7' : '#FEF3C7',
-      iconColor: isApproved ? '#15803D' : '#B45309',
+      iconBg: isApproved ? COLORS.sand : COLORS.background,
+      iconColor: isApproved ? COLORS.teal : COLORS.warning,
       badge: isApproved ? 'Verified' : formatVerificationLabel(profile?.verificationStatus),
       onPress: () => router.push('/(auth)/onboarding'),
     },
@@ -195,7 +195,7 @@ export default function SupplierProfileScreen() {
       label: 'Manage Tankers (Fleet)',
       sub: 'Add, edit & check tanker availability',
       icon: 'car-outline',
-      iconBg: '#E4F2FC',
+      iconBg: COLORS.background,
       iconColor: COLORS.primary,
       badge: tankers.length > 0 ? `${tankers.length}` : undefined,
       onPress: () => router.push('/(tabs)/fleet'),
@@ -204,7 +204,7 @@ export default function SupplierProfileScreen() {
       label: 'Driver Management',
       sub: 'Add drivers & assign tankers',
       icon: 'people-outline',
-      iconBg: '#E8F7F4',
+      iconBg: COLORS.sand,
       iconColor: COLORS.teal,
       badge: drivers.length > 0 ? `${drivers.length}` : undefined,
       onPress: () => router.push('/drivers'),
@@ -213,8 +213,8 @@ export default function SupplierProfileScreen() {
       label: 'Bookings & History',
       sub: 'Active, scheduled & completed trips',
       icon: 'calendar-outline',
-      iconBg: '#EEF2FF',
-      iconColor: '#4338CA',
+      iconBg: COLORS.background,
+      iconColor: COLORS.primary,
       onPress: () => router.push('/(tabs)/bookings'),
     },
   ];
@@ -224,8 +224,8 @@ export default function SupplierProfileScreen() {
       label: 'Earnings & Wallet',
       sub: 'Balance, cash-in-hand & payouts',
       icon: 'wallet-outline',
-      iconBg: '#E8F8F3',
-      iconColor: '#0F766E',
+      iconBg: COLORS.sand,
+      iconColor: COLORS.teal,
       badge:
         dash?.wallet.availableBalanceMinor !== undefined
           ? formatCurrencyMinor(dash.wallet.availableBalanceMinor)
@@ -238,8 +238,8 @@ export default function SupplierProfileScreen() {
         ? `${subscription.planSnapshotName} · ${subscription.status.replace('_', ' ')}`
         : 'Basic, Growth & Enterprise plans',
       icon: 'ribbon-outline',
-      iconBg: '#FFF4E6',
-      iconColor: '#C26A18',
+      iconBg: COLORS.background,
+      iconColor: COLORS.warning,
       onPress: () => router.push('/subscription'),
     },
   ];
@@ -249,7 +249,7 @@ export default function SupplierProfileScreen() {
       label: 'Help & Support',
       sub: 'Official TankerSeva support portal',
       icon: 'headset-outline',
-      iconBg: '#E4F2FC',
+      iconBg: COLORS.background,
       iconColor: COLORS.primary,
       onPress: () => void openUrl(LEGAL_URLS.support),
     },
@@ -257,7 +257,7 @@ export default function SupplierProfileScreen() {
       label: 'Privacy Policy',
       sub: '4oclocktechnologies.in/tankerseva/privacy',
       icon: 'lock-closed-outline',
-      iconBg: '#F1F5F9',
+      iconBg: COLORS.background,
       iconColor: COLORS.navy,
       onPress: () => void openUrl(LEGAL_URLS.privacy),
     },
@@ -265,7 +265,7 @@ export default function SupplierProfileScreen() {
       label: 'Terms & Conditions',
       sub: '4oclocktechnologies.in/tankerseva/terms',
       icon: 'document-text-outline',
-      iconBg: '#F1F5F9',
+      iconBg: COLORS.background,
       iconColor: COLORS.navy,
       onPress: () => void openUrl(LEGAL_URLS.terms),
     },
@@ -362,7 +362,7 @@ export default function SupplierProfileScreen() {
                       <Ionicons
                         name={copiedId ? 'checkmark' : 'copy-outline'}
                         size={11}
-                        color={copiedId ? '#86EFAC' : '#D8EEF9'}
+                        color={copiedId ? COLORS.aqua : COLORS.sand}
                       />
                     </Pressable>
                   )}
@@ -382,7 +382,7 @@ export default function SupplierProfileScreen() {
                   <View
                     style={[
                       styles.dutyDot,
-                      { backgroundColor: isDutyOn ? '#22C55E' : '#94A3B8' },
+                      { backgroundColor: isDutyOn ? COLORS.teal : COLORS.muted },
                     ]}
                   />
                   <View>
@@ -436,7 +436,7 @@ export default function SupplierProfileScreen() {
             </Pressable>
 
             <Pressable style={styles.statCol} onPress={() => router.push('/drivers')}>
-              <Ionicons name="people-outline" size={20} color="#C26A18" />
+              <Ionicons name="people-outline" size={20} color={COLORS.warning} />
               <Text style={styles.statValue}>{drivers.length}</Text>
               <Text style={styles.statLabel}>Drivers</Text>
             </Pressable>
@@ -449,7 +449,7 @@ export default function SupplierProfileScreen() {
               onPress={() => router.push('/(auth)/onboarding')}
             >
               <View style={styles.kycIconWrap}>
-                <MaterialCommunityIcons name="shield-account" size={24} color="#C26A18" />
+                <MaterialCommunityIcons name="shield-account" size={24} color={COLORS.warning} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.kycTitle}>
@@ -459,7 +459,7 @@ export default function SupplierProfileScreen() {
                   Complete verification to unlock automated bookings in your area.
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#9A4E12" />
+              <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
             </Pressable>
           )}
 
@@ -472,13 +472,13 @@ export default function SupplierProfileScreen() {
                 <View
                   style={[
                     styles.verifyPill,
-                    { backgroundColor: isApproved ? '#DCFCE7' : '#FEF3C7' },
+                    { backgroundColor: isApproved ? COLORS.sand : COLORS.background },
                   ]}
                 >
                   <Text
                     style={[
                       styles.verifyPillText,
-                      { color: isApproved ? '#15803D' : '#B45309' },
+                      { color: isApproved ? COLORS.teal : COLORS.warning },
                     ]}
                   >
                     {isApproved ? 'Approved' : formatVerificationLabel(profile.verificationStatus)}
@@ -573,7 +573,7 @@ function MenuSection({ title, items }: { title: string; items: MenuItemConfig[] 
             style={({ pressed }) => [
               styles.menuRow,
               idx < items.length - 1 && styles.menuBorder,
-              pressed && { backgroundColor: '#F5FAFD' },
+              pressed && { backgroundColor: COLORS.background },
             ]}
             onPress={item.onPress}
           >
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 22,
   },
-  brandTitleAccent: { color: '#FBBF24' },
+  brandTitleAccent: { color: COLORS.aqua },
   partnerBadge: {
     backgroundColor: COLORS.teal,
     paddingHorizontal: 10,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#16A34A',
+    backgroundColor: COLORS.teal,
     borderWidth: 2,
     borderColor: COLORS.navy,
     alignItems: 'center',
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
   },
   identityMeta: { flex: 1, gap: 3 },
   name: { fontSize: 19, fontWeight: '800', color: COLORS.surface },
-  mobileText: { fontSize: 12.5, color: '#D8EEF9' },
+  mobileText: { fontSize: 12.5, color: COLORS.sand },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   rolePill: {
     backgroundColor: 'rgba(255,255,255,0.16)',
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
   dutyLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 8 },
   dutyDot: { width: 10, height: 10, borderRadius: 5 },
   dutyTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.surface },
-  dutySub: { fontSize: 11, color: '#D8EEF9', marginTop: 1 },
+  dutySub: { fontSize: 11, color: COLORS.sand, marginTop: 1 },
   toggleTrack: {
     width: 44,
     height: 24,
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
     padding: 2,
     justifyContent: 'center',
   },
-  toggleTrackOn: { backgroundColor: '#22C55E' },
+  toggleTrackOn: { backgroundColor: COLORS.teal },
   toggleTrackOff: { backgroundColor: '#64748B' },
   toggleThumb: {
     width: 20,
@@ -817,7 +817,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 2,
   },
-  statDivider: { borderRightWidth: 1, borderRightColor: '#EAF2F6' },
+  statDivider: { borderRightWidth: 1, borderRightColor: COLORS.border },
   statValue: { fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 1 },
   statLabel: { fontSize: 11, fontWeight: '600', color: COLORS.muted },
 
@@ -826,10 +826,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: COLORS.background,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: COLORS.border,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -837,12 +837,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kycTitle: { fontSize: 13.5, fontWeight: '800', color: '#9A3412' },
-  kycSub: { fontSize: 11.5, color: '#9A4E12', marginTop: 2, lineHeight: 16 },
+  kycTitle: { fontSize: 13.5, fontWeight: '800', color: COLORS.navy },
+  kycSub: { fontSize: 11.5, color: COLORS.muted, marginTop: 2, lineHeight: 16 },
 
   /* Business Details Card */
   infoCard: {
@@ -857,9 +857,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#EAF7F5',
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
-    borderBottomColor: '#D4EFEA',
+    borderBottomColor: COLORS.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: COLORS.background,
   },
   detailLabel: { fontSize: 12.5, color: COLORS.muted, fontWeight: '500' },
   detailValue: {
@@ -887,9 +887,9 @@ const styles = StyleSheet.create({
   perfStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F5FAFD',
+    backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: '#E5EFF5',
+    borderTopColor: COLORS.border,
     paddingVertical: 10,
   },
   perfItem: { flex: 1, alignItems: 'center' },
@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 12,
   },
-  menuBorder: { borderBottomWidth: 1, borderBottomColor: '#EEF4F7' },
+  menuBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
   menuIconWrap: {
     width: 38,
     height: 38,
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
   menuLabel: { fontSize: 14.5, fontWeight: '700', color: COLORS.navy },
   menuSub: { fontSize: 11.5, color: COLORS.muted, marginTop: 1 },
   menuBadge: {
-    backgroundColor: '#EAF4FC',
+    backgroundColor: COLORS.background,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,

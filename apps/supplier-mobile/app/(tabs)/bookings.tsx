@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Platform,
@@ -18,7 +17,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { ApiClientError } from '@tankerseva/api-client';
 import { supplierApi } from '../../src/services/api';
 import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
 import { COLORS } from '../../src/theme/colors';
@@ -53,10 +51,10 @@ const STAT_TABS: Array<{
   activeColor: string;
 }> = [
   { key: 'ALL', label: 'All', icon: 'layers-outline', activeColor: COLORS.teal },
-  { key: 'ACTIVE', label: 'Active', icon: 'play-circle-outline', activeColor: '#16A34A' },
+  { key: 'ACTIVE', label: 'Active', icon: 'play-circle-outline', activeColor: COLORS.teal },
   { key: 'COMPLETED', label: 'Completed', icon: 'checkmark-circle-outline', activeColor: COLORS.primary },
-  { key: 'CANCELLED', label: 'Cancelled', icon: 'close-circle-outline', activeColor: '#D97706' },
-  { key: 'REJECTED', label: 'Rejected', icon: 'ban-outline', activeColor: '#DC2626' },
+  { key: 'CANCELLED', label: 'Cancelled', icon: 'close-circle-outline', activeColor: COLORS.warning },
+  { key: 'REJECTED', label: 'Rejected', icon: 'ban-outline', activeColor: COLORS.danger },
 ];
 
 const WATER_FILTERS: Array<{ key: WaterFilterKey; label: string }> = [
@@ -121,47 +119,23 @@ export default function SupplierBookingsScreen() {
   useEffect(() => {
     const supplierId = dashRes?.data.profile.id;
     if (!supplierId) return;
+    let active = true;
     let cleanup: (() => void) | undefined;
     void connectSupplierOfferSocket(supplierId, () => {
+      if (!active) return;
       void queryClient.invalidateQueries({ queryKey: ['sup-offers'] });
     }).then((fn) => {
+      if (!active) {
+        fn?.();
+        return;
+      }
       cleanup = fn;
     });
-    return () => cleanup?.();
+    return () => {
+      active = false;
+      cleanup?.();
+    };
   }, [dashRes?.data.profile.id, queryClient]);
-
-  const acceptMutation = useMutation({
-    mutationFn: ({
-      itemId,
-      tankerId,
-      driverId,
-      estimatedArrivalMinutes,
-    }: {
-      itemId: string;
-      tankerId: string;
-      driverId?: string;
-      estimatedArrivalMinutes?: number;
-    }) =>
-      supplierApi.suppliers.acceptOffer(itemId, {
-        tankerId,
-        driverId,
-        estimatedArrivalMinutes,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['sup-offers'] });
-      void queryClient.invalidateQueries({ queryKey: ['sup-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['sup-tankers'] });
-    },
-    onError: (err) =>
-      Alert.alert('Cannot Accept', err instanceof ApiClientError ? err.message : 'Failed to accept'),
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: (itemId: string) => supplierApi.suppliers.rejectOffer(itemId, 'Unavailable right now'),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['sup-offers'] }),
-    onError: (err) =>
-      Alert.alert('Error', err instanceof ApiClientError ? err.message : 'Failed to reject offer'),
-  });
 
   const offers = (offersRes?.data as OfferRecord[]) ?? [];
   const tankers = tankersRes?.data ?? [];
@@ -483,33 +457,18 @@ export default function SupplierBookingsScreen() {
 
                       <View style={styles.offerActions}>
                         <Pressable
-                          disabled={!matchingTanker || acceptMutation.isPending}
-                          style={[
-                            styles.acceptBtn,
-                            (!matchingTanker || acceptMutation.isPending) && { opacity: 0.55 },
-                          ]}
-                          onPress={() =>
-                            matchingTanker &&
-                            acceptMutation.mutate({
-                              itemId,
-                              tankerId: matchingTanker.id,
-                              driverId: chosenDriver || undefined,
-                              estimatedArrivalMinutes: Number(etaVal) || 35,
-                            })
-                          }
+                          style={styles.acceptBtn}
+                          onPress={() => router.push(`/bookings/accept/${itemId}`)}
                         >
                           <Ionicons name="checkmark-circle-outline" size={17} color={COLORS.surface} />
                           <Text style={styles.acceptBtnText} numberOfLines={1}>
-                            {matchingTanker
-                              ? `Accept (${matchingTanker.vehicleNumber})`
-                              : 'No Free Tanker'}
+                            {matchingTanker ? 'Accept & Assign' : 'Select Tanker'}
                           </Text>
                         </Pressable>
 
                         <Pressable
-                          disabled={rejectMutation.isPending}
                           style={styles.rejectBtn}
-                          onPress={() => rejectMutation.mutate(itemId)}
+                          onPress={() => router.push(`/bookings/reject/${itemId}`)}
                         >
                           <Ionicons name="close-circle-outline" size={17} color={COLORS.danger} />
                           <Text style={styles.rejectBtnText}>Reject</Text>
@@ -908,7 +867,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 22,
   },
-  brandTitleAccent: { color: '#FBBF24' },
+  brandTitleAccent: { color: COLORS.aqua },
   partnerBadge: {
     backgroundColor: COLORS.teal,
     paddingHorizontal: 10,
@@ -938,7 +897,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444',
+    backgroundColor: COLORS.danger,
     borderWidth: 1.5,
     borderColor: COLORS.navy,
   },
@@ -955,7 +914,7 @@ const styles = StyleSheet.create({
   },
   pageSubtitle: {
     fontSize: 12.5,
-    color: '#D8EEF9',
+    color: COLORS.sand,
     marginTop: 2,
   },
   datePill: {
@@ -1001,14 +960,14 @@ const styles = StyleSheet.create({
   },
   statTabDivider: {
     borderRightWidth: 1,
-    borderRightColor: '#EAF2F6',
+    borderRightColor: COLORS.border,
   },
   statTabSelected: {
-    backgroundColor: COLORS.sand,
+    backgroundColor: COLORS.surface,
   },
   statLabel: {
     fontSize: 11,
-    color: '#475569',
+    color: COLORS.muted,
     fontWeight: '600',
   },
   statCount: {
@@ -1072,7 +1031,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#FBBF24',
+    backgroundColor: COLORS.aqua,
   },
 
   /* Active Filters */
@@ -1085,7 +1044,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#E4F2FC',
+    backgroundColor: COLORS.background,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1109,7 +1068,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444',
+    backgroundColor: COLORS.danger,
   },
   sectionHeading: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
   offerCountBadge: {
@@ -1141,7 +1100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: COLORS.sand,
+    backgroundColor: COLORS.background,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
@@ -1179,7 +1138,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 9,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     fontSize: 13,
     color: COLORS.navy,
   },
@@ -1215,10 +1174,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#EAF7F5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C5EAE4',
+    borderColor: COLORS.border,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
@@ -1258,9 +1217,9 @@ const styles = StyleSheet.create({
     width: 66,
     height: 54,
     borderRadius: 10,
-    backgroundColor: '#F3F8FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#E5EFF5',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -1290,7 +1249,7 @@ const styles = StyleSheet.create({
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusPillText: { fontSize: 10.5, fontWeight: '700' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  metaText: { fontSize: 11.5, color: '#334155', flex: 1 },
+  metaText: { fontSize: 11.5, color: COLORS.text, flex: 1 },
   amountCol: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1306,7 +1265,7 @@ const styles = StyleSheet.create({
   cardFooterStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF9F8',
+    backgroundColor: COLORS.background,
     borderTopWidth: 1,
     borderTopColor: '#DCF1EE',
     paddingHorizontal: 11,
@@ -1322,9 +1281,9 @@ const styles = StyleSheet.create({
   footerDivider: {
     width: 1,
     height: 14,
-    backgroundColor: '#BFE4DF',
+    backgroundColor: COLORS.border,
   },
-  footerLabel: { fontSize: 11, color: '#334155', flex: 1 },
+  footerLabel: { fontSize: 11, color: COLORS.text, flex: 1 },
   footerBold: { fontWeight: '700', color: COLORS.navy },
 
   /* Loading & Empty */
@@ -1353,7 +1312,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#E4F2FC',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -1412,7 +1371,7 @@ const styles = StyleSheet.create({
   },
   sheetOptionActive: {
     borderColor: COLORS.primary,
-    backgroundColor: '#E4F2FC',
+    backgroundColor: COLORS.surface,
   },
   sheetOptionText: { fontSize: 14, fontWeight: '600', color: COLORS.navy },
   sheetSectionLabel: {

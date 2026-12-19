@@ -126,7 +126,7 @@ export function getStatusVisuals(status: string): {
   if (bucket === 'COMPLETED') {
     return {
       label: 'Completed',
-      bg: '#E4F2FC',
+      bg: COLORS.background,
       text: COLORS.primary,
       dot: COLORS.primary,
       accent: COLORS.primary,
@@ -135,19 +135,19 @@ export function getStatusVisuals(status: string): {
   if (bucket === 'CANCELLED') {
     return {
       label: 'Cancelled',
-      bg: '#FEF3C7',
-      text: '#B45309',
-      dot: '#D97706',
-      accent: '#D97706',
+      bg: COLORS.background,
+      text: COLORS.warning,
+      dot: COLORS.warning,
+      accent: COLORS.warning,
     };
   }
   if (bucket === 'REJECTED') {
     return {
       label: 'Rejected',
       bg: '#FEE2E2',
-      text: '#DC2626',
-      dot: '#DC2626',
-      accent: '#DC2626',
+      text: COLORS.danger,
+      dot: COLORS.danger,
+      accent: COLORS.danger,
     };
   }
 
@@ -160,9 +160,9 @@ export function getStatusVisuals(status: string): {
 
   return {
     label,
-    bg: '#DCFCE7',
-    text: '#15803D',
-    dot: '#16A34A',
+    bg: COLORS.sand,
+    text: COLORS.teal,
+    dot: COLORS.teal,
     accent: COLORS.teal,
   };
 }
