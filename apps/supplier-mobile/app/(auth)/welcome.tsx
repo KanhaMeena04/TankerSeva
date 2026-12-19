@@ -41,23 +41,18 @@ export default function SupplierWelcomeScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.topRow}>
-        <View style={styles.brandRow}>
-          <Image
-            source={require('../../assets/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-          <View>
-            <Text style={styles.brand}>TankerSeva</Text>
-            <Text style={styles.brandSub}>PARTNER APP</Text>
-          </View>
-        </View>
+        <View style={{ width: 40 }} />
         <Pressable onPress={() => router.replace('/(auth)/login')} hitSlop={10}>
           <Text style={styles.skip}>Skip</Text>
         </Pressable>
       </View>
 
       <View style={styles.center}>
+        <Image
+          source={require('../../assets/logo.png')}
+          style={styles.centerLogo}
+          resizeMode="contain"
+        />
         <View style={styles.imageWrap}>
           <Image source={current.image} style={styles.heroImage} resizeMode="contain" />
         </View>
@@ -103,26 +98,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 8,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-  },
-  brand: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.navy,
-  },
-  brandSub: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.primary,
-    letterSpacing: 1,
+  centerLogo: {
+    width: 210,
+    height: 82,
+    alignSelf: 'center',
   },
   skip: {
     fontSize: 14,
