@@ -1,6 +1,27 @@
+import { useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import {
+  Alert,
+  Image,
+  Linking,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  SUPPLIER_AVAILABILITY,
+  SUPPLIER_VERIFICATION_STATUSES,
+} from '@tankerseva/shared-constants';
+import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { supplierApi } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -11,23 +32,138 @@ const LEGAL_URLS = {
   support: 'https://www.4oclocktechnologies.in/tankerseva',
 };
 
+interface MenuItemConfig {
+  label: string;
+  sub: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconBg: string;
+  iconColor: string;
+  badge?: string;
+  danger?: boolean;
+  onPress: () => void;
+}
+
+function formatRoleLabel(role?: string): string {
+  if (!role) return 'Supplier Owner';
+  return role
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function formatVerificationLabel(status?: string): string {
+  if (!status) return 'Pending KYC';
+  if (status === 'PENDING' || status === 'PENDING_VERIFICATION' || status === 'SUBMITTED') {
+    return 'Pending Verification';
+  }
+  return status
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function maskPan(pan?: string): string {
+  if (!pan) return '—';
+  const trimmed = pan.trim();
+  if (trimmed.length <= 4) return trimmed;
+  return `${'•'.repeat(Math.max(0, trimmed.length - 4))}${trimmed.slice(-4)}`;
+}
+
 export default function SupplierProfileScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const user = useSupplierAuthStore((s) => s.user);
   const logout = useSupplierAuthStore((s) => s.logout);
 
-  const initials = (user?.name ?? 'P')
-    .split(' ')
+  const [copiedId, setCopiedId] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { data: dashRes, refetch: refetchDash } = useQuery({
+    queryKey: ['supplier-dashboard'],
+    queryFn: () => supplierApi.suppliers.getDashboard(),
+    retry: 1,
+  });
+
+  const { data: tankersRes, refetch: refetchTankers } = useQuery({
+    queryKey: ['sup-tankers'],
+    queryFn: () => supplierApi.suppliers.listTankers(),
+    retry: 1,
+  });
+
+  const { data: driversRes, refetch: refetchDrivers } = useQuery({
+    queryKey: ['sup-drivers'],
+    queryFn: () => supplierApi.suppliers.listDrivers(),
+    retry: 1,
+  });
+
+  const availMutation = useMutation({
+    mutationFn: (availability: string) => supplierApi.suppliers.updateAvailability(availability),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] }),
+    onError: () => Alert.alert('Update Failed', 'Could not update online status right now.'),
+  });
+
+  const dash = dashRes?.data;
+  const profile = dash?.profile;
+  const tankers = tankersRes?.data ?? [];
+  const drivers = driversRes?.data ?? [];
+  const subscription = dash?.subscription;
+
+  const displayName = user?.name ?? profile?.ownerName ?? profile?.businessName ?? 'TankerSeva Partner';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
     .map((p) => p[0])
     .join('')
     .slice(0, 2)
     .toUpperCase();
+
+  const isApproved = profile?.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED;
+  const isDutyOn = profile?.availability === SUPPLIER_AVAILABILITY.ONLINE;
+  const supplierIdDisplay = profile?.id ? `TS-SP-${profile.id.slice(-4).toUpperCase()}` : null;
 
   const openUrl = async (url: string) => {
     try {
       await Linking.openURL(url);
     } catch {
       Alert.alert('Unable to open link', url);
+    }
+  };
+
+  const handleCopyId = async () => {
+    if (!supplierIdDisplay) return;
+    try {
+      const nav = (
+        globalThis as {
+          navigator?: { clipboard?: { writeText?: (t: string) => Promise<void> } };
+        }
+      ).navigator;
+      if (Platform.OS === 'web' && nav?.clipboard?.writeText) {
+        await nav.clipboard.writeText(supplierIdDisplay);
+      } else {
+        Alert.alert('Supplier ID', supplierIdDisplay);
+      }
+      setCopiedId(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      Alert.alert('Supplier ID', supplierIdDisplay);
+    }
+  };
+
+  const handleToggleDuty = () => {
+    if (!profile || availMutation.isPending) return;
+    availMutation.mutate(
+      isDutyOn ? SUPPLIER_AVAILABILITY.OFFLINE : SUPPLIER_AVAILABILITY.ONLINE
+    );
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.allSettled([refetchDash(), refetchTankers(), refetchDrivers()]);
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -45,113 +181,784 @@ export default function SupplierProfileScreen() {
     ]);
   };
 
-  const menuItems = [
-    { label: 'Onboarding & KYC Status', sub: 'View verification & documents', onPress: () => router.push('/(auth)/onboarding') },
-    { label: 'Manage Tankers (Fleet)', sub: 'Add, edit & check tanker availability', onPress: () => router.push('/(tabs)/fleet') },
-    { label: 'Driver Management', sub: 'Add drivers & assign tankers', onPress: () => router.push('/drivers') },
-    { label: 'Earnings & Wallet', sub: 'Balance, cash-in-hand & payouts', onPress: () => router.push('/(tabs)/wallet') },
-    { label: 'Bookings & History', sub: 'Active, scheduled & completed trips', onPress: () => router.push('/(tabs)/bookings') },
-    { label: 'Partner Subscription Plan', sub: 'Basic, Growth & Enterprise plans', onPress: () => router.push('/subscription') },
-    { label: 'Help & Support', sub: 'Official TankerSeva support portal', onPress: () => openUrl(LEGAL_URLS.support) },
-    { label: 'Privacy Policy', sub: '4oclocktechnologies.in/tankerseva/privacy', onPress: () => openUrl(LEGAL_URLS.privacy) },
-    { label: 'Terms & Conditions', sub: '4oclocktechnologies.in/tankerseva/terms', onPress: () => openUrl(LEGAL_URLS.terms) },
-    { label: 'Account & Data Deletion', sub: 'Request account removal', onPress: () => openUrl(LEGAL_URLS.deleteAccount) },
+  const businessMenuItems: MenuItemConfig[] = [
+    {
+      label: 'Onboarding & KYC Status',
+      sub: 'View verification & documents',
+      icon: 'shield-checkmark-outline',
+      iconBg: isApproved ? '#DCFCE7' : '#FEF3C7',
+      iconColor: isApproved ? '#15803D' : '#B45309',
+      badge: isApproved ? 'Verified' : formatVerificationLabel(profile?.verificationStatus),
+      onPress: () => router.push('/(auth)/onboarding'),
+    },
+    {
+      label: 'Manage Tankers (Fleet)',
+      sub: 'Add, edit & check tanker availability',
+      icon: 'car-outline',
+      iconBg: '#E4F2FC',
+      iconColor: COLORS.primary,
+      badge: tankers.length > 0 ? `${tankers.length}` : undefined,
+      onPress: () => router.push('/(tabs)/fleet'),
+    },
+    {
+      label: 'Driver Management',
+      sub: 'Add drivers & assign tankers',
+      icon: 'people-outline',
+      iconBg: '#E8F7F4',
+      iconColor: COLORS.teal,
+      badge: drivers.length > 0 ? `${drivers.length}` : undefined,
+      onPress: () => router.push('/drivers'),
+    },
+    {
+      label: 'Bookings & History',
+      sub: 'Active, scheduled & completed trips',
+      icon: 'calendar-outline',
+      iconBg: '#EEF2FF',
+      iconColor: '#4338CA',
+      onPress: () => router.push('/(tabs)/bookings'),
+    },
+  ];
+
+  const financeMenuItems: MenuItemConfig[] = [
+    {
+      label: 'Earnings & Wallet',
+      sub: 'Balance, cash-in-hand & payouts',
+      icon: 'wallet-outline',
+      iconBg: '#E8F8F3',
+      iconColor: '#0F766E',
+      badge:
+        dash?.wallet.availableBalanceMinor !== undefined
+          ? formatCurrencyMinor(dash.wallet.availableBalanceMinor)
+          : undefined,
+      onPress: () => router.push('/(tabs)/wallet'),
+    },
+    {
+      label: 'Partner Subscription Plan',
+      sub: subscription
+        ? `${subscription.planSnapshotName} · ${subscription.status.replace('_', ' ')}`
+        : 'Basic, Growth & Enterprise plans',
+      icon: 'ribbon-outline',
+      iconBg: '#FFF4E6',
+      iconColor: '#C26A18',
+      onPress: () => router.push('/subscription'),
+    },
+  ];
+
+  const supportMenuItems: MenuItemConfig[] = [
+    {
+      label: 'Help & Support',
+      sub: 'Official TankerSeva support portal',
+      icon: 'headset-outline',
+      iconBg: '#E4F2FC',
+      iconColor: COLORS.primary,
+      onPress: () => void openUrl(LEGAL_URLS.support),
+    },
+    {
+      label: 'Privacy Policy',
+      sub: '4oclocktechnologies.in/tankerseva/privacy',
+      icon: 'lock-closed-outline',
+      iconBg: '#F1F5F9',
+      iconColor: COLORS.navy,
+      onPress: () => void openUrl(LEGAL_URLS.privacy),
+    },
+    {
+      label: 'Terms & Conditions',
+      sub: '4oclocktechnologies.in/tankerseva/terms',
+      icon: 'document-text-outline',
+      iconBg: '#F1F5F9',
+      iconColor: COLORS.navy,
+      onPress: () => void openUrl(LEGAL_URLS.terms),
+    },
+    {
+      label: 'Account & Data Deletion',
+      sub: 'Request account removal',
+      icon: 'trash-outline',
+      iconBg: '#FEE2E2',
+      iconColor: COLORS.danger,
+      danger: true,
+      onPress: () => void openUrl(LEGAL_URLS.deleteAccount),
+    },
   ];
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.headerCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.name}>{user?.name ?? 'TankerSeva Partner'}</Text>
-            <Text style={styles.mobile}>{user?.mobile ?? ''}</Text>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{user?.role ?? 'SUPPLIER_OWNER'}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.menuCard}>
-          {menuItems.map((item, idx) => (
-            <Pressable
-              key={item.label}
-              style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
-              onPress={item.onPress}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                <Text style={styles.menuSub}>{item.sub}</Text>
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={COLORS.primary}
+            colors={[COLORS.primary, COLORS.teal]}
+          />
+        }
+      >
+        {/* Top Curved Brand Header */}
+        <View style={styles.headerOuter}>
+          <View style={styles.headerGlowLeft} />
+          <View style={styles.headerGlowRight} />
+          <SafeAreaView edges={['top']} style={styles.headerInner}>
+            <View style={styles.headerTopRow}>
+              <View style={styles.brandRow}>
+                <View style={styles.logoRing}>
+                  <Image
+                    source={require('../../assets/partner-drop-mark.png')}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
+                </View>
+                <View style={styles.brandTextBlock}>
+                  <Text style={styles.brandTitle}>
+                    Tanker<Text style={styles.brandTitleAccent}>Seva</Text>
+                  </Text>
+                  <View style={styles.partnerBadge}>
+                    <Text style={styles.partnerBadgeText}>Supplier Partner</Text>
+                  </View>
+                </View>
               </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
-          ))}
+
+              <Pressable
+                accessibilityLabel="Support Portal"
+                style={styles.iconGlass}
+                onPress={() => void openUrl(LEGAL_URLS.support)}
+              >
+                <Ionicons name="headset-outline" size={20} color={COLORS.surface} />
+              </Pressable>
+            </View>
+
+            {/* Profile Identity Row */}
+            <View style={styles.identityRow}>
+              <View style={styles.avatarRing}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials || 'P'}</Text>
+                </View>
+                {isApproved && (
+                  <View style={styles.verifiedDot}>
+                    <Ionicons name="checkmark" size={11} color={COLORS.surface} />
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.identityMeta}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Text style={styles.mobileText} numberOfLines={1}>
+                  {user?.mobile ?? profile?.mobile ?? ''}
+                  {profile?.businessName ? ` · ${profile.businessName}` : ''}
+                </Text>
+
+                <View style={styles.badgesRow}>
+                  <View style={styles.rolePill}>
+                    <Text style={styles.rolePillText}>{formatRoleLabel(user?.role)}</Text>
+                  </View>
+
+                  {supplierIdDisplay && (
+                    <Pressable style={styles.idPill} onPress={() => void handleCopyId()}>
+                      <Text style={styles.idPillText}>{supplierIdDisplay}</Text>
+                      <Ionicons
+                        name={copiedId ? 'checkmark' : 'copy-outline'}
+                        size={11}
+                        color={copiedId ? '#86EFAC' : '#D8EEF9'}
+                      />
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            </View>
+
+            {/* Online / Offline Availability Strip inside header */}
+            {profile && (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: isDutyOn, disabled: availMutation.isPending }}
+                style={styles.dutyStrip}
+                onPress={handleToggleDuty}
+              >
+                <View style={styles.dutyLeft}>
+                  <View
+                    style={[
+                      styles.dutyDot,
+                      { backgroundColor: isDutyOn ? '#22C55E' : '#94A3B8' },
+                    ]}
+                  />
+                  <View>
+                    <Text style={styles.dutyTitle}>
+                      {isDutyOn ? 'Online for Bookings' : 'Currently Offline'}
+                    </Text>
+                    <Text style={styles.dutySub}>
+                      {isDutyOn
+                        ? 'Receiving instant & scheduled tanker requests'
+                        : 'Toggle on to start receiving offers'}
+                    </Text>
+                  </View>
+                </View>
+                <View
+                  style={[
+                    styles.toggleTrack,
+                    isDutyOn ? styles.toggleTrackOn : styles.toggleTrackOff,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.toggleThumb,
+                      isDutyOn ? styles.toggleThumbOn : styles.toggleThumbOff,
+                    ]}
+                  />
+                </View>
+              </Pressable>
+            )}
+          </SafeAreaView>
         </View>
 
-        <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutText}>Logout</Text>
-        </Pressable>
+        <View style={styles.body}>
+          {/* Overlapping Quick Stats Card */}
+          <View style={styles.statsCard}>
+            <Pressable
+              style={[styles.statCol, styles.statDivider]}
+              onPress={() => router.push('/(tabs)/bookings')}
+            >
+              <Ionicons name="checkmark-done-circle-outline" size={20} color={COLORS.teal} />
+              <Text style={styles.statValue}>{dash?.metrics.completedBookings ?? 0}</Text>
+              <Text style={styles.statLabel}>Completed</Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.statCol, styles.statDivider]}
+              onPress={() => router.push('/(tabs)/fleet')}
+            >
+              <MaterialCommunityIcons name="tanker-truck" size={20} color={COLORS.primary} />
+              <Text style={styles.statValue}>{tankers.length}</Text>
+              <Text style={styles.statLabel}>Tankers</Text>
+            </Pressable>
+
+            <Pressable style={styles.statCol} onPress={() => router.push('/drivers')}>
+              <Ionicons name="people-outline" size={20} color="#C26A18" />
+              <Text style={styles.statValue}>{drivers.length}</Text>
+              <Text style={styles.statLabel}>Drivers</Text>
+            </Pressable>
+          </View>
+
+          {/* Pending KYC Banner */}
+          {profile && !isApproved && (
+            <Pressable
+              style={({ pressed }) => [styles.kycBanner, pressed && styles.cardPressed]}
+              onPress={() => router.push('/(auth)/onboarding')}
+            >
+              <View style={styles.kycIconWrap}>
+                <MaterialCommunityIcons name="shield-account" size={24} color="#C26A18" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.kycTitle}>
+                  KYC Status: {formatVerificationLabel(profile.verificationStatus)}
+                </Text>
+                <Text style={styles.kycSub}>
+                  Complete verification to unlock automated bookings in your area.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#9A4E12" />
+            </Pressable>
+          )}
+
+          {/* Business Details Card (only when profile exists) */}
+          {profile && (
+            <View style={styles.infoCard}>
+              <View style={styles.infoHeaderStrip}>
+                <Ionicons name="business-outline" size={17} color={COLORS.teal} />
+                <Text style={styles.infoHeaderTitle}>Business Details</Text>
+                <View
+                  style={[
+                    styles.verifyPill,
+                    { backgroundColor: isApproved ? '#DCFCE7' : '#FEF3C7' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.verifyPillText,
+                      { color: isApproved ? '#15803D' : '#B45309' },
+                    ]}
+                  >
+                    {isApproved ? 'Approved' : formatVerificationLabel(profile.verificationStatus)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.infoBody}>
+                <DetailRow label="Business Name" value={profile.businessName} />
+                <DetailRow label="Business Type" value={profile.businessType} />
+                <DetailRow label="PAN Number" value={maskPan(profile.panNumber)} />
+                {profile.gstNumber ? (
+                  <DetailRow label="GST Number" value={profile.gstNumber} />
+                ) : null}
+                <DetailRow
+                  label="Address"
+                  value={profile.businessAddress || 'Not provided'}
+                  isLast
+                />
+              </View>
+
+              {/* Compact Performance Metrics Footer */}
+              <View style={styles.perfStrip}>
+                <View style={styles.perfItem}>
+                  <Text style={styles.perfValue}>
+                    {Math.round(profile.acceptanceRate)}%
+                  </Text>
+                  <Text style={styles.perfLabel}>Acceptance</Text>
+                </View>
+                <View style={styles.perfDivider} />
+                <View style={styles.perfItem}>
+                  <Text style={styles.perfValue}>{Math.round(profile.onTimeRate)}%</Text>
+                  <Text style={styles.perfLabel}>On-Time</Text>
+                </View>
+                <View style={styles.perfDivider} />
+                <View style={styles.perfItem}>
+                  <Text style={styles.perfValue}>{profile.reliabilityScore.toFixed(1)}</Text>
+                  <Text style={styles.perfLabel}>Reliability</Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Grouped Menu Sections */}
+          <MenuSection title="Business & Fleet" items={businessMenuItems} />
+          <MenuSection title="Earnings & Subscription" items={financeMenuItems} />
+          <MenuSection title="Support & Legal" items={supportMenuItems} />
+
+          {/* Logout Button */}
+          <Pressable
+            style={({ pressed }) => [styles.logoutBtn, pressed && styles.cardPressed]}
+            onPress={handleLogout}
+          >
+            <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </Pressable>
+
+          <Text style={styles.versionText}>TankerSeva Supplier Partner · v1.0.0</Text>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
+function DetailRow({
+  label,
+  value,
+  isLast,
+}: {
+  label: string;
+  value: string;
+  isLast?: boolean;
+}) {
+  return (
+    <View style={[styles.detailRow, isLast && { borderBottomWidth: 0 }]}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue} numberOfLines={2}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function MenuSection({ title, items }: { title: string; items: MenuItemConfig[] }) {
+  return (
+    <View style={styles.sectionBlock}>
+      <Text style={styles.sectionHeading}>{title}</Text>
+      <View style={styles.menuCard}>
+        {items.map((item, idx) => (
+          <Pressable
+            key={item.label}
+            style={({ pressed }) => [
+              styles.menuRow,
+              idx < items.length - 1 && styles.menuBorder,
+              pressed && { backgroundColor: '#F5FAFD' },
+            ]}
+            onPress={item.onPress}
+          >
+            <View style={[styles.menuIconWrap, { backgroundColor: item.iconBg }]}>
+              <Ionicons name={item.icon} size={19} color={item.iconColor} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text
+                style={[styles.menuLabel, item.danger && { color: COLORS.danger }]}
+                numberOfLines={1}
+              >
+                {item.label}
+              </Text>
+              <Text style={styles.menuSub} numberOfLines={1}>
+                {item.sub}
+              </Text>
+            </View>
+            {item.badge ? (
+              <View style={styles.menuBadge}>
+                <Text style={styles.menuBadgeText} numberOfLines={1}>
+                  {item.badge}
+                </Text>
+              </View>
+            ) : null}
+            <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+  },
+  android: { elevation: 3 },
+  default: { boxShadow: '0px 3px 12px rgba(18, 52, 86, 0.08)' },
+});
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.background },
-  content: { padding: 16, paddingBottom: 32, gap: 16 },
-  headerCard: {
-    backgroundColor: COLORS.primary,
+  scroll: { flex: 1 },
+  scrollContent: { paddingBottom: 32 },
+  cardPressed: { opacity: 0.92, transform: [{ scale: 0.992 }] },
+
+  /* Header */
+  headerOuter: {
+    backgroundColor: COLORS.navy,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  headerGlowLeft: {
+    position: 'absolute',
+    top: -40,
+    left: -30,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(8, 120, 201, 0.24)',
+  },
+  headerGlowRight: {
+    position: 'absolute',
+    bottom: -60,
+    right: -20,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(0, 159, 154, 0.24)',
+  },
+  headerInner: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 42,
+    gap: 16,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logoRing: {
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    padding: 18,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(37, 188, 235, 0.45)',
+  },
+  logo: { width: 25, height: 25 },
+  brandTextBlock: { alignItems: 'flex-start', gap: 2 },
+  brandTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: COLORS.surface,
+    letterSpacing: -0.3,
+    lineHeight: 22,
+  },
+  brandTitleAccent: { color: '#FBBF24' },
+  partnerBadge: {
+    backgroundColor: COLORS.teal,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  partnerBadgeText: {
+    fontSize: 10.5,
+    color: COLORS.surface,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  iconGlass: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  /* Identity Row */
+  identityRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
   },
+  avatarRing: {
+    position: 'relative',
+    padding: 3,
+    borderRadius: 36,
+    borderWidth: 2,
+    borderColor: 'rgba(37, 188, 235, 0.55)',
+  },
   avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 20, fontWeight: '800', color: COLORS.primary },
-  name: { fontSize: 18, fontWeight: '800', color: COLORS.surface },
-  mobile: { fontSize: 13, color: COLORS.sand, marginTop: 2 },
-  badge: {
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
+  avatarText: { fontSize: 21, fontWeight: '900', color: COLORS.navy },
+  verifiedDot: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#16A34A',
+    borderWidth: 2,
+    borderColor: COLORS.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identityMeta: { flex: 1, gap: 3 },
+  name: { fontSize: 19, fontWeight: '800', color: COLORS.surface },
+  mobileText: { fontSize: 12.5, color: '#D8EEF9' },
+  badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  rolePill: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
   },
-  badgeText: { fontSize: 11, fontWeight: '700', color: COLORS.surface },
-  menuCard: {
+  rolePillText: { fontSize: 10.5, fontWeight: '700', color: COLORS.surface },
+  idPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 159, 154, 0.35)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  idPillText: { fontSize: 10.5, fontWeight: '700', color: COLORS.surface },
+
+  /* Duty Strip */
+  dutyStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(255,255,255,0.11)',
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  dutyLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 8 },
+  dutyDot: { width: 10, height: 10, borderRadius: 5 },
+  dutyTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.surface },
+  dutySub: { fontSize: 11, color: '#D8EEF9', marginTop: 1 },
+  toggleTrack: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  toggleTrackOn: { backgroundColor: '#22C55E' },
+  toggleTrackOff: { backgroundColor: '#64748B' },
+  toggleThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+  },
+  toggleThumbOn: { alignSelf: 'flex-end' },
+  toggleThumbOff: { alignSelf: 'flex-start' },
+
+  /* Body */
+  body: {
+    paddingHorizontal: 14,
+    marginTop: -26,
+    gap: 14,
+  },
+
+  /* Stats Card */
+  statsCard: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+  },
+  statCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    gap: 2,
+  },
+  statDivider: { borderRightWidth: 1, borderRightColor: '#EAF2F6' },
+  statValue: { fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 1 },
+  statLabel: { fontSize: 11, fontWeight: '600', color: COLORS.muted },
+
+  /* KYC Banner */
+  kycBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFF7ED',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  kycIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFEDD5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kycTitle: { fontSize: 13.5, fontWeight: '800', color: '#9A3412' },
+  kycSub: { fontSize: 11.5, color: '#9A4E12', marginTop: 2, lineHeight: 16 },
+
+  /* Business Details Card */
+  infoCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    ...CARD_SHADOW,
+  },
+  infoHeaderStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#EAF7F5',
+    borderBottomWidth: 1,
+    borderBottomColor: '#D4EFEA',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  infoHeaderTitle: { flex: 1, fontSize: 14.5, fontWeight: '800', color: COLORS.navy },
+  verifyPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  verifyPillText: { fontSize: 10.5, fontWeight: '800' },
+  infoBody: { paddingHorizontal: 14, paddingVertical: 4 },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  detailLabel: { fontSize: 12.5, color: COLORS.muted, fontWeight: '500' },
+  detailValue: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.navy,
+    textAlign: 'right',
+  },
+  perfStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5FAFD',
+    borderTopWidth: 1,
+    borderTopColor: '#E5EFF5',
+    paddingVertical: 10,
+  },
+  perfItem: { flex: 1, alignItems: 'center' },
+  perfDivider: { width: 1, height: 24, backgroundColor: COLORS.border },
+  perfValue: { fontSize: 14, fontWeight: '800', color: COLORS.primary },
+  perfLabel: { fontSize: 10.5, fontWeight: '600', color: COLORS.muted, marginTop: 1 },
+
+  /* Menu Sections */
+  sectionBlock: { gap: 7 },
+  sectionHeading: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    paddingHorizontal: 4,
+  },
+  menuCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    ...CARD_SHADOW,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     gap: 12,
   },
-  menuBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  menuLabel: { fontSize: 15, fontWeight: '700', color: COLORS.navy },
-  menuSub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
-  chevron: { fontSize: 20, color: COLORS.muted, fontWeight: '600' },
+  menuBorder: { borderBottomWidth: 1, borderBottomColor: '#EEF4F7' },
+  menuIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuLabel: { fontSize: 14.5, fontWeight: '700', color: COLORS.navy },
+  menuSub: { fontSize: 11.5, color: COLORS.muted, marginTop: 1 },
+  menuBadge: {
+    backgroundColor: '#EAF4FC',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: 112,
+  },
+  menuBadgeText: { fontSize: 10.5, fontWeight: '700', color: COLORS.primary },
+
+  /* Logout */
   logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
     borderRadius: 14,
     paddingVertical: 14,
-    alignItems: 'center',
+    marginTop: 2,
   },
-  logoutText: { fontSize: 15, fontWeight: '700', color: COLORS.danger },
+  logoutText: { fontSize: 15, fontWeight: '800', color: COLORS.danger },
+  versionText: {
+    textAlign: 'center',
+    fontSize: 11.5,
+    color: COLORS.muted,
+    marginTop: -2,
+  },
 });
