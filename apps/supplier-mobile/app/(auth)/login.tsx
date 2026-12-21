@@ -37,6 +37,11 @@ export default function PartnerLoginScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [devHint, setDevHint] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    mobile?: string;
+    secret?: string;
+  }>({});
 
   const pageWidth = Platform.OS === 'web' ? Math.min(windowWidth, 430) : windowWidth;
   const targetRole = mode === 'DRIVER' ? USER_ROLES.DRIVER : USER_ROLES.SUPPLIER_OWNER;
@@ -48,6 +53,12 @@ export default function PartnerLoginScreen() {
   };
 
   const requestOtp = async () => {
+    const digits = mobile.replace(/\D/g, '').slice(-10);
+    if (digits.length !== 10) {
+      setFieldErrors({ mobile: 'Enter a valid 10-digit mobile number' });
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     try {
       const res = await supplierApi.auth.requestOtp({
@@ -65,17 +76,34 @@ export default function PartnerLoginScreen() {
   };
 
   const handleLogin = async () => {
+    const digits = mobile.replace(/\D/g, '').slice(-10);
+    const trimmedSecret = otpOrPin.trim();
+    const nextErrors: { name?: string; mobile?: string; secret?: string } = {};
+
+    if (authType === 'REGISTER' && name.trim().length < 2) {
+      nextErrors.name = 'Enter owner full name (min 2 characters)';
+    }
+    if (digits.length !== 10) {
+      nextErrors.mobile = 'Enter a valid 10-digit mobile number';
+    }
+    if (authType === 'REGISTER' && !/^\d{4}$/.test(trimmedSecret)) {
+      nextErrors.secret = 'Set a 4-digit numeric PIN';
+    } else if (authType === 'OTP' && !/^\d{6}$/.test(trimmedSecret)) {
+      nextErrors.secret = 'Enter the 6-digit OTP';
+    } else if (authType === 'PIN' && trimmedSecret.length < 4) {
+      nextErrors.secret = 'Enter your 4-digit PIN or password';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     try {
       const trimmedMobile = formatMobile(mobile);
-      const trimmedSecret = otpOrPin.trim();
 
       if (authType === 'REGISTER') {
-        if (!name.trim() || !/^\d{4}$/.test(trimmedSecret)) {
-          Alert.alert('Invalid Details', 'Enter your full name and a 4-digit numeric login PIN.');
-          setLoading(false);
-          return;
-        }
         const regRes = await supplierApi.auth.supplierRegister({
           name: name.trim(),
           mobile: trimmedMobile,
@@ -282,11 +310,15 @@ export default function PartnerLoginScreen() {
                         <TextInput
                           style={styles.textInput}
                           value={name}
-                          onChangeText={setName}
-                          placeholder="e.g. Rajesh Sharma"
+                          onChangeText={(t) => {
+                            setName(t);
+                            if (fieldErrors.name) setFieldErrors((e) => ({ ...e, name: undefined }));
+                          }}
+                          placeholder="Enter your full name"
                           placeholderTextColor={COLORS.muted}
                         />
                       </View>
+                      {fieldErrors.name ? <Text style={styles.fieldError}>{fieldErrors.name}</Text> : null}
                     </>
                   )}
 
@@ -311,7 +343,10 @@ export default function PartnerLoginScreen() {
                       <TextInput
                         style={styles.textInput}
                         value={mobile}
-                        onChangeText={setMobile}
+                        onChangeText={(t) => {
+                          setMobile(t);
+                          if (fieldErrors.mobile) setFieldErrors((e) => ({ ...e, mobile: undefined }));
+                        }}
                         keyboardType="phone-pad"
                         placeholder="Enter mobile number"
                         placeholderTextColor={COLORS.muted}
@@ -319,6 +354,7 @@ export default function PartnerLoginScreen() {
                       />
                     </View>
                   </View>
+                  {fieldErrors.mobile ? <Text style={styles.fieldError}>{fieldErrors.mobile}</Text> : null}
 
                   {/* OTP Request Button vs Secret Input + Submit */}
                   {authType === 'OTP' && !otpSent ? (
@@ -365,12 +401,15 @@ export default function PartnerLoginScreen() {
                         <TextInput
                           style={styles.textInput}
                           value={otpOrPin}
-                          onChangeText={setOtpOrPin}
+                          onChangeText={(t) => {
+                            setOtpOrPin(t);
+                            if (fieldErrors.secret) setFieldErrors((e) => ({ ...e, secret: undefined }));
+                          }}
                           secureTextEntry={!showPin}
                           keyboardType={authType === 'PIN' ? 'default' : 'number-pad'}
                           placeholder={
                             authType === 'REGISTER'
-                              ? 'Set 4-digit PIN (e.g. 1234)'
+                              ? 'Enter 4-digit PIN'
                               : authType === 'OTP'
                               ? 'Enter 6-digit OTP'
                               : 'Enter 4-digit PIN'
@@ -389,6 +428,7 @@ export default function PartnerLoginScreen() {
                           />
                         </Pressable>
                       </View>
+                      {fieldErrors.secret ? <Text style={styles.fieldError}>{fieldErrors.secret}</Text> : null}
 
                       <TouchableOpacity
                         style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
@@ -738,6 +778,13 @@ const styles = StyleSheet.create({
   },
   inputIcon: {
     marginRight: 8,
+  },
+  fieldError: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
+    marginBottom: 8,
   },
   textInput: {
     flex: 1,

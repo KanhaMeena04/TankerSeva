@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useRootNavigationState, useRouter } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
-import { USER_ROLES } from '@tankerseva/shared-constants';
+import { USER_ROLES, SUPPLIER_VERIFICATION_STATUSES } from '@tankerseva/shared-constants';
+import { supplierApi } from '../src/services/api';
 import { useSupplierAuthStore } from '../src/store/authStore';
 import { COLORS } from '../src/theme/colors';
 
@@ -25,7 +26,18 @@ export default function SupplierIndexScreen() {
       return;
     }
 
-    router.replace('/(tabs)/dashboard');
+    void (async () => {
+      try {
+        const dash = await supplierApi.suppliers.getDashboard();
+        if (dash.data.profile.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+          router.replace('/(tabs)/dashboard');
+        } else {
+          router.replace('/(auth)/onboarding');
+        }
+      } catch {
+        router.replace('/(auth)/onboarding');
+      }
+    })();
   }, [isLoading, rootNavigationState?.key, user, router]);
 
   return (
