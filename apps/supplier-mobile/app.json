@@ -2,6 +2,7 @@
   "expo": {
     "name": "TankerSeva Partner",
     "slug": "tankerseva-supplier",
+    "owner": "jatrohit2026",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -65,8 +66,11 @@
     ],
     "extra": {
       "router": {},
+      "extra": {
+        "router": {}
+      },
       "eas": {
-        "projectId": "26faf83f-5923-4b54-af39-788f6f298ff7"
+        "projectId": "7b611a49-06ae-4e20-8230-f81edd350da8"
       }
     }
   }
