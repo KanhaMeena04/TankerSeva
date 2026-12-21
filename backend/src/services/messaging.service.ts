@@ -15,7 +15,10 @@ export async function sendSmsOtp(mobile: string, otp: string): Promise<boolean> 
 
   if (env.TWOFACTOR_API_KEY) {
     try {
-      const url = `https://2factor.in/API/V1/${env.TWOFACTOR_API_KEY}/SMS/${recipient}/${encodeURIComponent(otp)}`;
+      const templateSuffix = env.TWO_FACTOR_TEMPLATE_NAME
+        ? `/${encodeURIComponent(env.TWO_FACTOR_TEMPLATE_NAME)}`
+        : '';
+      const url = `https://2factor.in/API/V1/${env.TWOFACTOR_API_KEY}/SMS/${recipient}/${encodeURIComponent(otp)}${templateSuffix}`;
       const res = (await fetch(url, { method: 'GET' })) as unknown as {
         ok: boolean;
         status: number;

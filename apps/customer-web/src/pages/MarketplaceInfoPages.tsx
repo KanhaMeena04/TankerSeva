@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
-  CalendarClock,
   Check,
   Clock,
   FileText,
@@ -436,7 +435,7 @@ export function SocietiesPage() {
   const [pincode, setPincode] = useState('');
   const [gateInstructions, setGateInstructions] = useState('');
   const [authorisedPersonName, setAuthorisedPersonName] = useState(user?.name ?? '');
-  const [authorisedDesignation, setAuthorisedDesignation] = useState('Secretary / Facility Manager');
+  const [authorisedDesignation] = useState('Secretary / Facility Manager');
   const [authorisedPersonMobile, setAuthorisedPersonMobile] = useState(
     (user?.mobile ?? '').replace(/^\+91/, '')
   );

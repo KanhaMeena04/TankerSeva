@@ -1,6 +1,6 @@
-{
+﻿{
   "expo": {
-    "name": "TankerSeva",
+    "name": "TankerSeva Ã¢â‚¬â€œ Ghar Bethe",
     "slug": "tankerseva-customer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,7 +20,8 @@
       }
     },
     "android": {
-      "package": "in.fouroclocktechnologies.tankerseva",
+      "package": "in.fouroclocktechnologies.tankerseva.customer",
+      "versionCode": 3,
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAdezYYmmFzsMWzbSYkr1UtHBan7HitQK0"
@@ -56,8 +57,10 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "d94e0b83-065d-4adf-8871-eb9db96a856b"
+        "projectId": "3d26832f-a92f-486c-a1f7-0c71b6bb22c8"
       }
-    }
+    },
+    "owner": "tankersevas-team"
   }
 }
+

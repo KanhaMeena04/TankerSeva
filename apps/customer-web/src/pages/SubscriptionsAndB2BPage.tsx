@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, CalendarClock, CheckCircle2, Crown, FileText } from 'lucide-react';
-import { api as webApi } from '../services/api';
+import { httpClient as webApi } from '../services/api';
 
 export function CustomerSubscriptionsPage() {
   const queryClient = useQueryClient();
   const { data: plans = [] } = useQuery({
     queryKey: ['customer-plans'],
-    queryFn: () => webApi.get<Record<string, unknown>[]>('/subscriptions/customer-plans'),
+    queryFn: async () => (await webApi.get<Record<string, unknown>[]>('/subscriptions/customer-plans')).data,
   });
   const { data: mySub } = useQuery({
     queryKey: ['customer-sub-me'],
-    queryFn: () => webApi.get<Record<string, unknown> | null>('/subscriptions/customer-me'),
+    queryFn: async () => (await webApi.get<Record<string, unknown> | null>('/subscriptions/customer-me')).data,
   });
   const { data: schedules = [] } = useQuery({
     queryKey: ['customer-recurring'],
-    queryFn: () => webApi.get<Record<string, unknown>[]>('/subscriptions/recurring'),
+    queryFn: async () => (await webApi.get<Record<string, unknown>[]>('/subscriptions/recurring')).data,
   });
 
   const subscribeMutation = useMutation({
@@ -130,17 +130,17 @@ export function BusinessWaterPage() {
 
   const { data: enquiries = [] } = useQuery({
     queryKey: ['my-b2b-enquiries'],
-    queryFn: () => webApi.get<Record<string, unknown>[]>('/b2b/enquiries/me'),
+    queryFn: async () => (await webApi.get<Record<string, unknown>[]>('/b2b/enquiries/me')).data,
   });
 
   const { data: quotations = [] } = useQuery({
     queryKey: ['my-b2b-quotations'],
-    queryFn: () => webApi.get<Record<string, unknown>[]>('/b2b/quotations/me'),
+    queryFn: async () => (await webApi.get<Record<string, unknown>[]>('/b2b/quotations/me')).data,
   });
 
   const { data: contracts = [] } = useQuery({
     queryKey: ['my-b2b-contracts'],
-    queryFn: () => webApi.get<Record<string, unknown>[]>('/b2b/contracts/me'),
+    queryFn: async () => (await webApi.get<Record<string, unknown>[]>('/b2b/contracts/me')).data,
   });
 
   const submitEnquiry = useMutation({

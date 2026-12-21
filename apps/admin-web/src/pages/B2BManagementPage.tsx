@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, FileText, Receipt, Send } from 'lucide-react';
-import { adminApi } from '../services/api';
+import { adminHttpClient as adminApi } from '../services/api';
 
 type Tab = 'enquiries' | 'contracts' | 'invoices';
 
@@ -21,17 +21,17 @@ export function B2BManagementPage() {
 
   const { data: enquiries = [] } = useQuery({
     queryKey: ['admin-b2b-enquiries'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/b2b/admin/enquiries'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/b2b/admin/enquiries')).data,
   });
 
   const { data: contracts = [] } = useQuery({
     queryKey: ['admin-b2b-contracts'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/b2b/admin/contracts'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/b2b/admin/contracts')).data,
   });
 
   const { data: invoices = [] } = useQuery({
     queryKey: ['admin-b2b-invoices'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/b2b/admin/invoices'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/b2b/admin/invoices')).data,
   });
 
   const sendQuoteMutation = useMutation({

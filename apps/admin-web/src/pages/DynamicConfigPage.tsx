@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Crown, Percent, Plus, Power, ShieldCheck } from 'lucide-react';
-import { adminApi } from '../services/api';
+import { adminHttpClient as adminApi } from '../services/api';
 
 type Tab = 'policy' | 'customer-plans' | 'supplier-plans' | 'recurring-jobs';
 
@@ -11,7 +11,7 @@ export function DynamicConfigPage() {
 
   const { data: policy } = useQuery({
     queryKey: ['admin-commercial-policy'],
-    queryFn: () => adminApi.get<Record<string, unknown>>('/pricing/commercial-policy'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>>('/pricing/commercial-policy')).data,
   });
 
   const [policyForm, setPolicyForm] = useState({
@@ -37,17 +37,17 @@ export function DynamicConfigPage() {
 
   const { data: customerPlans = [] } = useQuery({
     queryKey: ['admin-customer-plans'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/subscriptions/customer-plans'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/subscriptions/customer-plans')).data,
   });
 
   const { data: supplierPlans = [] } = useQuery({
     queryKey: ['admin-supplier-plans'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/subscriptions/plans'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/subscriptions/plans')).data,
   });
 
   const { data: recurringJobs = [] } = useQuery({
     queryKey: ['admin-recurring-jobs'],
-    queryFn: () => adminApi.get<Record<string, unknown>[]>('/subscriptions/admin/recurring-jobs'),
+    queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/subscriptions/admin/recurring-jobs')).data,
   });
 
   const [custForm, setCustForm] = useState({

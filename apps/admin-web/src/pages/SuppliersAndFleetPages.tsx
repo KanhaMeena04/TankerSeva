@@ -208,7 +208,7 @@ export function FleetPage() {
     },
     {
       header: 'Tanker Spec',
-      cell: ({ row }) => row.original.vehicleCategory || 'Water Tanker',
+      cell: ({ row }) => (row.original as { vehicleCategory?: string }).vehicleCategory || 'Water Tanker',
     },
     { accessorKey: 'status', header: 'Status' },
     {

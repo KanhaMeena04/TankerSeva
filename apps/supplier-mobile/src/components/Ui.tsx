@@ -117,7 +117,7 @@ export function ScreenHeader({
           ) : null}
         </View>
 
-        {rightSlot ? rightSlot : <View style={{ width: 40 }} />}
+        {rightSlot ? <View>{rightSlot}</View> : <View style={{ width: 40 }} />}
       </SafeAreaView>
     </View>
   );
