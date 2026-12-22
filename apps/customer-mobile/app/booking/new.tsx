@@ -13,6 +13,8 @@ import {
   Text,
   TextInput,
   View,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -532,6 +534,10 @@ export default function NewMobileBookingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       {/* Top Bar matching Reference Screenshots */}
       <View style={styles.topHeader}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
@@ -1853,6 +1859,7 @@ export default function NewMobileBookingScreen() {
           </View>
         </View>
       </Modal>
+    </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -2,6 +2,9 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,7 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { customerHttpClient as api } from '../src/services/api';
+import { useQuery } from '@tanstack/react-query';
+import { customerApi, customerHttpClient as api } from '../src/services/api';
 
 const SIZES = [
   { label: '3,000 L', value: 3000, suggested: 950 },
@@ -22,13 +26,31 @@ const SIZES = [
 export default function QuickBidScreen() {
   const router = useRouter();
   const [address, setAddress] = useState('');
+  const [bookFor, setBookFor] = useState<'SELF' | 'OTHER'>('SELF');
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState('');
   const [capacity, setCapacity] = useState(6000);
   const [offeredPrice, setOfferedPrice] = useState('1450');
   const [searching, setSearching] = useState(false);
+  const [searchingModal, setSearchingModal] = useState<{
+    open: boolean;
+    bookingCode: string;
+    price: number;
+  }>({ open: false, bookingCode: '', price: 0 });
+
+  const { data: addrRes } = useQuery({
+    queryKey: ['quick-bid-addresses'],
+    queryFn: () => customerApi.customers.listAddresses(),
+  });
+  const savedAddresses = addrRes?.data ?? [];
 
   const handleSearchTanker = async () => {
     if (!address.trim()) {
-      Alert.alert('Address Required', 'Please enter your delivery address.');
+      Alert.alert('Address Required', 'Please select or enter your delivery address.');
+      return;
+    }
+    if (bookFor === 'OTHER' && (!recipientName.trim() || recipientPhone.replace(/\D/g, '').length < 10)) {
+      Alert.alert('Recipient Required', 'Enter recipient name and 10-digit mobile number.');
       return;
     }
     const priceRupees = Number(offeredPrice);
@@ -42,12 +64,15 @@ export default function QuickBidScreen() {
         address: address.trim(),
         capacityLiters: capacity,
         offeredPriceMinor: Math.round(priceRupees * 100),
+        bookFor,
+        recipientName: bookFor === 'OTHER' ? recipientName.trim() : undefined,
+        recipientPhone: bookFor === 'OTHER' ? recipientPhone.trim() : undefined,
       });
-      Alert.alert(
-        'Searching Nearby Tankers',
-        `Request ${res.data?.bookingCode ?? ''} sent to nearby verified suppliers at ₹${priceRupees}. You will be notified as soon as a partner accepts!`,
-        [{ text: 'Track Request', onPress: () => router.replace('/(tabs)/bookings') }]
-      );
+      setSearchingModal({
+        open: true,
+        bookingCode: res.data?.bookingCode ?? 'BID-LIVE',
+        price: priceRupees,
+      });
     } catch (err) {
       Alert.alert('Request Failed', err instanceof Error ? err.message : 'Unable to broadcast request');
     } finally {
@@ -56,74 +81,162 @@ export default function QuickBidScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Quick Bid • Offer Your Price</Text>
+        <Text style={styles.headerTitle}>Quick Bid • Offer Your Price</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>1. Delivery Location</Text>
-          <TextInput
-            placeholder="Enter house/flat, street & landmark"
-            style={styles.input}
-            value={address}
-            onChangeText={setAddress}
-            multiline
-          />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>2. Select Tanker Size</Text>
-          <View style={styles.row}>
-            {SIZES.map((s) => (
-              <TouchableOpacity
-                key={s.value}
-                onPress={() => {
-                  setCapacity(s.value);
-                  setOfferedPrice(String(s.suggested));
-                }}
-                style={[styles.sizeChip, capacity === s.value && styles.sizeChipActive]}
-              >
-                <Text style={[styles.sizeText, capacity === s.value && styles.sizeTextActive]}>
-                  {s.label}
-                </Text>
-                <Text style={[styles.sugText, capacity === s.value && styles.sizeTextActive]}>
-                  Est. ₹{s.suggested}
-                </Text>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.label}>1. Delivery Location</Text>
+              <TouchableOpacity onPress={() => router.push('/profile/addresses')}>
+                <Text style={styles.addNewLink}>+ Add New</Text>
               </TouchableOpacity>
-            ))}
+            </View>
+
+            {savedAddresses.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {savedAddresses.map((item) => {
+                    const addrText = (item as { fullAddress?: string; address?: string }).fullAddress ?? (item as { address?: string }).address ?? '';
+                    const full = `${item.label ? `${item.label}: ` : ''}${addrText}`;
+                    const selected = address === full;
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        style={[styles.addrChip, selected && styles.addrChipActive]}
+                        onPress={() => setAddress(full)}
+                      >
+                        <Text style={[styles.addrChipText, selected && { color: '#FFFFFF' }]}>
+                          {item.label || addrText.slice(0, 18)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            )}
+
+            <TextInput
+              style={styles.input}
+              placeholder="Enter delivery address / landmark"
+              value={address}
+              onChangeText={setAddress}
+              multiline
+            />
+
+            <View style={styles.toggleRow}>
+              {(['SELF', 'OTHER'] as const).map((mode) => (
+                <TouchableOpacity
+                  key={mode}
+                  style={[styles.toggleBtn, bookFor === mode && styles.toggleBtnActive]}
+                  onPress={() => setBookFor(mode)}
+                >
+                  <Text style={[styles.toggleText, bookFor === mode && { color: '#FFFFFF' }]}>
+                    {mode === 'SELF' ? 'Book for Self' : 'Book for Other'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {bookFor === 'OTHER' && (
+              <View style={{ gap: 8, marginTop: 10 }}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Recipient Full Name *"
+                  value={recipientName}
+                  onChangeText={setRecipientName}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Recipient 10-Digit Mobile *"
+                  value={recipientPhone}
+                  onChangeText={setRecipientPhone}
+                  keyboardType="phone-pad"
+                />
+              </View>
+            )}
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>2. Select Tanker Size</Text>
+            <View style={styles.sizeRow}>
+              {SIZES.map((s) => (
+                <TouchableOpacity
+                  key={s.value}
+                  style={[styles.sizeBtn, capacity === s.value && styles.sizeBtnActive]}
+                  onPress={() => {
+                    setCapacity(s.value);
+                    setOfferedPrice(String(s.suggested));
+                  }}
+                >
+                  <Text style={[styles.sizeLabel, capacity === s.value && { color: '#FFF' }]}>
+                    {s.label}
+                  </Text>
+                  <Text style={[styles.sizeSub, capacity === s.value && { color: '#E0F2FE' }]}>
+                    Est. ₹{s.suggested}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>3. Offer Your Price (₹)</Text>
+            <Text style={styles.hint}>
+              Set your fare — nearby verified tanker partners can accept immediately.
+            </Text>
+            <TextInput
+              style={styles.priceInput}
+              keyboardType="numeric"
+              value={offeredPrice}
+              onChangeText={setOfferedPrice}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={styles.searchBtn}
+            onPress={handleSearchTanker}
+            disabled={searching}
+          >
+            {searching ? (
+              <ActivityIndicator color="#FFF" />
+            ) : (
+              <Text style={styles.searchBtnText}>Search Nearby Tankers →</Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <Modal visible={searchingModal.open} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <ActivityIndicator size="large" color="#0878C9" />
+            <Text style={styles.modalTitle}>Searching Nearby Tankers</Text>
+            <Text style={styles.modalSub}>
+              Request {searchingModal.bookingCode} ({capacity.toLocaleString()} L) sent to nearby
+              verified partners at ₹{searchingModal.price}.
+            </Text>
+            <TouchableOpacity
+              style={styles.modalBtn}
+              onPress={() => {
+                setSearchingModal({ open: false, bookingCode: '', price: 0 });
+                router.replace('/(tabs)/bookings');
+              }}
+            >
+              <Text style={styles.modalBtnText}>Track Request →</Text>
+            </TouchableOpacity>
           </View>
         </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>3. Offer Your Price (₹)</Text>
-          <Text style={styles.sub}>
-            Set your fare — nearby verified tanker partners can accept immediately.
-          </Text>
-          <TextInput
-            keyboardType="numeric"
-            style={styles.priceInput}
-            value={offeredPrice}
-            onChangeText={setOfferedPrice}
-          />
-        </View>
-
-        <TouchableOpacity
-          style={styles.cta}
-          disabled={searching}
-          onPress={() => void handleSearchTanker()}
-        >
-          {searching ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.ctaText}>Search Nearby Tankers →</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -133,62 +246,107 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    padding: 16,
     backgroundColor: '#0878C9',
+    gap: 12,
   },
-  backText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  content: { padding: 16, gap: 14 },
+  backText: { color: '#FFF', fontSize: 15, fontWeight: '600' },
+  headerTitle: { color: '#FFF', fontSize: 18, fontWeight: '700' },
+  content: { padding: 16, gap: 14, paddingBottom: 32 },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: '#FFF',
+    borderRadius: 14,
     padding: 16,
     borderWidth: 1,
     borderColor: '#D9E8EF',
-    gap: 10,
   },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: '#123456' },
-  sub: { fontSize: 12, color: '#64748B' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  addNewLink: { fontSize: 13, fontWeight: '700', color: '#0878C9' },
+  addrChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#D9E8EF',
+    backgroundColor: '#F8FAFC',
+  },
+  addrChipActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  addrChipText: { fontSize: 12, fontWeight: '700', color: '#123456' },
+  label: { fontSize: 15, fontWeight: '700', color: '#123456' },
+  hint: { fontSize: 12, color: '#64748B', marginBottom: 10 },
   input: {
     borderWidth: 1,
     borderColor: '#D9E8EF',
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 12,
     fontSize: 14,
-    minHeight: 64,
-    textAlignVertical: 'top',
+    color: '#123456',
+    minHeight: 46,
   },
-  row: { flexDirection: 'row', gap: 8 },
-  sizeChip: {
+  toggleRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  toggleBtn: {
     flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#D9E8EF',
-    borderRadius: 12,
-    paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#F2FAFD',
+    backgroundColor: '#F8FAFC',
   },
-  sizeChipActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
-  sizeText: { fontSize: 13, fontWeight: '800', color: '#123456' },
-  sugText: { fontSize: 11, color: '#64748B', marginTop: 2 },
-  sizeTextActive: { color: '#FFFFFF' },
+  toggleBtnActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  toggleText: { fontSize: 12, fontWeight: '700', color: '#123456' },
+  sizeRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  sizeBtn: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#D9E8EF',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+  },
+  sizeBtnActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  sizeLabel: { fontSize: 14, fontWeight: '700', color: '#123456' },
+  sizeSub: { fontSize: 11, color: '#64748B', marginTop: 2 },
   priceInput: {
     borderWidth: 1.5,
     borderColor: '#0878C9',
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 12,
     fontSize: 22,
-    fontWeight: '800',
-    color: '#0878C9',
+    fontWeight: '700',
+    color: '#123456',
     textAlign: 'center',
   },
-  cta: {
+  searchBtn: {
     backgroundColor: '#009F9A',
-    borderRadius: 14,
-    paddingVertical: 15,
+    padding: 16,
+    borderRadius: 12,
     alignItems: 'center',
+    marginTop: 4,
   },
-  ctaText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
+  searchBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(18, 52, 86, 0.5)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#FFF',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    gap: 12,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#123456' },
+  modalSub: { fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 19 },
+  modalBtn: {
+    backgroundColor: '#0878C9',
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  modalBtnText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
 });

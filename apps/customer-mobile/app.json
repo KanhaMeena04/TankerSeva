@@ -1,6 +1,6 @@
-﻿{
+{
   "expo": {
-    "name": "TankerSeva Ã¢â‚¬â€œ Ghar Bethe",
+    "name": "TankerSeva ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ Ghar Bethe",
     "slug": "tankerseva-customer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -57,10 +57,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "3d26832f-a92f-486c-a1f7-0c71b6bb22c8"
+        "projectId": "1e12b0c2-fddb-4610-81e2-41056873ee0e"
       }
     },
-    "owner": "tankersevas-team"
+    "owner": "kanha_meena04"
   }
 }
-

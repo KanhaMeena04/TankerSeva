@@ -13,6 +13,7 @@ import { correlationIdMiddleware } from './middlewares/correlationId.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { generalRateLimiter } from './middlewares/rateLimiter.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { serviceCatalogRouter } from './modules/services/serviceCatalog.routes.js';
 import { allocationRouter } from './modules/allocations/allocation.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { b2bRouter } from './modules/b2b/b2b.routes.js';
@@ -101,6 +102,7 @@ export function createApp(): Express {
   app.use(apiBase, engagementRouter);
   app.use(`${apiBase}/uploads`, uploadRouter);
   app.use(`${apiBase}/admin`, adminRouter);
+  app.use(`${apiBase}/services`, serviceCatalogRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

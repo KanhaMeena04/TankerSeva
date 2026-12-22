@@ -19,6 +19,7 @@ import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { reverseGeocodePlace } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
+import { SERVICE_CATEGORIES } from '../services';
 import { COLORS } from '../../src/theme/colors';
 
 type CapacityMeta = {
@@ -289,6 +290,34 @@ export default function CustomerHomeScreen() {
         </View>
 
         <View style={styles.bodyPad}>
+          {/* 1-Line Circular Service Categories Strip */}
+          <View style={styles.servicesStripHeader}>
+            <Text style={styles.servicesStripTitle}>Explore Services</Text>
+            <Pressable onPress={() => router.push('/services' as never)} hitSlop={8}>
+              <Text style={styles.servicesViewAll}>View All →</Text>
+            </Pressable>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.servicesCircleRow}
+          >
+            {SERVICE_CATEGORIES.map((cat) => (
+              <Pressable
+                key={cat.id}
+                style={styles.serviceCircleItem}
+                onPress={() => router.push(`/services?category=${cat.id}` as never)}
+              >
+                <View style={[styles.serviceCircle, { backgroundColor: cat.bg }]}>
+                  <Ionicons name={cat.icon} size={24} color={cat.color} />
+                </View>
+                <Text style={styles.serviceCircleLabel} numberOfLines={2}>
+                  {cat.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
           {/* Dynamic Hero Banners Carousel (from Admin Panel) */}
           <ScrollView
             horizontal
@@ -924,6 +953,33 @@ export default function CustomerHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  servicesStripHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    marginBottom: 10,
+  },
+  servicesStripTitle: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
+  servicesViewAll: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+  servicesCircleRow: { gap: 14, paddingRight: 8, paddingBottom: 4 },
+  serviceCircleItem: { width: 70, alignItems: 'center', gap: 6 },
+  serviceCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  serviceCircleLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.navy,
+    textAlign: 'center',
+    lineHeight: 14,
+  },
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   page: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingBottom: 100 },

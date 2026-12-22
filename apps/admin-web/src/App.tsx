@@ -18,6 +18,7 @@ import {
 import { SocietyPlansPage } from './pages/SocietyPlansPage';
 import { B2BManagementPage } from './pages/B2BManagementPage';
 import { DynamicConfigPage } from './pages/DynamicConfigPage';
+import { ServiceCatalogPage } from './pages/ServiceCatalogPage';
 import { FleetPage, SuppliersPage } from './pages/SuppliersAndFleetPages';
 import { useAdminAuthStore } from './store/authStore';
 
@@ -58,6 +59,7 @@ export function App() {
             <Route path="/society-plans" element={<SocietyPlansPage />} />
             <Route path="/b2b" element={<B2BManagementPage />} />
             <Route path="/dynamic-config" element={<DynamicConfigPage />} />
+            <Route path="/services" element={<ServiceCatalogPage />} />
             <Route path="/cities" element={<CitiesPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/fleet" element={<FleetPage />} />
