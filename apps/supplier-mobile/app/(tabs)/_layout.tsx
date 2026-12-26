@@ -70,7 +70,7 @@ function SupplierTabBar({
       }
     };
 
-    const tint = isFocused ? COLORS.primary : COLORS.muted;
+    const tint = isFocused ? COLORS.navy : '#64748B';
 
     return (
       <Pressable
@@ -117,7 +117,7 @@ function SupplierTabBar({
         >
           <View style={styles.plusHalo}>
             <View style={styles.plusBtn}>
-              <Ionicons name="add" size={30} color={COLORS.surface} />
+              <Ionicons name="add" size={30} color={COLORS.navy} />
             </View>
           </View>
           <Text style={styles.centerLabel}>Income</Text>
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tabPillActive: {
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FDF4D1',
   },
   tabLabel: {
     fontSize: 11,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#E8C65B',
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: COLORS.navy,
     marginTop: 32,
   },
 });

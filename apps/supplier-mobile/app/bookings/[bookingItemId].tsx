@@ -93,11 +93,11 @@ export default function BookingDetailsScreen() {
   if (isLoading) {
     return (
       <View style={styles.root}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View style={styles.headerOuter}>
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <Pressable style={styles.backBtn} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={22} color={COLORS.surface} />
+              <Ionicons name="arrow-back" size={22} color={COLORS.navy} />
             </Pressable>
             <Text style={styles.headerTitle}>Booking Details</Text>
             <View style={{ width: 38 }} />
@@ -114,11 +114,11 @@ export default function BookingDetailsScreen() {
   if (!booking) {
     return (
       <View style={styles.root}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View style={styles.headerOuter}>
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <Pressable style={styles.backBtn} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={22} color={COLORS.surface} />
+              <Ionicons name="arrow-back" size={22} color={COLORS.navy} />
             </Pressable>
             <Text style={styles.headerTitle}>Booking Details</Text>
             <View style={{ width: 38 }} />
@@ -213,7 +213,7 @@ export default function BookingDetailsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       {/* Top Curved Header */}
       <View style={styles.headerOuter}>
@@ -225,7 +225,7 @@ export default function BookingDetailsScreen() {
             style={styles.backBtn}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={22} color={COLORS.surface} />
+            <Ionicons name="arrow-back" size={22} color={COLORS.navy} />
           </Pressable>
           <Text style={styles.headerTitle}>Booking Details</Text>
           <Pressable
@@ -233,7 +233,7 @@ export default function BookingDetailsScreen() {
             style={styles.backBtn}
             onPress={() => setInvoiceModalOpen(true)}
           >
-            <Ionicons name="receipt-outline" size={20} color={COLORS.surface} />
+            <Ionicons name="receipt-outline" size={20} color={COLORS.navy} />
           </Pressable>
         </SafeAreaView>
       </View>
@@ -824,13 +824,13 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   scrollContent: { padding: 14, paddingBottom: 24, gap: 12 },
 
   /* Header */
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     overflow: 'hidden',
@@ -843,7 +843,7 @@ const styles = StyleSheet.create({
     width: 150,
     height: 150,
     borderRadius: 75,
-    backgroundColor: 'rgba(8, 120, 201, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -852,7 +852,7 @@ const styles = StyleSheet.create({
     width: 160,
     height: 160,
     borderRadius: 80,
-    backgroundColor: 'rgba(0, 159, 154, 0.24)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     flexDirection: 'row',
@@ -866,11 +866,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: COLORS.surface },
+  headerTitle: { fontSize: 19, fontWeight: '800', color: COLORS.navy },
 
   /* States */
   centerState: {

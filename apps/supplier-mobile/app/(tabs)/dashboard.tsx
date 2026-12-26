@@ -275,11 +275,7 @@ export default function SupplierDashboardScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={{ width: 138, height: 42 }}
-                resizeMode="contain"
-              />
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingLeft: 44 }}><Image source={require('../../assets/logo.png')} style={{ width: 172, height: 50 }} resizeMode="contain" /></View>
 
               <View style={styles.headerIcons}>
                 <Pressable

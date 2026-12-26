@@ -79,13 +79,13 @@ export default function AddDriverScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={styles.headerOuter}>
         <View style={styles.headerGlowLeft} />
         <View style={styles.headerGlowRight} />
         <SafeAreaView edges={['top']} style={styles.headerInner}>
           <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={21} color={COLORS.surface} />
+            <Ionicons name="arrow-back" size={21} color={COLORS.navy} />
           </Pressable>
           <Text style={styles.headerTitle}>Add New Driver</Text>
           <View style={{ width: 40 }} />
@@ -272,13 +272,13 @@ const SOFT_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 28, gap: 16 },
   pressed: { opacity: 0.92, transform: [{ scale: 0.988 }] },
 
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 26,
     borderBottomRightRadius: 26,
     overflow: 'hidden',
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     width: 160,
     height: 160,
     borderRadius: 80,
-    backgroundColor: 'rgba(8, 120, 201, 0.26)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: 'rgba(0, 159, 154, 0.26)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     flexDirection: 'row',
@@ -314,13 +314,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: COLORS.surface, letterSpacing: -0.2 },
+  headerTitle: { fontSize: 19, fontWeight: '800', color: COLORS.navy, letterSpacing: -0.2 },
 
   card: {
     backgroundColor: COLORS.surface,

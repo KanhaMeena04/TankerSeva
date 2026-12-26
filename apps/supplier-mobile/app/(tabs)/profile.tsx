@@ -304,11 +304,7 @@ export default function SupplierProfileScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={{ width: 138, height: 42 }}
-                resizeMode="contain"
-              />
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingLeft: 44 }}><Image source={require('../../assets/logo.png')} style={{ width: 172, height: 50 }} resizeMode="contain" /></View>
 
               <Pressable
                 accessibilityLabel="Notifications"
@@ -729,7 +725,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   identityMeta: { flex: 1, gap: 3 },
-  name: { fontSize: 19, fontWeight: '800', color: COLORS.surface },
+  name: { fontSize: 19, fontWeight: '800', color: COLORS.navy },
   mobileText: { fontSize: 12.5, color: COLORS.sand },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   rolePill: {
@@ -764,8 +760,8 @@ const styles = StyleSheet.create({
   },
   dutyLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 8 },
   dutyDot: { width: 10, height: 10, borderRadius: 5 },
-  dutyTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.surface },
-  dutySub: { fontSize: 11, color: COLORS.sand, marginTop: 1 },
+  dutyTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.navy },
+  dutySub: { fontSize: 11, color: '#3B3014', marginTop: 1 },
   toggleTrack: {
     width: 44,
     height: 24,

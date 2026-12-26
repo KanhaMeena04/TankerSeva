@@ -66,7 +66,7 @@ export default function SubscriptionPlansScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScreenHeader
         title="Partner Subscription Plan"
         subtitle="More bookings, lower commission & priority dispatch"
@@ -268,7 +268,7 @@ export default function SubscriptionPlansScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xxxl + 8, gap: SPACING.lg },
 
