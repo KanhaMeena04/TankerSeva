@@ -616,7 +616,7 @@ export function SuppliersPage() {
             className="rounded-xl px-3 py-2 text-xs"
           />
           <input
-            placeholder="4-Digit Login PIN (blank = auto-generate)"
+            placeholder="4-Digit Login PIN (blank = last 4 digits of mobile)"
             value={loginPin}
             maxLength={4}
             onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}

@@ -72,8 +72,13 @@ export async function onboardSupplier(params: {
     }
   }
 
+  const mobileLast4 = params.mobile.replace(/\D/g, '').slice(-4);
+  const resolvedPin =
+    params.loginPin?.trim() ||
+    (params.onboardingMode === 'ADMIN' && mobileLast4.length === 4 ? mobileLast4 : undefined);
+
   if (!user) {
-    const tempPass = params.loginPin ?? params.temporaryPassword ?? generateCode('TS');
+    const tempPass = resolvedPin ?? params.temporaryPassword ?? generateCode('TS');
     const hashed = await hashPassword(tempPass);
     user = await UserModel.create({
       mobile: params.mobile,
@@ -81,9 +86,13 @@ export async function onboardSupplier(params: {
       name: params.ownerName,
       role: USER_ROLES.SUPPLIER_OWNER,
       passwordHash: hashed,
-      loginPinHash: params.loginPin ? hashed : undefined,
-      mustChangePassword: params.onboardingMode === 'ADMIN' && !params.loginPin,
+      loginPinHash: resolvedPin ? hashed : undefined,
+      mustChangePassword: params.onboardingMode === 'ADMIN' && !resolvedPin,
     });
+  } else if (resolvedPin) {
+    const pinHash = await hashPassword(resolvedPin);
+    user.loginPinHash = pinHash;
+    await user.save();
   }
 
   const existingProfile = await SupplierProfileModel.findOne({ userId: user._id });

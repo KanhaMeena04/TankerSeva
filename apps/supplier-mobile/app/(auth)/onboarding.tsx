@@ -116,6 +116,8 @@ export default function SupplierOnboardingScreen() {
   const [mobile] = useState(user?.mobile ?? '+91');
   const [email, setEmail] = useState('');
   const [useWhatsapp, setUseWhatsapp] = useState(true);
+  const [loginPin, setLoginPin] = useState('');
+  const [showLoginPin, setShowLoginPin] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [cityId, setCityId] = useState('');
@@ -378,8 +380,11 @@ export default function SupplierOnboardingScreen() {
       ? customZone.trim().length >= 2
       : Boolean(selectedZone && zoneId);
 
+  const isLoginPinValid = /^\d{4}$/.test(loginPin.trim());
+
   const isPersonalComplete =
     firstName.trim().length >= 2 &&
+    isLoginPinValid &&
     businessName.trim().length >= 2 &&
     businessAddress.trim().length >= 5 &&
     Boolean(selectedCity) &&
@@ -421,6 +426,10 @@ export default function SupplierOnboardingScreen() {
     setPersonalError(null);
     if (firstName.trim().length < 2) {
       setPersonalError('Please enter your first name.');
+      return false;
+    }
+    if (!isLoginPinValid) {
+      setPersonalError('Please create a 4-digit login PIN.');
       return false;
     }
     if (businessName.trim().length < 2) {
@@ -656,6 +665,7 @@ export default function SupplierOnboardingScreen() {
         serviceLocation: effectiveServiceLocation,
         panNumber: effectivePan || undefined,
         aadhaarNumber: docType === 'AADHAAR' ? documentNumber.trim() : undefined,
+        loginPin: loginPin.trim() || undefined,
         bankDetails: {
           accountHolderName: ownerName,
           bankName: bankName.trim() || 'Bank',
@@ -923,6 +933,16 @@ export default function SupplierOnboardingScreen() {
                     </Pressable>
                   );
                 })}
+
+                <Pressable
+                  style={styles.alreadyAccountBtn}
+                  onPress={() => router.replace('/(auth)/login')}
+                >
+                  <Text style={styles.alreadyAccountText}>
+                    Already have an account?{' '}
+                    <Text style={styles.alreadyAccountLink}>Login</Text>
+                  </Text>
+                </Pressable>
               </View>
             </ScrollView>
 
@@ -1072,6 +1092,78 @@ export default function SupplierOnboardingScreen() {
                           ios_backgroundColor="#CBD5E1"
                         />
                       </View>
+
+                      <Text style={styles.label}>
+                        Create Login PIN (4 digits) <Text style={styles.reqStar}>*</Text>
+                      </Text>
+                      <View
+                        style={[
+                          styles.inputWithIcon,
+                          loginPin.length > 0 &&
+                            (isLoginPinValid
+                              ? styles.inputBorderSuccess
+                              : styles.inputBorderError),
+                          loginPin.length === 0 && { marginBottom: 6 },
+                        ]}
+                      >
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={18}
+                          color={SHEET_COLORS.muted}
+                        />
+                        <TextInput
+                          style={styles.inputInnerFlex}
+                          value={loginPin}
+                          onChangeText={(t) =>
+                            setLoginPin(t.replace(/\D/g, '').slice(0, 4))
+                          }
+                          keyboardType="number-pad"
+                          maxLength={4}
+                          secureTextEntry={!showLoginPin}
+                          placeholder="Enter 4-digit login PIN"
+                          placeholderTextColor={SHEET_COLORS.placeholder}
+                        />
+                        <Pressable
+                          onPress={() => setShowLoginPin((v) => !v)}
+                          hitSlop={8}
+                        >
+                          <Ionicons
+                            name={showLoginPin ? 'eye-outline' : 'eye-off-outline'}
+                            size={19}
+                            color={SHEET_COLORS.muted}
+                          />
+                        </Pressable>
+                        {loginPin.length > 0 ? (
+                          <Ionicons
+                            name={isLoginPinValid ? 'checkmark-circle' : 'alert-circle'}
+                            size={19}
+                            color={
+                              isLoginPinValid
+                                ? SHEET_COLORS.success
+                                : SHEET_COLORS.required
+                            }
+                          />
+                        ) : null}
+                      </View>
+                      <Text
+                        style={[
+                          styles.matchHintText,
+                          {
+                            color:
+                              loginPin.length === 0
+                                ? SHEET_COLORS.muted
+                                : isLoginPinValid
+                                ? SHEET_COLORS.success
+                                : SHEET_COLORS.required,
+                          },
+                        ]}
+                      >
+                        {loginPin.length === 0
+                          ? 'Use this 4-digit PIN with your mobile number to login next time.'
+                          : isLoginPinValid
+                          ? '4-digit login PIN set'
+                          : 'Enter exactly 4 numeric digits'}
+                      </Text>
 
                       <SheetSectionHeading title="Business & Location" />
 
@@ -2387,6 +2479,22 @@ const styles = StyleSheet.create({
   checkboxBoxActive: {
     backgroundColor: SHEET_COLORS.indigo,
     borderColor: SHEET_COLORS.indigo,
+  },
+  alreadyAccountBtn: {
+    alignSelf: 'center',
+    marginTop: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  alreadyAccountText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  alreadyAccountLink: {
+    color: '#0878C9',
+    fontWeight: '800',
   },
   welcomeFooterWrap: {
     position: 'relative',
