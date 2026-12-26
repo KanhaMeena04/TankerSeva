@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import {
   Alert,
   Image,
@@ -79,12 +81,102 @@ export default function SupplierOnboardingScreen() {
 
   // Step 1: Personal & Business Details
   const [profilePhotoAdded, setProfilePhotoAdded] = useState(false);
+  const [personalError, setPersonalError] = useState<string | null>(null);
+  const [fetchingLocation, setFetchingLocation] = useState(false);
+
+  const handlePickProfilePhoto = async () => {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.7,
+      });
+      if (!res.canceled && res.assets[0]) {
+        setProfilePhotoAdded(true);
+        setPersonalError(null);
+      }
+      return;
+    }
+    Alert.alert('Upload Profile Photo', 'Choose an option', [
+      {
+        text: 'Take Photo (Camera)',
+        onPress: async () => {
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) {
+            setPersonalError('Camera permission is required to capture a photo.');
+            return;
+          }
+          const res = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.7,
+          });
+          if (!res.canceled && res.assets[0]) {
+            setProfilePhotoAdded(true);
+            setPersonalError(null);
+          }
+        },
+      },
+      {
+        text: 'Choose from Gallery',
+        onPress: async () => {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            setPersonalError('Gallery permission is required to select a photo.');
+            return;
+          }
+          const res = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.7,
+          });
+          if (!res.canceled && res.assets[0]) {
+            setProfilePhotoAdded(true);
+            setPersonalError(null);
+          }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const handleUseLiveLocation = async () => {
+    setFetchingLocation(true);
+    setPersonalError(null);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted) {
+        setPersonalError('Location permission is required to fetch your live address.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const geo = await Location.reverseGeocodeAsync({
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+      });
+      if (geo.length > 0) {
+        const g = geo[0];
+        const parts = [g.name, g.street, g.district || g.subregion, g.city, g.postalCode].filter(Boolean);
+        setBusinessAddress(parts.join(', '));
+        if (g.city && cities.length > 0) {
+          const match = cities.find((c) => c.name.toLowerCase().includes(g.city!.toLowerCase()));
+          if (match) setCityId(match.id);
+        }
+      }
+    } catch {
+      setPersonalError('Could not fetch live location. Please enter address manually.');
+    } finally {
+      setFetchingLocation(false);
+    }
+  };
   const [ownerName, setOwnerName] = useState(user?.name ?? '');
   const [mobile, setMobile] = useState(user?.mobile ?? '+91');
   const [email, setEmail] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [cityId, setCityId] = useState('');
+  const [selectedZone, setSelectedZone] = useState('');
+  const [customZone, setCustomZone] = useState('');
   const [zoneId, setZoneId] = useState('');
 
   // Step 2: Business / Owner KYC & Bank Details
@@ -105,6 +197,53 @@ export default function SupplierOnboardingScreen() {
   const [availableDays, setAvailableDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   const [startTime, setStartTime] = useState<string>('09:00 AM');
   const [endTime, setEndTime] = useState<string>('08:00 PM');
+  const pickTankerPhoto = async (label: string, onSuccess: () => void) => {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.7,
+      });
+      if (!res.canceled && res.assets[0]) onSuccess();
+      return;
+    }
+    Alert.alert(`Upload ${label}`, 'Choose an option', [
+      {
+        text: 'Take Photo (Camera)',
+        onPress: async () => {
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) {
+            Alert.alert('Permission Required', 'Camera permission is required to capture a photo.');
+            return;
+          }
+          const res = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.7,
+          });
+          if (!res.canceled && res.assets[0]) onSuccess();
+        },
+      },
+      {
+        text: 'Choose from Gallery',
+        onPress: async () => {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            Alert.alert('Permission Required', 'Gallery permission is required to select a photo.');
+            return;
+          }
+          const res = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.7,
+          });
+          if (!res.canceled && res.assets[0]) onSuccess();
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   const [frontPhotoAdded, setFrontPhotoAdded] = useState(false);
   const [rearPhotoAdded, setRearPhotoAdded] = useState(false);
   const [showTankerForm, setShowTankerForm] = useState(true);
@@ -122,6 +261,7 @@ export default function SupplierOnboardingScreen() {
   const [applicationId, setApplicationId] = useState('');
   const [submittedAt, setSubmittedAt] = useState('');
   const [extraNote, setExtraNote] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Real Cities & Zones Queries
   const { data: citiesRes } = useQuery({
@@ -219,42 +359,52 @@ export default function SupplierOnboardingScreen() {
   };
 
   const validatePersonal = () => {
+    setPersonalError(null);
     if (ownerName.trim().length < 2) {
-      Alert.alert('Missing Detail', 'Please enter your full name.');
+      setPersonalError('Please enter your full name.');
       return false;
     }
     const cleanPhone = normalizeMobile(mobile);
     if (cleanPhone.length < 12) {
-      Alert.alert('Invalid Mobile', 'Please enter a valid 10-digit mobile number.');
+      setPersonalError('Please enter a valid 10-digit mobile number.');
+      return false;
+    }
+    if (businessName.trim().length < 2) {
+      setPersonalError('Please enter your business name.');
       return false;
     }
     if (businessAddress.trim().length < 5) {
-      Alert.alert('Missing Address', 'Please enter your business or residential address.');
+      setPersonalError('Please enter your business or residential address.');
       return false;
     }
     if (!selectedCity) {
-      Alert.alert('City Required', 'Please select your operating city.');
+      setPersonalError('Please select your operating city.');
       return false;
-    }
-    if (!businessName.trim()) {
-      setBusinessName(`${ownerName.trim()} Water Supply`);
     }
     return true;
   };
 
+  const [kycError, setKycError] = useState<string | null>(null);
+
   const validateKyc = () => {
+    setKycError(null);
     const pan = panNumber.trim().toUpperCase();
-    if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)) {
-      Alert.alert('Invalid PAN', 'Enter a valid 10-character PAN number (e.g. ABCDE1234F).');
+    if (pan.length > 0 && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)) {
+      setKycError('Enter a valid 10-character PAN number (e.g. ABCDE1234F).');
+      return false;
+    }
+    const aadhaarDigits = aadhaarOrDl.replace(/\D/g, '');
+    if (aadhaarDigits.length !== 12) {
+      setKycError('Enter a valid 12-digit Aadhaar number (mandatory).');
       return false;
     }
     if (accountNumber.trim().length < 6) {
-      Alert.alert('Bank Account Required', 'Enter a valid bank account number for payouts.');
+      setKycError('Enter a valid bank account number for payouts.');
       return false;
     }
     const ifsc = ifscCode.trim().toUpperCase();
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
-      Alert.alert('Invalid IFSC Code', 'Enter a valid 11-character IFSC code (e.g. HDFC0001234).');
+      setKycError('Enter a valid 11-character IFSC code (e.g. HDFC0001234).');
       return false;
     }
     return true;
@@ -423,12 +573,21 @@ export default function SupplierOnboardingScreen() {
       setStep('SUCCESS');
     },
     onError: (err) => {
-      Alert.alert(
-        'Submission Failed',
-        err instanceof ApiClientError
-          ? err.message
-          : (err as Error)?.message || 'Onboarding failed. Please check your details.'
-      );
+      if (err instanceof ApiClientError) {
+        const details = (err as ApiClientError & { details?: unknown }).details;
+        if (Array.isArray(details) && details.length > 0) {
+          const lines = details
+            .map((d: any) => (d?.path ? `${d.path}: ${d.message}` : d?.message))
+            .filter(Boolean);
+          if (lines.length > 0) {
+            setSubmitError(lines.join('\n'));
+            return;
+          }
+        }
+        setSubmitError(err.message || 'Onboarding failed. Please check your details.');
+      } else {
+        setSubmitError((err as Error)?.message || 'Onboarding failed. Please check your details.');
+      }
     },
   });
 
@@ -592,10 +751,7 @@ export default function SupplierOnboardingScreen() {
 
                   <Pressable
                     style={styles.avatarUploadWrap}
-                    onPress={() => {
-                      setProfilePhotoAdded(true);
-                      Alert.alert('Profile Photo', 'Photo attached locally for onboarding preview.');
-                    }}
+                    onPress={handlePickProfilePhoto}
                   >
                     <View style={styles.avatarCircle}>
                       <Ionicons
@@ -620,7 +776,7 @@ export default function SupplierOnboardingScreen() {
                       style={styles.input}
                       value={ownerName}
                       onChangeText={setOwnerName}
-                      placeholder="Ramesh Meena"
+                      placeholder="Enter your full name"
                       placeholderTextColor={COLORS.muted}
                     />
                   </View>
@@ -651,7 +807,7 @@ export default function SupplierOnboardingScreen() {
                       onChangeText={setEmail}
                       keyboardType="email-address"
                       autoCapitalize="none"
-                      placeholder="owner@email.com"
+                      placeholder="Enter your email address"
                       placeholderTextColor={COLORS.muted}
                     />
                   </View>
@@ -667,22 +823,59 @@ export default function SupplierOnboardingScreen() {
                       style={styles.input}
                       value={businessName}
                       onChangeText={setBusinessName}
-                      placeholder="e.g. Sharma Water Tankers"
+                      placeholder="Enter your business name"
                       placeholderTextColor={COLORS.muted}
                     />
                   </View>
 
-                  <Text style={styles.fieldLabel}>Business Address *</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.fieldLabel}>Business Address *</Text>
+                    <Pressable onPress={handleUseLiveLocation} disabled={fetchingLocation}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary }}>
+                        {fetchingLocation ? 'Fetching...' : '📍 Use Live Location'}
+                      </Text>
+                    </Pressable>
+                  </View>
                   <View style={styles.inputBox}>
                     <Ionicons name="location-outline" size={18} color={COLORS.muted} />
                     <TextInput
                       style={styles.input}
                       value={businessAddress}
                       onChangeText={setBusinessAddress}
-                      placeholder="104, Vijay Nagar"
+                      placeholder="Enter your complete business address"
                       placeholderTextColor={COLORS.muted}
                     />
                   </View>
+
+                  <Text style={styles.fieldLabel}>Zone (Optional)</Text>
+                  <View style={styles.chipsWrap}>
+                    {['North Zone', 'South Zone', 'East Zone', 'West Zone', 'Central', 'Other'].map((z) => {
+                      const active = selectedZone === z;
+                      return (
+                        <Pressable
+                          key={z}
+                          onPress={() => setSelectedZone(z)}
+                          style={[styles.selectChip, active && styles.selectChipActive]}
+                        >
+                          <Text style={[styles.selectChipText, active && styles.selectChipTextActive]}>
+                            {z}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {selectedZone === 'Other' && (
+                    <View style={[styles.inputBox, { marginTop: 8 }]}>
+                      <Ionicons name="map-outline" size={18} color={COLORS.muted} />
+                      <TextInput
+                        style={styles.input}
+                        value={customZone}
+                        onChangeText={setCustomZone}
+                        placeholder="Enter your zone or area name"
+                        placeholderTextColor={COLORS.muted}
+                      />
+                    </View>
+                  )}
 
                   <View style={styles.twoCol}>
                     <View style={styles.flex}>
@@ -718,6 +911,36 @@ export default function SupplierOnboardingScreen() {
                       </View>
                     </View>
                   </View>
+
+                  <Text style={styles.fieldLabel}>Zone (Optional)</Text>
+                  <View style={styles.chipsWrap}>
+                    {['North Zone', 'South Zone', 'East Zone', 'West Zone', 'Central', 'Other'].map((z) => {
+                      const active = selectedZone === z;
+                      return (
+                        <Pressable
+                          key={z}
+                          onPress={() => setSelectedZone(z)}
+                          style={[styles.selectChip, active && styles.selectChipActive]}
+                        >
+                          <Text style={[styles.selectChipText, active && styles.selectChipTextActive]}>
+                            {z}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {selectedZone === 'Other' && (
+                    <View style={[styles.inputBox, { marginTop: 8 }]}>
+                      <Ionicons name="map-outline" size={18} color={COLORS.muted} />
+                      <TextInput
+                        style={styles.input}
+                        value={customZone}
+                        onChangeText={setCustomZone}
+                        placeholder="Enter your zone or area name"
+                        placeholderTextColor={COLORS.muted}
+                      />
+                    </View>
+                  )}
 
                   <View style={styles.twoCol}>
                     <View style={styles.flex}>
@@ -771,25 +994,69 @@ export default function SupplierOnboardingScreen() {
                   </Text>
 
                   {/* PAN Card Section */}
+                  {/* Aadhaar Card Section (Mandatory) */}
+                  <View style={styles.docCard}>
+                    <View style={styles.docHeader}>
+                      <View style={[styles.docBadgeIcon, styles.docBadgeTeal]}>
+                        <Ionicons name="id-card-outline" size={18} color={COLORS.teal} />
+                      </View>
+                      <Text style={styles.docTitle}>Aadhaar Card *</Text>
+                      <View style={styles.requiredPill}>
+                        <Text style={styles.requiredPillText}>
+                          {idDocSource !== 'NONE' ? 'Attached' : 'Required'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <Ionicons name="finger-print-outline" size={18} color={COLORS.muted} />
+                      <TextInput
+                        style={styles.input}
+                        value={aadhaarOrDl}
+                        keyboardType="number-pad"
+                        maxLength={12}
+                        onChangeText={(t) => setAadhaarOrDl(t.replace(/[^0-9]/g, '').slice(0, 12))}
+                        placeholder="12-digit Aadhaar Number"
+                        placeholderTextColor={COLORS.muted}
+                      />
+                    </View>
+
+                    <View style={styles.uploadBtnRow}>
+                      <Pressable
+                        style={[
+                          styles.uploadActionBtn,
+                          idDocSource === 'CAMERA' && styles.uploadActionBtnActive,
+                        ]}
+                        onPress={() => setIdDocSource('CAMERA')}
+                      >
+                        <Ionicons name="camera-outline" size={16} color={COLORS.primary} />
+                        <Text style={styles.uploadActionText}>Camera</Text>
+                      </Pressable>
+                      <Pressable
+                        style={[
+                          styles.uploadActionBtn,
+                          idDocSource === 'GALLERY' && styles.uploadActionBtnActive,
+                        ]}
+                        onPress={() => setIdDocSource('GALLERY')}
+                      >
+                        <Ionicons name="image-outline" size={16} color={COLORS.primary} />
+                        <Text style={styles.uploadActionText}>Gallery</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  {/* PAN Card Section (Optional) */}
                   <View style={styles.docCard}>
                     <View style={styles.docHeader}>
                       <View style={styles.docBadgeIcon}>
                         <Text style={styles.docBadgeLetters}>PAN</Text>
                       </View>
-                      <Text style={styles.docTitle}>PAN Card *</Text>
+                      <Text style={styles.docTitle}>PAN Card (Optional)</Text>
                       <View style={styles.requiredPill}>
                         <Text style={styles.requiredPillText}>
-                          {panDocSource !== 'NONE' ? 'Attached' : 'Required'}
+                          {panDocSource !== 'NONE' ? 'Attached' : 'Optional'}
                         </Text>
                       </View>
-                    </View>
-
-                    <View style={styles.panPreviewCard}>
-                      <Text style={styles.panHeaderText}>INCOME TAX DEPARTMENT</Text>
-                      <Text style={styles.panPreviewValue}>
-                        {panNumber.trim().toUpperCase() || 'ABCDE1234F'}
-                      </Text>
-                      <View style={styles.panMiniStripe} />
                     </View>
 
                     <View style={styles.inputBox}>
@@ -822,55 +1089,6 @@ export default function SupplierOnboardingScreen() {
                           panDocSource === 'GALLERY' && styles.uploadActionBtnActive,
                         ]}
                         onPress={() => setPanDocSource('GALLERY')}
-                      >
-                        <Ionicons name="image-outline" size={16} color={COLORS.primary} />
-                        <Text style={styles.uploadActionText}>Gallery</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  {/* Aadhaar / Driving License Section */}
-                  <View style={styles.docCard}>
-                    <View style={styles.docHeader}>
-                      <View style={[styles.docBadgeIcon, styles.docBadgeTeal]}>
-                        <Ionicons name="id-card-outline" size={18} color={COLORS.teal} />
-                      </View>
-                      <Text style={styles.docTitle}>Aadhaar or Driving Licence</Text>
-                      <View style={styles.requiredPill}>
-                        <Text style={styles.requiredPillText}>
-                          {idDocSource !== 'NONE' ? 'Attached' : 'Optional'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.inputBox}>
-                      <Ionicons name="finger-print-outline" size={18} color={COLORS.muted} />
-                      <TextInput
-                        style={styles.input}
-                        value={aadhaarOrDl}
-                        onChangeText={setAadhaarOrDl}
-                        placeholder="XXXX XXXX 5678"
-                        placeholderTextColor={COLORS.muted}
-                      />
-                    </View>
-
-                    <View style={styles.uploadBtnRow}>
-                      <Pressable
-                        style={[
-                          styles.uploadActionBtn,
-                          idDocSource === 'CAMERA' && styles.uploadActionBtnActive,
-                        ]}
-                        onPress={() => setIdDocSource('CAMERA')}
-                      >
-                        <Ionicons name="camera-outline" size={16} color={COLORS.primary} />
-                        <Text style={styles.uploadActionText}>Camera</Text>
-                      </Pressable>
-                      <Pressable
-                        style={[
-                          styles.uploadActionBtn,
-                          idDocSource === 'GALLERY' && styles.uploadActionBtnActive,
-                        ]}
-                        onPress={() => setIdDocSource('GALLERY')}
                       >
                         <Ionicons name="image-outline" size={16} color={COLORS.primary} />
                         <Text style={styles.uploadActionText}>Gallery</Text>
@@ -1062,7 +1280,37 @@ export default function SupplierOnboardingScreen() {
                       <Text style={[styles.fieldLabel, { marginTop: 10 }]}>
                         Tanker Type *
                       </Text>
-                      <View style={styles.twoCol}>
+                      <Text style={styles.fieldLabel}>Zone (Optional)</Text>
+                  <View style={styles.chipsWrap}>
+                    {['North Zone', 'South Zone', 'East Zone', 'West Zone', 'Central', 'Other'].map((z) => {
+                      const active = selectedZone === z;
+                      return (
+                        <Pressable
+                          key={z}
+                          onPress={() => setSelectedZone(z)}
+                          style={[styles.selectChip, active && styles.selectChipActive]}
+                        >
+                          <Text style={[styles.selectChipText, active && styles.selectChipTextActive]}>
+                            {z}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {selectedZone === 'Other' && (
+                    <View style={[styles.inputBox, { marginTop: 8 }]}>
+                      <Ionicons name="map-outline" size={18} color={COLORS.muted} />
+                      <TextInput
+                        style={styles.input}
+                        value={customZone}
+                        onChangeText={setCustomZone}
+                        placeholder="Enter your zone or area name"
+                        placeholderTextColor={COLORS.muted}
+                      />
+                    </View>
+                  )}
+
+                  <View style={styles.twoCol}>
                         {([
                           { key: 'FULL' as const, title: 'Full Tanker', sub: '(Complete)' },
                           { key: 'HALF' as const, title: 'Half Tanker', sub: '(Partial Supply)' },
@@ -1145,13 +1393,43 @@ export default function SupplierOnboardingScreen() {
                       <Text style={[styles.fieldLabel, { marginTop: 14 }]}>
                         Tanker Photos (Front &amp; Rear)
                       </Text>
-                      <View style={styles.twoCol}>
+                      <Text style={styles.fieldLabel}>Zone (Optional)</Text>
+                  <View style={styles.chipsWrap}>
+                    {['North Zone', 'South Zone', 'East Zone', 'West Zone', 'Central', 'Other'].map((z) => {
+                      const active = selectedZone === z;
+                      return (
+                        <Pressable
+                          key={z}
+                          onPress={() => setSelectedZone(z)}
+                          style={[styles.selectChip, active && styles.selectChipActive]}
+                        >
+                          <Text style={[styles.selectChipText, active && styles.selectChipTextActive]}>
+                            {z}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {selectedZone === 'Other' && (
+                    <View style={[styles.inputBox, { marginTop: 8 }]}>
+                      <Ionicons name="map-outline" size={18} color={COLORS.muted} />
+                      <TextInput
+                        style={styles.input}
+                        value={customZone}
+                        onChangeText={setCustomZone}
+                        placeholder="Enter your zone or area name"
+                        placeholderTextColor={COLORS.muted}
+                      />
+                    </View>
+                  )}
+
+                  <View style={styles.twoCol}>
                         <Pressable
                           style={[
                             styles.photoTile,
                             frontPhotoAdded && styles.photoTileActive,
                           ]}
-                          onPress={() => setFrontPhotoAdded((v) => !v)}
+                          onPress={() => pickTankerPhoto('Front View', () => setFrontPhotoAdded(true))}
                         >
                           <MaterialCommunityIcons
                             name="tanker-truck"
@@ -1167,7 +1445,7 @@ export default function SupplierOnboardingScreen() {
                             styles.photoTile,
                             rearPhotoAdded && styles.photoTileActive,
                           ]}
-                          onPress={() => setRearPhotoAdded((v) => !v)}
+                          onPress={() => pickTankerPhoto('Rear View', () => setRearPhotoAdded(true))}
                         >
                           <Ionicons name="camera-outline" size={28} color={COLORS.primary} />
                           <Text style={styles.photoTileLabel}>
@@ -1478,12 +1756,48 @@ export default function SupplierOnboardingScreen() {
             {/* Footer CTA & Dots (all steps except Success) */}
             {step !== 'SUCCESS' && (
               <View style={styles.footer}>
+                {personalError ? (
+                  <View style={{ marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', padding: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>
+                      {personalError}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {kycError ? (
+                  <View style={{ marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', padding: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>
+                      {kycError}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {submitError ? (
+                  <View style={{ marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', padding: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>
+                      {submitError}
+                    </Text>
+                  </View>
+                ) : null}
+
                 <TouchableOpacity
                   style={[
                     styles.primaryBtn,
-                    registerMutation.isPending && { opacity: 0.65 },
+                    (registerMutation.isPending ||
+                      (step === 'PERSONAL' &&
+                        (!ownerName.trim() ||
+                          !businessName.trim() ||
+                          !businessAddress.trim() ||
+                          !selectedCity))) && { opacity: 0.5 },
                   ]}
-                  disabled={registerMutation.isPending}
+                  disabled={
+                    registerMutation.isPending ||
+                    (step === 'PERSONAL' &&
+                      (!ownerName.trim() ||
+                        !businessName.trim() ||
+                        !businessAddress.trim() ||
+                        !selectedCity))
+                  }
                   activeOpacity={0.88}
                   onPress={() => {
                     if (step === 'WELCOME') setStep('PERSONAL');
