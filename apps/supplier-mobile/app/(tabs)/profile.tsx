@@ -23,6 +23,7 @@ import {
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { supplierApi } from '../../src/services/api';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
+import { ReferAndEarnSheet } from '../../src/components/ReferAndEarnSheet';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -78,6 +79,7 @@ export default function SupplierProfileScreen() {
 
   const [copiedId, setCopiedId] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [referOpen, setReferOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -233,6 +235,15 @@ export default function SupplierProfileScreen() {
           ? formatCurrencyMinor(dash.wallet.availableBalanceMinor)
           : undefined,
       onPress: () => router.push('/(tabs)/wallet'),
+    },
+    {
+      label: 'Refer & Earn',
+      sub: 'Share your unique code & earn wallet cashback',
+      icon: 'gift-outline',
+      iconBg: '#FDF4D1',
+      iconColor: COLORS.navy,
+      badge: '₹500',
+      onPress: () => setReferOpen(true),
     },
     {
       label: 'Partner Subscription Plan',
@@ -526,6 +537,7 @@ export default function SupplierProfileScreen() {
         </View>
       </ScrollView>
       <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
+      <ReferAndEarnSheet visible={referOpen} onClose={() => setReferOpen(false)} />
     </View>
   );
 }

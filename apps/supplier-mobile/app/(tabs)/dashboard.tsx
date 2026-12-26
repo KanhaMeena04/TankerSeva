@@ -673,17 +673,24 @@ export default function SupplierDashboardScreen() {
               </View>
             ))}
           </View>
-          {/* Refer & Win Banner (Screenshot 1 centered gift card above navbar) */}
+          {/* Refer & Win Banner with REFER.jpg */}
           <Pressable
             style={({ pressed }) => [styles.referBannerWrap, pressed && styles.cardPressed]}
             onPress={() => setReferOpen(true)}
           >
-            <View style={styles.referGiftBadge}>
-              <Ionicons name="gift" size={28} color="#E11D48" />
-            </View>
             <View style={styles.referPillCard}>
-              <Text style={styles.referTitle}>Refer &amp; Win</Text>
-              <Text style={styles.referSub}>Assured ₹500 Cashback →</Text>
+              <Image
+                source={require('../../assets/REFER.jpg')}
+                style={styles.referBannerImg}
+                resizeMode="cover"
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.referTitle}>Refer &amp; Win</Text>
+                <Text style={styles.referSub}>Assured ₹500 Cashback in Wallet</Text>
+              </View>
+              <View style={styles.referArrowCircle}>
+                <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+              </View>
             </View>
           </Pressable>
         </View>
@@ -1352,32 +1359,34 @@ const styles = StyleSheet.create({
 
   /* Refer & Win Banner */
   referBannerWrap: {
-    alignItems: 'center',
-    marginTop: 8,
+    marginTop: 6,
     marginBottom: 8,
   },
-  referGiftBadge: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
-    backgroundColor: '#FFF1F2',
-    borderWidth: 1,
-    borderColor: '#FECDD3',
+  referBannerImg: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 1.5,
+    borderColor: '#E6EEF5',
+  },
+  referArrowCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.navy,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: -16,
-    zIndex: 2,
   },
   referPillCard: {
-    width: '78%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#D0DCE7',
-    paddingTop: 22,
-    paddingBottom: 14,
-    paddingHorizontal: 18,
-    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     ...cardShadow,
   },
   referTitle: { fontSize: 16.5, fontWeight: '900', color: COLORS.navy },

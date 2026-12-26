@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Image,
   Linking,
   Modal,
   Platform,
@@ -27,14 +28,14 @@ interface ReferAndEarnSheetProps {
 export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) {
   const [copied, setCopied] = useState(false);
 
-  const { data } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['supplier-referral-summary'],
     queryFn: () => supplierApi.suppliers.getReferralSummary(),
     enabled: visible,
   });
 
   const info = data?.data;
-  const code = info?.referralCode || 'TSPARTNER';
+  const code = info?.referralCode ?? '';
   const referrerRs = Math.round((info?.referrerRewardMinor ?? 50000) / 100);
   const refereeRs = Math.round((info?.refereeRewardMinor ?? 25000) / 100);
   const count = info?.referralCount ?? 0;
@@ -56,6 +57,7 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
   ].join('\n');
 
   const handleCopy = async () => {
+    if (!code) return;
     try {
       const nav = (globalThis as { navigator?: { clipboard?: { writeText: (s: string) => Promise<void> } } }).navigator;
       if (Platform.OS === 'web' && nav?.clipboard) {
@@ -71,11 +73,13 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
   };
 
   const handleShareWhatsApp = () => {
+    if (!code) return;
     const waUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
     void Linking.openURL(waUrl).catch(() => void Share.share({ message: shareMessage }));
   };
 
   const handleGenericShare = () => {
+    if (!code) return;
     void Share.share({ message: shareMessage });
   };
 
@@ -104,9 +108,11 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {/* Hero Reward Card */}
             <View style={styles.heroCard}>
-              <View style={styles.giftCircle}>
-                <Ionicons name="gift" size={32} color={COLORS.navy} />
-              </View>
+              <Image
+                source={require('../../assets/REFER.jpg')}
+                style={styles.heroReferImg}
+                resizeMode="cover"
+              />
               <Text style={styles.heroSubTop}>Invite friends &amp; win assured</Text>
               <Text style={styles.heroAmount}>₹{referrerRs} Cashback</Text>
               <Text style={styles.heroHint}>
@@ -114,25 +120,37 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
               </Text>
 
               {/* Unique Referral Code Box */}
-              <Pressable style={styles.codeBox} onPress={() => void handleCopy()}>
-                <View>
-                  <Text style={styles.codeLabel}>YOUR REFERRAL CODE</Text>
-                  <Text style={styles.codeValue}>{code}</Text>
+              <Pressable
+                style={styles.codeBox}
+                onPress={() => (isError ? void refetch() : void handleCopy())}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.codeLabel}>YOUR UNIQUE REFERRAL CODE</Text>
+                  <Text style={styles.codeValue}>
+                    {isLoading
+                      ? 'Generating...'
+                      : isError || !code
+                      ? 'Tap to retry'
+                      : code}
+                  </Text>
                 </View>
-                <View style={styles.copyPill}>
+                <View style={[styles.copyPill, !code && { opacity: 0.6 }]}>
                   <Ionicons
-                    name={copied ? 'checkmark' : 'copy-outline'}
+                    name={isError ? 'refresh' : copied ? 'checkmark' : 'copy-outline'}
                     size={15}
                     color="#FFFFFF"
                   />
-                  <Text style={styles.copyPillText}>{copied ? 'Copied' : 'Copy'}</Text>
+                  <Text style={styles.copyPillText}>
+                    {isError ? 'Retry' : copied ? 'Copied' : 'Copy'}
+                  </Text>
                 </View>
               </Pressable>
 
               {/* Share Buttons */}
               <View style={styles.shareRow}>
                 <TouchableOpacity
-                  style={styles.waBtn}
+                  style={[styles.waBtn, !code && { opacity: 0.5 }]}
+                  disabled={!code}
                   activeOpacity={0.88}
                   onPress={handleShareWhatsApp}
                 >
@@ -140,7 +158,8 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
                   <Text style={styles.waBtnText}>Refer via WhatsApp</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.shareIconBtn}
+                  style={[styles.shareIconBtn, !code && { opacity: 0.5 }]}
+                  disabled={!code}
                   activeOpacity={0.85}
                   onPress={handleGenericShare}
                 >
@@ -273,6 +292,14 @@ const styles = StyleSheet.create({
     borderColor: '#E8C65B',
     padding: 18,
     alignItems: 'center',
+  },
+  heroReferImg: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    marginBottom: 10,
   },
   giftCircle: {
     width: 62,
