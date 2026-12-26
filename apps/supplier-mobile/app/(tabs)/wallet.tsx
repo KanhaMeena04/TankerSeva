@@ -131,20 +131,11 @@ export default function SupplierWalletScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <View
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 12,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                }}
-              >
-                <Image
-                  source={require('../../assets/logo.png')}
-                  style={{ width: 128, height: 38 }}
-                  resizeMode="contain"
-                />
-              </View>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 138, height: 42 }}
+                resizeMode="contain"
+              />
 
               <View style={styles.headerIcons}>
                 <Pressable
@@ -205,13 +196,13 @@ export default function SupplierWalletScreen() {
             </View>
           </View>
 
-          {/* 2x2 Stat Grid — Stacked layout prevents ₹ wrapping */}
-          <View style={styles.gridWrap}>
-            <View style={styles.gridRow}>
-              <View style={styles.statCard}>
+          {/* Unified 2x2 Stat Container (single white card with thin brand border) */}
+          <View style={styles.unifiedWalletCard}>
+            <View style={styles.gridRowUnified}>
+              <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: COLORS.background }]}>
-                    <Ionicons name="wallet-outline" size={19} color={COLORS.teal} />
+                  <View style={[styles.statIconWrap, { backgroundColor: '#E6F8F6' }]}>
+                    <Ionicons name="wallet-outline" size={18} color={COLORS.teal} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
                     Available
@@ -223,10 +214,12 @@ export default function SupplierWalletScreen() {
                 <Text style={styles.statHint}>Ready to withdraw</Text>
               </View>
 
-              <View style={styles.statCard}>
+              <View style={styles.walletVDivider} />
+
+              <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: COLORS.background }]}>
-                    <Ionicons name="cash-outline" size={19} color={COLORS.teal} />
+                  <View style={[styles.statIconWrap, { backgroundColor: '#E6F8F6' }]}>
+                    <Ionicons name="cash-outline" size={18} color={COLORS.teal} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
                     Cash in Hand
@@ -239,11 +232,13 @@ export default function SupplierWalletScreen() {
               </View>
             </View>
 
-            <View style={styles.gridRow}>
-              <View style={styles.statCard}>
+            <View style={styles.walletHDivider} />
+
+            <View style={styles.gridRowUnified}>
+              <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: COLORS.background }]}>
-                    <Ionicons name="hourglass-outline" size={19} color={COLORS.warning} />
+                  <View style={[styles.statIconWrap, { backgroundColor: '#EDF6FD' }]}>
+                    <Ionicons name="hourglass-outline" size={18} color={COLORS.warning} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
                     Requested
@@ -255,10 +250,12 @@ export default function SupplierWalletScreen() {
                 <Text style={styles.statHint}>In processing</Text>
               </View>
 
-              <View style={styles.statCard}>
+              <View style={styles.walletVDivider} />
+
+              <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: COLORS.background }]}>
-                    <MaterialCommunityIcons name="bank-outline" size={19} color={COLORS.primary} />
+                  <View style={[styles.statIconWrap, { backgroundColor: '#EDF6FD' }]}>
+                    <MaterialCommunityIcons name="bank-outline" size={18} color={COLORS.primary} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
                     Withdrawn
@@ -657,6 +654,31 @@ const styles = StyleSheet.create({
   bar: { width: 8, borderRadius: 4, backgroundColor: COLORS.surface },
 
   /* 2x2 Stat Grid */
+  unifiedWalletCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#C2DDF0',
+    overflow: 'hidden',
+    ...SOFT_SHADOW,
+  },
+  gridRowUnified: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  statCellUnified: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  walletVDivider: {
+    width: 1,
+    backgroundColor: '#E6F0F7',
+  },
+  walletHDivider: {
+    height: 1,
+    backgroundColor: '#E6F0F7',
+  },
   gridWrap: { gap: 12 },
   gridRow: { flexDirection: 'row', gap: 12 },
   statCard: {

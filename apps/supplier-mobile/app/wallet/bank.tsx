@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { supplierApi } from '../../src/services/api';
 import {
   maskAccountNumber,
   useWalletLocalStore,
@@ -25,10 +27,26 @@ type Step = 1 | 2 | 3;
 
 export default function BankDetailsScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const existingBank = useWalletLocalStore((s) => s.bankAccount);
   const saveBankAccount = useWalletLocalStore((s) => s.saveBankAccount);
   const hydrateLocal = useWalletLocalStore((s) => s.hydrate);
   const hydrated = useWalletLocalStore((s) => s.hydrated);
+
+  const { data: dashRes } = useQuery({
+    queryKey: ['supplier-dashboard'],
+    queryFn: () => supplierApi.suppliers.getDashboard(),
+  });
+  const serverBank = (
+    dashRes?.data?.profile as unknown as {
+      bankDetails?: {
+        accountHolderName?: string;
+        bankName?: string;
+        accountNumberMasked?: string;
+        ifscCode?: string;
+      };
+    }
+  )?.bankDetails;
 
   const [step, setStep] = useState<Step>(1);
   const [holderName, setHolderName] = useState('');
@@ -87,6 +105,20 @@ export default function BankDetailsScreen() {
     }
 
     setStep(2);
+    void supplierApi.suppliers
+      .updateBankDetails({
+        accountHolderName: cleanName,
+        bankName: cleanBank,
+        accountNumber: cleanAcc,
+        ifscCode: cleanIfsc,
+      })
+      .catch(() => {
+        // Fallback still keeps local bank record for immediate UI feedback
+      })
+      .finally(() => {
+        void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+      });
+
     timerRef.current = setTimeout(() => {
       void saveBankAccount({
         holderName: cleanName,
@@ -98,7 +130,7 @@ export default function BankDetailsScreen() {
       }).then(() => {
         if (mountedRef.current) setStep(3);
       });
-    }, 1800);
+    }, 1200);
   };
 
   const headerTitle = step === 1 ? 'Add Bank Details' : 'Bank Verification';
@@ -130,6 +162,58 @@ export default function BankDetailsScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Default Onboarding Bank Card (if exists) */}
+        {step === 1 && serverBank?.bankName ? (
+          <View
+            style={{
+              backgroundColor: '#EDF6FD',
+              borderWidth: 1.5,
+              borderColor: COLORS.primary,
+              borderRadius: 16,
+              padding: 14,
+              marginBottom: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                backgroundColor: '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MaterialCommunityIcons name="bank" size={22} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.navy }}>
+                  {serverBank.bankName}
+                </Text>
+                <View
+                  style={{
+                    backgroundColor: '#E6F8F6',
+                    borderRadius: 999,
+                    paddingHorizontal: 8,
+                    paddingVertical: 2,
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.teal }}>
+                    DEFAULT
+                  </Text>
+                </View>
+              </View>
+              <Text style={{ fontSize: 12, color: COLORS.muted, marginTop: 2 }}>
+                {serverBank.accountHolderName} · {serverBank.accountNumberMasked} · {serverBank.ifscCode}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
         {/* 3-Step Progress Header */}
         <View style={styles.stepperCard}>
           {[

@@ -275,20 +275,11 @@ export default function SupplierDashboardScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <View
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 12,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                }}
-              >
-                <Image
-                  source={require('../../assets/logo.png')}
-                  style={{ width: 128, height: 38 }}
-                  resizeMode="contain"
-                />
-              </View>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 138, height: 42 }}
+                resizeMode="contain"
+              />
 
               <View style={styles.headerIcons}>
                 <Pressable
@@ -650,36 +641,38 @@ export default function SupplierDashboardScreen() {
             <Text style={styles.sectionTitle}>Quick Actions</Text>
           </View>
 
-          <View style={styles.quickRow}>
-            {quickActions.map((item) => (
-              <Pressable
-                key={item.label}
-                style={({ pressed }) => [styles.quickItem, pressed && styles.cardPressed]}
-                onPress={() => router.push(item.route)}
-              >
-                <View style={[styles.quickIconWrap, { backgroundColor: item.bg }]}>
-                  {item.kind === 'tanker' && (
-                    <View>
-                      <MaterialCommunityIcons name="tanker-truck" size={26} color={COLORS.primary} />
-                      <View style={styles.quickPlusDot}>
-                        <Ionicons name="add" size={10} color={COLORS.surface} />
+          <View style={styles.quickContainerCard}>
+            {quickActions.map((item, idx) => (
+              <View key={item.label} style={{ flex: 1, flexDirection: 'row' }}>
+                {idx > 0 ? <View style={styles.quickVDivider} /> : null}
+                <Pressable
+                  style={({ pressed }) => [styles.quickItemUnified, pressed && styles.cardPressed]}
+                  onPress={() => router.push(item.route)}
+                >
+                  <View style={[styles.quickIconWrap, { backgroundColor: item.bg }]}>
+                    {item.kind === 'tanker' && (
+                      <View>
+                        <MaterialCommunityIcons name="tanker-truck" size={24} color={COLORS.primary} />
+                        <View style={styles.quickPlusDot}>
+                          <Ionicons name="add" size={10} color={COLORS.surface} />
+                        </View>
                       </View>
-                    </View>
-                  )}
-                  {item.kind === 'driver' && (
-                    <MaterialCommunityIcons name="account-tie-outline" size={26} color={COLORS.teal} />
-                  )}
-                  {item.kind === 'bookings' && (
-                    <MaterialCommunityIcons name="calendar-text-outline" size={25} color={COLORS.primary} />
-                  )}
-                  {item.kind === 'wallet' && (
-                    <Ionicons name="wallet-outline" size={25} color={COLORS.teal} />
-                  )}
-                </View>
-                <Text style={styles.quickLabel} numberOfLines={1}>
-                  {item.label}
-                </Text>
-              </Pressable>
+                    )}
+                    {item.kind === 'driver' && (
+                      <MaterialCommunityIcons name="account-tie-outline" size={24} color={COLORS.teal} />
+                    )}
+                    {item.kind === 'bookings' && (
+                      <MaterialCommunityIcons name="calendar-text-outline" size={23} color={COLORS.primary} />
+                    )}
+                    {item.kind === 'wallet' && (
+                      <Ionicons name="wallet-outline" size={23} color={COLORS.teal} />
+                    )}
+                  </View>
+                  <Text style={styles.quickLabel} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              </View>
             ))}
           </View>
         </View>
@@ -1280,6 +1273,27 @@ const styles = StyleSheet.create({
   /* Quick Actions */
   sectionHeader: { marginTop: 2 },
   sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.navy },
+  quickContainerCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#C2DDF0',
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  quickVDivider: {
+    width: 1,
+    backgroundColor: '#E6F0F7',
+    marginVertical: 14,
+  },
+  quickItemUnified: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    gap: 7,
+  },
   quickRow: {
     flexDirection: 'row',
     gap: 9,

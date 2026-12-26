@@ -194,6 +194,22 @@ export function createTankerSevaApi(client: HttpClient) {
         }>('/suppliers/dashboard'),
       updateAvailability: (availability: string) =>
         client.patch<SupplierProfileDTO>('/suppliers/availability', { availability }),
+      updateBankDetails: (body: {
+        accountHolderName: string;
+        bankName: string;
+        accountNumber: string;
+        ifscCode: string;
+        upiId?: string;
+      }) =>
+        client.patch<{
+          bankDetails?: {
+            accountHolderName: string;
+            bankName: string;
+            accountNumberMasked: string;
+            ifscCode: string;
+            upiId?: string;
+          };
+        }>('/suppliers/bank-details', body),
       rateCustomer: (bookingItemId: string, body: { rating: number; comment?: string }) =>
         client.post<{ id: string; rating: number; comment?: string }>(
           `/suppliers/bookings/${bookingItemId}/rate-customer`,

@@ -139,20 +139,11 @@ export default function SupplierFleetScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <View
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 12,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                }}
-              >
-                <Image
-                  source={require('../../assets/logo.png')}
-                  style={{ width: 128, height: 38 }}
-                  resizeMode="contain"
-                />
-              </View>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 138, height: 42 }}
+                resizeMode="contain"
+              />
 
               <View style={styles.headerIcons}>
                 <Pressable

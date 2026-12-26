@@ -15,6 +15,7 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
+import { encryptSensitiveField } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
@@ -86,6 +87,51 @@ supplierRouter.patch(
       );
       if (!updated) throw new NotFoundError('Supplier profile');
       sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Availability updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/suppliers/bank-details',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(
+    z.object({
+      accountHolderName: z.string().trim().min(2).max(120),
+      bankName: z.string().trim().min(2).max(120),
+      accountNumber: z.string().trim().min(6).max(24),
+      ifscCode: z.string().trim().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC code'),
+      upiId: z.string().trim().max(100).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const acc = req.body.accountNumber.trim();
+      const masked = `XXXX${acc.slice(-4)}`;
+      const updated = await SupplierProfileModel.findByIdAndUpdate(
+        req.actor!.supplierId,
+        {
+          $set: {
+            bankDetails: {
+              accountHolderName: req.body.accountHolderName.trim(),
+              bankName: req.body.bankName.trim(),
+              accountNumberEncrypted: encryptSensitiveField(acc),
+              accountNumberMasked: masked,
+              ifscCode: req.body.ifscCode.trim().toUpperCase(),
+              upiId: req.body.upiId?.trim() || undefined,
+            },
+          },
+        },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('Supplier profile');
+      sendSuccess(
+        res,
+        { bankDetails: updated.bankDetails },
+        'Bank details updated successfully'
+      );
     } catch (err) {
       next(err);
     }
