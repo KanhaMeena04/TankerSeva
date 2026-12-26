@@ -68,7 +68,6 @@ const SLIDES: OnboardingSlide[] = [
 export default function CustomerWelcomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ step?: string; openAuth?: string }>();
-  const user = useCustomerAuthStore((s) => s.user);
   const setSession = useCustomerAuthStore((s) => s.setSession);
 
   const parsedStep = Number(params.step);
@@ -165,20 +164,11 @@ export default function CustomerWelcomeScreen() {
   };
 
   const handleGetStarted = () => {
-    if (user) {
-      Animated.timing(screenSwitchOpacity, {
-        toValue: 0,
-        duration: 240,
-        useNativeDriver: true,
-      }).start(() => router.replace('/(tabs)/home'));
-      return;
-    }
-    setOtpSent(false);
-    setOtp('');
-    setDevHint(null);
-    setVerifiedSuccess(false);
-    autoVerifyTriggeredRef.current = false;
-    setAuthModalOpen(true);
+    Animated.timing(screenSwitchOpacity, {
+      toValue: 0,
+      duration: 240,
+      useNativeDriver: true,
+    }).start(() => router.replace('/(tabs)/home'));
   };
 
   const handleSendOtp = async () => {

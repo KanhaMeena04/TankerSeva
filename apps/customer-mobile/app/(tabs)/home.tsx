@@ -19,6 +19,7 @@ import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { customerApi } from '../../src/services/api';
 import { reverseGeocodePlace } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
+import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { SERVICE_CATEGORIES } from '../services';
 import { COLORS } from '../../src/theme/colors';
 
@@ -137,6 +138,17 @@ export default function CustomerHomeScreen() {
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [deviceAreaLabel, setDeviceAreaLabel] = useState<string | null>(null);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+
+  const requireAuth = (action: () => void) => {
+    if (user) {
+      action();
+      return;
+    }
+    setPendingAction(() => action);
+    setLoginPromptOpen(true);
+  };
 
   useEffect(() => {
     (async () => {
@@ -293,7 +305,7 @@ export default function CustomerHomeScreen() {
           {/* 1-Line Circular Service Categories Strip */}
           <View style={styles.servicesStripHeader}>
             <Text style={styles.servicesStripTitle}>Explore Services</Text>
-            <Pressable onPress={() => router.push('/services' as never)} hitSlop={8}>
+            <Pressable onPress={() => requireAuth(() => router.push('/services' as never))} hitSlop={8}>
               <Text style={styles.servicesViewAll}>View All →</Text>
             </Pressable>
           </View>
@@ -306,7 +318,7 @@ export default function CustomerHomeScreen() {
               <Pressable
                 key={cat.id}
                 style={styles.serviceCircleItem}
-                onPress={() => router.push(`/services?category=${cat.id}` as never)}
+                onPress={() => requireAuth(() => router.push(`/services?category=${cat.id}` as never))}
               >
                 <View style={[styles.serviceCircle, { backgroundColor: cat.bg }]}>
                   <Ionicons name={cat.icon} size={24} color={cat.color} />
@@ -364,7 +376,7 @@ export default function CustomerHomeScreen() {
               ).map((banner) => (
                 <Pressable
                   key={banner.id}
-                  onPress={() => router.push('/booking/new?type=INSTANT')}
+                  onPress={() => requireAuth(() => router.push('/booking/new?type=INSTANT'))}
                   style={[styles.offerCard, { width: BANNER_WIDTH }]}
                 >
                   <View style={styles.offerLeft}>
@@ -416,7 +428,7 @@ export default function CustomerHomeScreen() {
         <View style={styles.actionsRow}>
           <Pressable
             style={styles.actionCard}
-            onPress={() => router.push('/booking/new?type=INSTANT')}
+            onPress={() => requireAuth(() => router.push('/booking/new?type=INSTANT'))}
           >
             <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
               <Ionicons name="flash" size={20} color={COLORS.secondary} />
@@ -429,7 +441,7 @@ export default function CustomerHomeScreen() {
 
           <Pressable
             style={styles.actionCard}
-            onPress={() => router.push('/booking/new?type=SCHEDULED')}
+            onPress={() => requireAuth(() => router.push('/booking/new?type=SCHEDULED'))}
           >
             <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
               <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
@@ -445,7 +457,7 @@ export default function CustomerHomeScreen() {
         <View style={styles.actionsRow}>
           <Pressable
             style={styles.actionCard}
-            onPress={() => router.push('/societies')}
+            onPress={() => requireAuth(() => router.push('/societies'))}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
               <Ionicons name="business-outline" size={20} color={COLORS.primary} />
@@ -458,7 +470,7 @@ export default function CustomerHomeScreen() {
 
           <Pressable
             style={styles.actionCard}
-            onPress={() => router.push('/subscriptions' as never)}
+            onPress={() => requireAuth(() => router.push('/subscriptions' as never))}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
               <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
@@ -473,7 +485,7 @@ export default function CustomerHomeScreen() {
         {/* Rapido-style Quick Bid / Offer Your Price */}
         <Pressable
           style={styles.societyCenterTab}
-          onPress={() => router.push('/quick-bid' as never)}
+          onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
         >
           <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
             <Ionicons name="flash-outline" size={20} color="#0878C9" />
@@ -488,7 +500,7 @@ export default function CustomerHomeScreen() {
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>
-          <Pressable onPress={() => router.push('/booking/available')}>
+          <Pressable onPress={() => requireAuth(() => router.push('/booking/available'))}>
             <Text style={styles.viewAll}>View All →</Text>
           </Pressable>
         </View>
@@ -574,8 +586,10 @@ export default function CustomerHomeScreen() {
                     <Pressable
                       style={styles.pickBookBtn}
                       onPress={() =>
-                        router.push(
-                          `/booking/new?type=INSTANT&capacity=${pick.meta.liters}`
+                        requireAuth(() =>
+                          router.push(
+                            `/booking/new?type=INSTANT&capacity=${pick.meta.liters}`
+                          )
                         )
                       }
                     >
@@ -591,7 +605,7 @@ export default function CustomerHomeScreen() {
         {/* Best Plans for Society, Corporate & Hospitals */}
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
-          <Pressable onPress={() => router.push('/subscriptions' as never)}>
+          <Pressable onPress={() => requireAuth(() => router.push('/subscriptions' as never))}>
             <Text style={styles.viewAll}>View Plans →</Text>
           </Pressable>
         </View>
@@ -634,7 +648,7 @@ export default function CustomerHomeScreen() {
                 padding: 14,
                 justifyContent: 'space-between',
               }}
-              onPress={() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never)}
+              onPress={() => requireAuth(() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never))}
             >
               <View>
                 <View style={{ alignSelf: 'flex-start', backgroundColor: '#D8F5F0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginBottom: 8 }}>
@@ -684,7 +698,7 @@ export default function CustomerHomeScreen() {
             ))}
           </View>
 
-          <Pressable style={styles.societyCtaBtn} onPress={() => router.push('/societies')}>
+          <Pressable style={styles.societyCtaBtn} onPress={() => requireAuth(() => router.push('/societies'))}>
             <Text style={styles.societyCtaText}>Bulk Booking for Society, Hostels &amp; Corporate →</Text>
           </Pressable>
         </View>
@@ -948,6 +962,19 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
       </Modal>
+
+      <CustomerLoginSheet
+        visible={loginPromptOpen}
+        onClose={() => {
+          setLoginPromptOpen(false);
+          setPendingAction(null);
+        }}
+        onAuthenticated={() => {
+          const fn = pendingAction;
+          setPendingAction(null);
+          fn?.();
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -43,7 +43,7 @@ export default function IndexScreen() {
   }
 
   if (!user) {
-    return <Redirect href="/(auth)/welcome" />;
+    return <Redirect href="/(auth)/welcome?step=2" />;
   }
 
   return <Redirect href="/(tabs)/home" />;

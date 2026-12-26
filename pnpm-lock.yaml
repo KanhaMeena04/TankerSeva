@@ -135,6 +135,9 @@ importers:
       expo-secure-store:
         specifier: ~56.0.0
         version: 56.0.4(expo@56.0.24)
+      expo-splash-screen:
+        specifier: ~56.0.16
+        version: 56.0.16(expo@56.0.24)(typescript@6.0.3)
       expo-status-bar:
         specifier: ~56.0.0
         version: 56.0.4(expo@56.0.24)(react-native@0.85.3(@babel/core@7.29.17)(@react-native/metro-config@0.88.1(@babel/core@7.29.17))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
