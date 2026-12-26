@@ -623,11 +623,6 @@ export default function SupplierOnboardingScreen() {
         : zones.length > 0 && isObjectId(zones[0].id)
         ? [zones[0].id]
         : [];
-      if (effectiveZoneIds.length === 0) {
-        throw new Error(
-          'No service zone is configured for this city yet. Please contact admin or choose another city.'
-        );
-      }
 
       const effectiveServiceLocation =
         selectedCity.center &&
