@@ -310,7 +310,61 @@ export default function CustomerWelcomeScreen() {
             },
           ]}
         >
-          {current.layout === 'TEXT_TOP' ? (
+          {isLastSlide ? (
+            <ScrollView
+              contentContainerStyle={styles.doorstepScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.doorstepHead}>
+                <Text style={styles.doorstepTitle}>
+                  Reliable Water Supply{'\n'}at Your{' '}
+                  <Text style={styles.doorstepTitleAccent}>Doorstep</Text>
+                </Text>
+                <View style={styles.doorstepUnderline} />
+                <Text style={styles.doorstepSub}>
+                  Book a water tanker, track in real-time, and enjoy timely &amp; hassle-free water
+                  delivery for your home, society or business.
+                </Text>
+              </View>
+
+              <View style={styles.rjwdaHeroWrap}>
+                <Image
+                  source={require('../../assets/rjwda.jpg')}
+                  style={styles.rjwdaImg}
+                  resizeMode="cover"
+                />
+                <View style={styles.rjwdaBottomCurve} />
+                <Image
+                  source={require('../../assets/tanker.png')}
+                  style={styles.rjwdaTankerOverlay}
+                  resizeMode="contain"
+                />
+              </View>
+
+              <View style={styles.featuresStrip}>
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="calendar-outline" size={20} color="#0F7B45" />
+                  </View>
+                  <Text style={styles.featureLabel}>Easy{'\n'}Booking</Text>
+                </View>
+                <View style={styles.featureDivider} />
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="location-outline" size={20} color="#0F7B45" />
+                  </View>
+                  <Text style={styles.featureLabel}>Live{'\n'}Tracking</Text>
+                </View>
+                <View style={styles.featureDivider} />
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="flash-outline" size={20} color="#0F7B45" />
+                  </View>
+                  <Text style={styles.featureLabel}>Fast &amp;{'\n'}On-time Delivery</Text>
+                </View>
+              </View>
+            </ScrollView>
+          ) : current.layout === 'TEXT_TOP' ? (
             <>
               <View style={styles.textBlockTop}>
                 <Text style={styles.heading}>
@@ -361,7 +415,7 @@ export default function CustomerWelcomeScreen() {
           </View>
 
           {isLastSlide ? (
-            <Pressable style={styles.fullGetStartedBtn} onPress={handleGetStarted}>
+            <Pressable style={styles.doorstepStartBtn} onPress={handleGetStarted}>
               <Text style={styles.primaryBtnText}>Get Started →</Text>
             </Pressable>
           ) : (
@@ -604,6 +658,121 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     justifyContent: 'space-between',
+  },
+  doorstepScroll: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingBottom: 8,
+  },
+  doorstepHead: {
+    paddingHorizontal: 22,
+    paddingTop: 4,
+    alignItems: 'center',
+  },
+  doorstepTitle: {
+    fontSize: 26,
+    lineHeight: 33,
+    fontWeight: '900',
+    color: '#0A2E26',
+    textAlign: 'center',
+    letterSpacing: -0.4,
+  },
+  doorstepTitleAccent: {
+    color: '#084D38',
+  },
+  doorstepUnderline: {
+    width: 112,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: '#16A34A',
+    marginTop: 4,
+    marginBottom: 10,
+    transform: [{ rotate: '-1deg' }],
+  },
+  doorstepSub: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontWeight: '500',
+    color: '#334155',
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  rjwdaHeroWrap: {
+    width: '100%',
+    height: Math.min(285, Math.round(SCREEN_WIDTH * 0.72)),
+    marginTop: 12,
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#E2F1EA',
+  },
+  rjwdaImg: {
+    width: '100%',
+    height: '100%',
+  },
+  rjwdaBottomCurve: {
+    position: 'absolute',
+    bottom: -20,
+    left: -30,
+    right: -30,
+    height: 36,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 360,
+    borderTopRightRadius: 360,
+    borderTopWidth: 4,
+    borderTopColor: '#16A34A',
+  },
+  rjwdaTankerOverlay: {
+    position: 'absolute',
+    right: 6,
+    bottom: 2,
+    width: 185,
+    height: 112,
+  },
+  featuresStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  featureCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  featureIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: '#E8F7EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureLabel: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: '700',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  featureDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#E2E8F0',
+  },
+  doorstepStartBtn: {
+    width: '100%',
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: '#064E3B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 4,
   },
   logoHeader: {
     alignItems: 'center',
