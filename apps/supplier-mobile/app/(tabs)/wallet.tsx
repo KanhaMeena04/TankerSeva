@@ -111,7 +111,7 @@ export default function SupplierWalletScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -143,7 +143,7 @@ export default function SupplierWalletScreen() {
                   style={styles.iconGlass}
                   onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.navy} />
                   {localRequests.length > 0 && <View style={styles.notifDot} />}
                 </Pressable>
               </View>
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
 
   /* Header */
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     overflow: 'hidden',
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(8, 120, 201, 0.26)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
     width: 210,
     height: 210,
     borderRadius: 105,
-    backgroundColor: 'rgba(0, 159, 154, 0.26)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     paddingHorizontal: 18,
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
@@ -556,12 +556,12 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 26,
     fontWeight: '900',
-    color: COLORS.surface,
+    color: COLORS.navy,
     letterSpacing: -0.5,
   },
   pageSubtitle: {
     fontSize: 13,
-    color: COLORS.sand,
+    color: '#3B3014',
     letterSpacing: 0.1,
   },
 

@@ -262,7 +262,7 @@ export default function SupplierDashboardScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -287,7 +287,7 @@ export default function SupplierDashboardScreen() {
                   style={styles.iconGlass}
                   onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.navy} />
                   {(newRequestsCount > 0 || (dash && !isApproved)) && (
                     <View style={styles.notifDot} />
                   )}
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
 
   /* Header */
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     overflow: 'hidden',
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: 'rgba(8, 120, 201, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -878,7 +878,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(0, 159, 154, 0.22)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     paddingHorizontal: 16,
@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -970,24 +970,24 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 17, fontWeight: '800', color: COLORS.surface },
   partnerMeta: { flex: 1, gap: 4 },
-  partnerName: { fontSize: 17, fontWeight: '800', color: COLORS.surface },
+  partnerName: { fontSize: 17, fontWeight: '800', color: COLORS.navy },
   idPill: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.48)',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
     maxWidth: '100%',
   },
-  idPillText: { fontSize: 11, color: COLORS.sand, fontWeight: '600' },
+  idPillText: { fontSize: 11, color: '#3B3014', fontWeight: '600' },
   onlinePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.68)',
     paddingLeft: 10,
     paddingRight: 5,
     paddingVertical: 5,
@@ -995,7 +995,7 @@ const styles = StyleSheet.create({
   },
   onlinePillBusy: { opacity: 0.7 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  onlineText: { fontSize: 12.5, fontWeight: '700', color: COLORS.surface },
+  onlineText: { fontSize: 12.5, fontWeight: '700', color: COLORS.navy },
   toggleTrack: {
     width: 40,
     height: 22,

@@ -284,7 +284,7 @@ export default function SupplierProfileScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -315,7 +315,7 @@ export default function SupplierProfileScreen() {
                 style={styles.iconGlass}
                 onPress={() => setNotifOpen(true)}
               >
-                <Ionicons name="notifications" size={20} color={COLORS.surface} />
+                <Ionicons name="notifications" size={20} color={COLORS.navy} />
               </Pressable>
             </View>
 
@@ -609,14 +609,14 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 32 },
   cardPressed: { opacity: 0.92, transform: [{ scale: 0.992 }] },
 
   /* Header */
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     overflow: 'hidden',
@@ -629,7 +629,7 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: 'rgba(8, 120, 201, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(0, 159, 154, 0.24)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     paddingHorizontal: 16,
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 159, 154, 0.35)',
+    backgroundColor: 'rgba(255,255,255,0.48)',
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,

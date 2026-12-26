@@ -119,7 +119,7 @@ export default function SupplierFleetScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -151,14 +151,14 @@ export default function SupplierFleetScreen() {
                   style={styles.iconGlass}
                   onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.navy} />
                 </Pressable>
                 <Pressable
                   accessibilityLabel="Drivers"
                   style={styles.iconGlass}
                   onPress={() => router.push('/drivers')}
                 >
-                  <Ionicons name="people-outline" size={20} color={COLORS.surface} />
+                  <Ionicons name="people-outline" size={20} color={COLORS.navy} />
                 </Pressable>
               </View>
             </View>
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.92, transform: [{ scale: 0.988 }] },
 
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     overflow: 'hidden',
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(8, 120, 201, 0.26)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     width: 210,
     height: 210,
     borderRadius: 105,
-    backgroundColor: 'rgba(0, 159, 154, 0.26)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     paddingHorizontal: 18,
@@ -544,15 +544,15 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pageTitle: { fontSize: 24, fontWeight: '900', color: COLORS.surface, letterSpacing: -0.4 },
-  pageSubtitle: { fontSize: 12.5, color: COLORS.sand, marginTop: 2 },
+  pageTitle: { fontSize: 24, fontWeight: '900', color: COLORS.navy, letterSpacing: -0.4 },
+  pageSubtitle: { fontSize: 12.5, color: '#3B3014', marginTop: 2 },
   addPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',

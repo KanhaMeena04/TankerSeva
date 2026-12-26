@@ -210,7 +210,7 @@ export default function SupplierBookingsScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -243,7 +243,7 @@ export default function SupplierBookingsScreen() {
                   style={styles.iconGlass}
                   onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.navy} />
                   {offers.length > 0 && <View style={styles.notifDot} />}
                 </Pressable>
               </View>
@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
 
   /* Header */
   headerOuter: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     overflow: 'hidden',
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: 'rgba(8, 120, 201, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   headerGlowRight: {
     position: 'absolute',
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(0, 159, 154, 0.24)',
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   headerInner: {
     paddingHorizontal: 16,
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: 'rgba(255,255,255,0.58)',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -893,12 +893,12 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: COLORS.surface,
+    color: COLORS.navy,
     letterSpacing: -0.3,
   },
   pageSubtitle: {
     fontSize: 12.5,
-    color: COLORS.sand,
+    color: '#3B3014',
     marginTop: 2,
   },
   datePill: {
