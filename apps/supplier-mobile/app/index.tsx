@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useRootNavigationState, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { USER_ROLES, SUPPLIER_VERIFICATION_STATUSES } from '@tankerseva/shared-constants';
 import { supplierApi } from '../src/services/api';
 import { useSupplierAuthStore } from '../src/store/authStore';
-import { COLORS } from '../src/theme/colors';
 
 export default function SupplierIndexScreen() {
   const router = useRouter();
@@ -70,9 +69,6 @@ export default function SupplierIndexScreen() {
   return (
     <View style={styles.splash}>
       <Image source={require('../assets/logo.png')} style={styles.logoImg} resizeMode="contain" />
-      <Text style={styles.brand}>TankerSeva Partner</Text>
-      <Text style={styles.tagline}>Supplier Operations &amp; Driver Delivery Mode</Text>
-      <ActivityIndicator size="large" color={COLORS.secondary} style={{ marginTop: 24 }} />
     </View>
   );
 }
@@ -82,15 +78,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#F5F7FA',
     padding: 24,
   },
   logoImg: {
-    width: 112,
-    height: 112,
-    borderRadius: 24,
-    marginBottom: 16,
+    width: 250,
+    height: 116,
   },
-  brand: { fontSize: 30, fontWeight: '900', color: COLORS.surface, letterSpacing: -0.5 },
-  tagline: { fontSize: 14, color: COLORS.sand, marginTop: 6, textAlign: 'center' },
 });
