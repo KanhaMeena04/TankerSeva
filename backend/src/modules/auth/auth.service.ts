@@ -361,6 +361,60 @@ export async function changeUserPin(params: {
   await user.save();
 }
 
+export async function resetPinWithOtp(params: {
+  mobile: string;
+  otp: string;
+  role: UserRole;
+  newPin: string;
+}): Promise<{ user: UserDTO; tokens: AuthTokens }> {
+  const session = await OtpSessionModel.findOne({
+    mobile: params.mobile,
+    role: params.role,
+    consumedAt: { $exists: false },
+  }).sort({ createdAt: -1 });
+
+  if (!session || session.expiresAt.getTime() < Date.now()) {
+    throw new UnauthorizedError('OTP has expired or was not requested');
+  }
+
+  if (session.attempts >= session.maxAttempts) {
+    throw new UnauthorizedError('Maximum OTP verification attempts exceeded');
+  }
+
+  const subject = `${params.mobile}:${params.role}`;
+  const valid = verifyOtpHash(params.otp, subject, session.otpHash);
+
+  if (!valid) {
+    session.attempts += 1;
+    await session.save();
+    throw new UnauthorizedError('Invalid OTP');
+  }
+
+  const user = await UserModel.findOne({
+    mobile: params.mobile,
+    role: params.role,
+    isDeleted: false,
+  }).select('+loginPinHash +passwordHash');
+
+  if (!user) {
+    throw new UnauthorizedError('No account found with this mobile number and role');
+  }
+
+  session.consumedAt = new Date();
+  await session.save();
+
+  const newHash = await hashPassword(params.newPin);
+  user.loginPinHash = newHash;
+  user.mustChangePin = false;
+  user.pinFailedAttempts = 0;
+  user.pinLockedUntil = undefined;
+  user.tokenVersion += 1;
+  await user.save();
+
+  const tokens = await issueAuthTokens(user);
+  return { user: mapUserToDTO(user), tokens };
+}
+
 export async function rotateRefreshToken(rawRefreshToken: string): Promise<AuthTokens> {
   const tokenHash = hashToken(rawRefreshToken);
   const existing = await RefreshTokenModel.findOne({ tokenHash });

@@ -45,6 +45,8 @@ export function createTankerSevaApi(client: HttpClient) {
         client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/login', body),
       pinLogin: (body: { mobile: string; pin: string; role?: string }) =>
         client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/pin-login', body),
+      resetPinWithOtp: (body: { mobile: string; otp: string; role: string; newPin: string }) =>
+        client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/reset-pin-otp', body),
       supplierRegister: (body: { name: string; mobile: string; pin: string; email?: string }) =>
         client.post<{ user: UserDTO; tokens: AuthTokens }>('/auth/supplier-register', body),
       me: () => client.get<{ user: UserDTO }>('/auth/me'),

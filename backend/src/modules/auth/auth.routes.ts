@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { USER_ROLES } from '@tankerseva/shared-constants';
 import {
   changePasswordSchema,
   passwordLoginSchema,
@@ -23,6 +24,7 @@ import {
   mapUserToDTO,
   registerSupplierWithPin,
   requestOtp,
+  resetPinWithOtp,
   revokeSession,
   rotateRefreshToken,
   verifyOtpAndAuthenticate,
@@ -175,6 +177,27 @@ authRouter.post(
         newPin: req.body.newPin,
       });
       sendSuccess(res, { updated: true }, '4-digit PIN updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/reset-pin-otp',
+  authRateLimiter,
+  validateBody(
+    z.object({
+      mobile: z.string().trim().min(10).max(20),
+      otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+      role: z.enum([USER_ROLES.SUPPLIER_OWNER, USER_ROLES.DRIVER, USER_ROLES.CUSTOMER]),
+      newPin: z.string().trim().regex(/^\d{4}$/, 'New PIN must be 4 digits'),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const result = await resetPinWithOtp(req.body);
+      sendSuccess(res, result, '4-digit PIN reset successfully');
     } catch (err) {
       next(err);
     }

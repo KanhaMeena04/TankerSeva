@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -29,135 +28,152 @@ export default function PartnerLoginScreen() {
   const { width: windowWidth } = useWindowDimensions();
 
   const [mode, setMode] = useState<'SUPPLIER' | 'DRIVER'>('SUPPLIER');
-  const [authType, setAuthType] = useState<'PIN' | 'OTP' | 'REGISTER'>('PIN');
-  const [name, setName] = useState('');
+  const [screenMode, setScreenMode] = useState<'LOGIN' | 'RESET_PIN'>('LOGIN');
+
   const [mobile, setMobile] = useState('');
-  const [otpOrPin, setOtpOrPin] = useState('');
+  const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
+
+  // Reset PIN state
   const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmNewPin, setConfirmNewPin] = useState('');
+  const [showNewPin, setShowNewPin] = useState(false);
   const [devHint, setDevHint] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    mobile?: string;
-    secret?: string;
-  }>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
   const pageWidth = Platform.OS === 'web' ? Math.min(windowWidth, 430) : windowWidth;
   const targetRole = mode === 'DRIVER' ? USER_ROLES.DRIVER : USER_ROLES.SUPPLIER_OWNER;
 
-  const formatMobile = (raw: string) => {
-    const cleaned = raw.trim();
-    if (cleaned.startsWith('+')) return cleaned;
-    return `+91${cleaned.replace(/^0+/, '')}`;
+  const cleanDigits = mobile.replace(/\D/g, '').slice(-10);
+  const formatMobile = (raw: string) => `+91${raw.replace(/\D/g, '').slice(-10)}`;
+
+  const switchToReset = () => {
+    setScreenMode('RESET_PIN');
+    setOtpSent(false);
+    setOtp('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setDevHint(null);
+    setFormError(null);
   };
 
-  const requestOtp = async () => {
-    const digits = mobile.replace(/\D/g, '').slice(-10);
-    if (digits.length !== 10) {
-      setFieldErrors({ mobile: 'Enter a valid 10-digit mobile number' });
+  const switchToLogin = () => {
+    setScreenMode('LOGIN');
+    setOtpSent(false);
+    setOtp('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setDevHint(null);
+    setFormError(null);
+  };
+
+  const handlePinLogin = async () => {
+    setFormError(null);
+    if (cleanDigits.length !== 10) {
+      setFormError('Enter a valid 10-digit registered mobile number.');
       return;
     }
-    setFieldErrors({});
+    if (!/^\d{4}$/.test(pin)) {
+      setFormError('Enter your 4-digit numeric login PIN.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await supplierApi.auth.requestOtp({
+      const res = await supplierApi.auth.pinLogin({
         mobile: formatMobile(mobile),
+        pin,
         role: targetRole,
-        purpose: 'LOGIN',
       });
-      setDevHint(res.data.devOtp ?? null);
-      setOtpSent(true);
-    } catch (err) {
-      Alert.alert('Error', err instanceof ApiClientError ? err.message : 'Failed to send OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogin = async () => {
-    const digits = mobile.replace(/\D/g, '').slice(-10);
-    const trimmedSecret = otpOrPin.trim();
-    const nextErrors: { name?: string; mobile?: string; secret?: string } = {};
-
-    if (authType === 'REGISTER' && name.trim().length < 2) {
-      nextErrors.name = 'Enter owner full name (min 2 characters)';
-    }
-    if (digits.length !== 10) {
-      nextErrors.mobile = 'Enter a valid 10-digit mobile number';
-    }
-    if (authType === 'REGISTER' && !/^\d{4}$/.test(trimmedSecret)) {
-      nextErrors.secret = 'Set a 4-digit numeric PIN';
-    } else if (authType === 'OTP' && !/^\d{6}$/.test(trimmedSecret)) {
-      nextErrors.secret = 'Enter the 6-digit OTP';
-    } else if (authType === 'PIN' && trimmedSecret.length < 4) {
-      nextErrors.secret = 'Enter your 4-digit PIN or password';
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setFieldErrors(nextErrors);
-      return;
-    }
-    setFieldErrors({});
-    setLoading(true);
-    try {
-      const trimmedMobile = formatMobile(mobile);
-
-      if (authType === 'REGISTER') {
-        const regRes = await supplierApi.auth.supplierRegister({
-          name: name.trim(),
-          mobile: trimmedMobile,
-          pin: trimmedSecret,
-        });
-        await setSession(
-          regRes.data.user,
-          regRes.data.tokens.accessToken,
-          regRes.data.tokens.refreshToken
-        );
-        router.replace('/(auth)/onboarding');
-        return;
-      }
-
-      const res =
-        authType === 'OTP'
-          ? await supplierApi.auth.verifyOtp({
-              mobile: trimmedMobile,
-              otp: trimmedSecret,
-              role: targetRole,
-            })
-          : /^\d{4}$/.test(trimmedSecret)
-          ? await supplierApi.auth.pinLogin({
-              mobile: trimmedMobile,
-              pin: trimmedSecret,
-              role: targetRole,
-            })
-          : await supplierApi.auth.passwordLogin({
-              identifier: trimmedMobile,
-              password: trimmedSecret,
-            });
-
       await setSession(res.data.user, res.data.tokens.accessToken, res.data.tokens.refreshToken);
-
       if (res.data.user.role === USER_ROLES.DRIVER) {
         router.replace('/driver-mode');
       } else {
         router.replace('/(tabs)/dashboard');
       }
     } catch (err) {
-      Alert.alert('Auth Failed', err instanceof ApiClientError ? err.message : 'Invalid credentials');
+      setFormError(
+        err instanceof ApiClientError ? err.message : 'Invalid mobile number or PIN.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const authTabs =
-    mode === 'SUPPLIER' ? (['PIN', 'REGISTER', 'OTP'] as const) : (['PIN', 'OTP'] as const);
+  const handleRequestResetOtp = async () => {
+    setFormError(null);
+    if (cleanDigits.length !== 10) {
+      setFormError('Enter a valid 10-digit registered mobile number.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await supplierApi.auth.requestOtp({
+        mobile: formatMobile(mobile),
+        role: targetRole,
+        purpose: 'PASSWORD_RESET',
+      });
+      setDevHint(res.data.devOtp ?? null);
+      setOtpSent(true);
+    } catch (err) {
+      setFormError(
+        err instanceof ApiClientError ? err.message : 'Failed to send OTP. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPinSubmit = async () => {
+    setFormError(null);
+    if (!/^\d{6}$/.test(otp)) {
+      setFormError('Enter the 6-digit OTP sent to your mobile number.');
+      return;
+    }
+    if (!/^\d{4}$/.test(newPin)) {
+      setFormError('New login PIN must be exactly 4 digits.');
+      return;
+    }
+    if (newPin !== confirmNewPin) {
+      setFormError('New PIN and confirm PIN do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await supplierApi.auth.resetPinWithOtp({
+        mobile: formatMobile(mobile),
+        otp,
+        role: targetRole,
+        newPin,
+      });
+      await setSession(res.data.user, res.data.tokens.accessToken, res.data.tokens.refreshToken);
+      if (res.data.user.role === USER_ROLES.DRIVER) {
+        router.replace('/driver-mode');
+      } else {
+        router.replace('/(tabs)/dashboard');
+      }
+    } catch (err) {
+      setFormError(
+        err instanceof ApiClientError ? err.message : 'Failed to reset PIN. Check your OTP.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetPinsMatch =
+    /^\d{4}$/.test(newPin) && confirmNewPin.length > 0 && newPin === confirmNewPin;
 
   return (
     <View style={styles.outerShell}>
       <StatusBar style="dark" />
       <View style={[styles.screen, { width: pageWidth }]}>
-        {/* Bottom layered decorative wave matching screenshot in COLORS theme */}
         <Image
           source={require('../../assets/login-bottom-wave.png')}
           style={styles.bottomWave}
@@ -175,7 +191,7 @@ export default function PartnerLoginScreen() {
               showsVerticalScrollIndicator={false}
               bounces={false}
             >
-              {/* Top White Brand Header */}
+              {/* Top Brand Logo */}
               <View style={styles.topBrandWrap}>
                 <Image
                   source={require('../../assets/logo.png')}
@@ -184,7 +200,7 @@ export default function PartnerLoginScreen() {
                 />
               </View>
 
-              {/* Hero Banner: Water tower + blue water splash + TankerSeva tanker */}
+              {/* Hero Banner */}
               <View style={styles.heroWrap}>
                 <Image
                   source={require('../../assets/login-hero-banner.jpg')}
@@ -193,7 +209,6 @@ export default function PartnerLoginScreen() {
                 />
               </View>
 
-              {/* Main Content Area */}
               <View style={styles.inner}>
                 <Text style={styles.brand}>TankerSeva Partner</Text>
                 <Text style={styles.sub}>Supplier Operations &amp; Driver Delivery Mode</Text>
@@ -207,8 +222,9 @@ export default function PartnerLoginScreen() {
                         key={m}
                         onPress={() => {
                           setMode(m);
-                          if (m === 'DRIVER' && authType === 'REGISTER') setAuthType('PIN');
+                          setFormError(null);
                           setOtpSent(false);
+                          setOtp('');
                         }}
                         style={[styles.modeBtn, active && styles.modeBtnActive]}
                       >
@@ -233,154 +249,39 @@ export default function PartnerLoginScreen() {
                   })}
                 </View>
 
-                {/* Floating Login Card */}
+                {/* Floating Card */}
                 <View style={styles.card}>
-                  {/* Tabs: 4-Digit PIN | New Register | Mobile OTP */}
-                  <View style={styles.tabRow}>
-                    {authTabs.map((t) => {
-                      const active = authType === t;
-                      const iconName =
-                        t === 'PIN'
-                          ? 'lock-closed-outline'
-                          : t === 'REGISTER'
-                          ? 'person-add-outline'
-                          : 'phone-portrait-outline';
-                      const label =
-                        t === 'PIN'
-                          ? '4-Digit PIN'
-                          : t === 'REGISTER'
-                          ? 'New Register'
-                          : 'Mobile OTP';
-                      return (
-                        <Pressable
-                          key={t}
-                          onPress={() => {
-                            setAuthType(t);
-                            setOtpOrPin('');
-                            setOtpSent(false);
-                          }}
-                          style={styles.tabOuter}
-                        >
-                          <View style={[styles.tabBtn, active && styles.tabBtnActive]}>
-                            <Ionicons
-                              name={iconName}
-                              size={15}
-                              color={active ? COLORS.primary : COLORS.navy}
-                            />
-                            <Text
-                              style={[styles.tabText, active && styles.tabTextActive]}
-                              numberOfLines={1}
-                            >
-                              {label}
-                            </Text>
-                          </View>
-                          <View
-                            style={[
-                              styles.tabUnderline,
-                              active && styles.tabUnderlineActive,
-                            ]}
-                          />
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  {/* Full Name (New Register only) */}
-                  {authType === 'REGISTER' && (
+                  {screenMode === 'LOGIN' ? (
                     <>
-                      <Text style={styles.label}>Owner Full Name</Text>
-                      <View style={styles.inputBox}>
-                        <Ionicons
-                          name="person-outline"
-                          size={18}
-                          color={COLORS.muted}
-                          style={styles.inputIcon}
-                        />
-                        <TextInput
-                          style={styles.textInput}
-                          value={name}
-                          onChangeText={(t) => {
-                            setName(t);
-                            if (fieldErrors.name) setFieldErrors((e) => ({ ...e, name: undefined }));
-                          }}
-                          placeholder="Enter your full name"
-                          placeholderTextColor={COLORS.muted}
-                        />
-                      </View>
-                      {fieldErrors.name ? <Text style={styles.fieldError}>{fieldErrors.name}</Text> : null}
-                    </>
-                  )}
-
-                  {/* Registered Mobile Number */}
-                  <Text style={styles.label}>Registered Mobile Number</Text>
-                  <View style={styles.phoneRow}>
-                    <View style={styles.countryBox}>
-                      <Text style={styles.countryText}>+91</Text>
-                      <Ionicons
-                        name="chevron-down"
-                        size={15}
-                        color={COLORS.navy}
-                      />
-                    </View>
-                    <View style={[styles.inputBox, styles.phoneInputBox]}>
-                      <Ionicons
-                        name="call-outline"
-                        size={18}
-                        color={COLORS.muted}
-                        style={styles.inputIcon}
-                      />
-                      <TextInput
-                        style={styles.textInput}
-                        value={mobile}
-                        onChangeText={(t) => {
-                          setMobile(t);
-                          if (fieldErrors.mobile) setFieldErrors((e) => ({ ...e, mobile: undefined }));
-                        }}
-                        keyboardType="phone-pad"
-                        placeholder="Enter mobile number"
-                        placeholderTextColor={COLORS.muted}
-                        maxLength={13}
-                      />
-                    </View>
-                  </View>
-                  {fieldErrors.mobile ? <Text style={styles.fieldError}>{fieldErrors.mobile}</Text> : null}
-
-                  {/* OTP Request Button vs Secret Input + Submit */}
-                  {authType === 'OTP' && !otpSent ? (
-                    <TouchableOpacity
-                      style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
-                      onPress={requestOtp}
-                      disabled={loading}
-                      activeOpacity={0.88}
-                    >
-                      <Text style={styles.primaryBtnText}>
-                        {loading ? 'Sending OTP...' : 'Send Login OTP'}
-                      </Text>
-                      {!loading && (
-                        <Ionicons
-                          name="arrow-forward"
-                          size={20}
-                          color={COLORS.surface}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  ) : (
-                    <>
-                      {devHint ? (
-                        <View style={styles.hintBox}>
-                          <Text style={styles.hintText}>Dev OTP: {devHint}</Text>
+                      <Text style={styles.label}>Registered Mobile Number</Text>
+                      <View style={styles.phoneRow}>
+                        <View style={styles.countryBox}>
+                          <Text style={styles.countryText}>+91</Text>
                         </View>
-                      ) : null}
+                        <View style={[styles.inputBox, styles.phoneInputBox]}>
+                          <Ionicons
+                            name="call-outline"
+                            size={18}
+                            color={COLORS.muted}
+                            style={styles.inputIcon}
+                          />
+                          <TextInput
+                            style={styles.textInput}
+                            value={mobile}
+                            onChangeText={(t) => {
+                              setMobile(t.replace(/\D/g, '').slice(0, 10));
+                              if (formError) setFormError(null);
+                            }}
+                            keyboardType="number-pad"
+                            placeholder="Enter 10-digit mobile number"
+                            placeholderTextColor={COLORS.muted}
+                            maxLength={10}
+                          />
+                        </View>
+                      </View>
 
-                      <Text style={styles.label}>
-                        {authType === 'REGISTER'
-                          ? 'Create 4-Digit Login PIN'
-                          : authType === 'OTP'
-                          ? '6-Digit OTP'
-                          : '4-Digit Login PIN (or Password)'}
-                      </Text>
-
-                      <View style={[styles.inputBox, styles.secretBox]}>
+                      <Text style={styles.label}>4-Digit Login PIN</Text>
+                      <View style={styles.inputBox}>
                         <Ionicons
                           name="lock-closed-outline"
                           size={18}
@@ -389,20 +290,15 @@ export default function PartnerLoginScreen() {
                         />
                         <TextInput
                           style={styles.textInput}
-                          value={otpOrPin}
+                          value={pin}
                           onChangeText={(t) => {
-                            setOtpOrPin(t);
-                            if (fieldErrors.secret) setFieldErrors((e) => ({ ...e, secret: undefined }));
+                            setPin(t.replace(/\D/g, '').slice(0, 4));
+                            if (formError) setFormError(null);
                           }}
                           secureTextEntry={!showPin}
-                          keyboardType={authType === 'PIN' ? 'default' : 'number-pad'}
-                          placeholder={
-                            authType === 'REGISTER'
-                              ? 'Enter 4-digit PIN'
-                              : authType === 'OTP'
-                              ? 'Enter 6-digit OTP'
-                              : 'Enter 4-digit PIN'
-                          }
+                          keyboardType="number-pad"
+                          maxLength={4}
+                          placeholder="Enter 4-digit PIN"
                           placeholderTextColor={COLORS.muted}
                         />
                         <Pressable
@@ -417,89 +313,265 @@ export default function PartnerLoginScreen() {
                           />
                         </Pressable>
                       </View>
-                      {fieldErrors.secret ? <Text style={styles.fieldError}>{fieldErrors.secret}</Text> : null}
+
+                      {formError ? (
+                        <View style={styles.errorBox}>
+                          <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+                          <Text style={styles.errorText}>{formError}</Text>
+                        </View>
+                      ) : null}
 
                       <TouchableOpacity
                         style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
-                        onPress={handleLogin}
+                        onPress={handlePinLogin}
                         disabled={loading}
                         activeOpacity={0.88}
                       >
                         <Text style={styles.primaryBtnText}>
-                          {loading
-                            ? 'Please wait...'
-                            : authType === 'REGISTER'
-                            ? 'Register & Continue'
-                            : authType === 'OTP'
-                            ? 'Verify & Login'
-                            : 'Login with PIN'}
+                          {loading ? 'Logging in...' : 'Login with PIN'}
                         </Text>
                         {!loading && (
-                          <Ionicons
-                            name="arrow-forward"
-                            size={20}
-                            color={COLORS.surface}
-                          />
+                          <Ionicons name="arrow-forward" size={20} color={COLORS.surface} />
                         )}
                       </TouchableOpacity>
+
+                      <Pressable style={styles.forgotRow} onPress={switchToReset}>
+                        <Text style={styles.forgotText}>
+                          Forgot PIN? <Text style={styles.forgotLink}>Reset with OTP</Text>
+                        </Text>
+                      </Pressable>
+
+                      {/* New to TankerSeva -> Role selection & Onboarding */}
+                      {mode === 'SUPPLIER' && (
+                        <Pressable
+                          style={styles.newPartnerBox}
+                          onPress={() => router.replace('/(auth)/onboarding')}
+                        >
+                          <View style={styles.clipboardIconWrap}>
+                            <MaterialCommunityIcons
+                              name="clipboard-account-outline"
+                              size={28}
+                              color={COLORS.navy}
+                            />
+                            <View style={styles.clipboardCheckBadge}>
+                              <Ionicons name="checkmark" size={10} color={COLORS.surface} />
+                            </View>
+                          </View>
+
+                          <View style={styles.newPartnerCopy}>
+                            <Text style={styles.newPartnerTitle}>New to TankerSeva?</Text>
+                            <Text style={styles.newPartnerSub}>
+                              Register as a supplier partner and start receiving tanker bookings.
+                            </Text>
+                          </View>
+
+                          <View style={styles.arrowCircle}>
+                            <Ionicons name="arrow-forward" size={16} color={COLORS.primary} />
+                          </View>
+                        </Pressable>
+                      )}
                     </>
-                  )}
-
-                  {/* Forgot PIN link */}
-                  {authType === 'PIN' && (
-                    <Pressable
-                      style={styles.forgotRow}
-                      onPress={() => {
-                        setAuthType('OTP');
-                        setOtpOrPin('');
-                        setOtpSent(false);
-                      }}
-                    >
-                      <Text style={styles.forgotText}>
-                        Forgot PIN? <Text style={styles.forgotLink}>Reset with OTP</Text>
-                      </Text>
-                    </Pressable>
-                  )}
-
-                  {/* New to TankerSeva? Registration Banner */}
-                  {mode === 'SUPPLIER' && authType !== 'REGISTER' && (
-                    <Pressable
-                      style={styles.newPartnerBox}
-                      onPress={() => {
-                        setAuthType('REGISTER');
-                        setOtpOrPin('');
-                      }}
-                    >
-                      <View style={styles.clipboardIconWrap}>
-                        <MaterialCommunityIcons
-                          name="clipboard-account-outline"
-                          size={30}
-                          color={COLORS.navy}
-                        />
-                        <View style={styles.clipboardCheckBadge}>
-                          <Ionicons
-                            name="checkmark"
-                            size={10}
-                            color={COLORS.surface}
-                          />
+                  ) : (
+                    <>
+                      <View style={styles.resetHeader}>
+                        <View style={styles.resetIconCircle}>
+                          <Ionicons name="key-outline" size={22} color={COLORS.primary} />
+                        </View>
+                        <View style={styles.flex}>
+                          <Text style={styles.resetTitle}>Reset 4-Digit PIN</Text>
+                          <Text style={styles.resetSub}>
+                            {otpSent
+                              ? `Enter the 6-digit OTP sent to ${formatMobile(mobile)}`
+                              : 'Enter your registered mobile number to receive an OTP.'}
+                          </Text>
                         </View>
                       </View>
 
-                      <View style={styles.newPartnerCopy}>
-                        <Text style={styles.newPartnerTitle}>New to TankerSeva?</Text>
-                        <Text style={styles.newPartnerSub}>
-                          Register as a supplier partner and start receiving tanker bookings.
-                        </Text>
+                      <Text style={styles.label}>Registered Mobile Number</Text>
+                      <View style={styles.phoneRow}>
+                        <View style={styles.countryBox}>
+                          <Text style={styles.countryText}>+91</Text>
+                        </View>
+                        <View style={[styles.inputBox, styles.phoneInputBox, otpSent && { backgroundColor: COLORS.background }]}>
+                          <Ionicons
+                            name="call-outline"
+                            size={18}
+                            color={COLORS.muted}
+                            style={styles.inputIcon}
+                          />
+                          <TextInput
+                            style={styles.textInput}
+                            value={mobile}
+                            editable={!otpSent}
+                            onChangeText={(t) => {
+                              setMobile(t.replace(/\D/g, '').slice(0, 10));
+                              if (formError) setFormError(null);
+                            }}
+                            keyboardType="number-pad"
+                            placeholder="Enter 10-digit mobile number"
+                            placeholderTextColor={COLORS.muted}
+                            maxLength={10}
+                          />
+                          {otpSent ? (
+                            <Pressable onPress={() => setOtpSent(false)}>
+                              <Text style={styles.changeText}>Change</Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
                       </View>
 
-                      <View style={styles.arrowCircle}>
-                        <Ionicons
-                          name="arrow-forward"
-                          size={16}
-                          color={COLORS.primary}
-                        />
-                      </View>
-                    </Pressable>
+                      {!otpSent ? (
+                        <>
+                          {formError ? (
+                            <View style={styles.errorBox}>
+                              <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+                              <Text style={styles.errorText}>{formError}</Text>
+                            </View>
+                          ) : null}
+
+                          <TouchableOpacity
+                            style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
+                            onPress={handleRequestResetOtp}
+                            disabled={loading}
+                            activeOpacity={0.88}
+                          >
+                            <Text style={styles.primaryBtnText}>
+                              {loading ? 'Sending OTP...' : 'Send Reset OTP'}
+                            </Text>
+                            {!loading && (
+                              <Ionicons name="arrow-forward" size={20} color={COLORS.surface} />
+                            )}
+                          </TouchableOpacity>
+                        </>
+                      ) : (
+                        <>
+                          {devHint ? (
+                            <View style={styles.hintBox}>
+                              <Text style={styles.hintText}>Dev OTP: {devHint}</Text>
+                            </View>
+                          ) : null}
+
+                          <Text style={styles.label}>6-Digit OTP</Text>
+                          <View style={styles.inputBox}>
+                            <Ionicons
+                              name="shield-checkmark-outline"
+                              size={18}
+                              color={COLORS.muted}
+                              style={styles.inputIcon}
+                            />
+                            <TextInput
+                              style={styles.textInput}
+                              value={otp}
+                              onChangeText={(t) => {
+                                setOtp(t.replace(/\D/g, '').slice(0, 6));
+                                if (formError) setFormError(null);
+                              }}
+                              keyboardType="number-pad"
+                              maxLength={6}
+                              placeholder="Enter 6-digit OTP"
+                              placeholderTextColor={COLORS.muted}
+                            />
+                          </View>
+
+                          <Text style={styles.label}>New 4-Digit PIN</Text>
+                          <View style={styles.inputBox}>
+                            <Ionicons
+                              name="lock-closed-outline"
+                              size={18}
+                              color={COLORS.muted}
+                              style={styles.inputIcon}
+                            />
+                            <TextInput
+                              style={styles.textInput}
+                              value={newPin}
+                              onChangeText={(t) => {
+                                setNewPin(t.replace(/\D/g, '').slice(0, 4));
+                                if (formError) setFormError(null);
+                              }}
+                              secureTextEntry={!showNewPin}
+                              keyboardType="number-pad"
+                              maxLength={4}
+                              placeholder="Enter new 4-digit PIN"
+                              placeholderTextColor={COLORS.muted}
+                            />
+                            <Pressable
+                              onPress={() => setShowNewPin((v) => !v)}
+                              hitSlop={10}
+                              style={styles.eyeBtn}
+                            >
+                              <Ionicons
+                                name={showNewPin ? 'eye-outline' : 'eye-off-outline'}
+                                size={20}
+                                color={COLORS.muted}
+                              />
+                            </Pressable>
+                          </View>
+
+                          <Text style={styles.label}>Confirm New 4-Digit PIN</Text>
+                          <View
+                            style={[
+                              styles.inputBox,
+                              confirmNewPin.length > 0 && {
+                                borderColor: resetPinsMatch ? COLORS.teal : COLORS.danger,
+                              },
+                            ]}
+                          >
+                            <Ionicons
+                              name="lock-closed-outline"
+                              size={18}
+                              color={COLORS.muted}
+                              style={styles.inputIcon}
+                            />
+                            <TextInput
+                              style={styles.textInput}
+                              value={confirmNewPin}
+                              onChangeText={(t) => {
+                                setConfirmNewPin(t.replace(/\D/g, '').slice(0, 4));
+                                if (formError) setFormError(null);
+                              }}
+                              secureTextEntry={!showNewPin}
+                              keyboardType="number-pad"
+                              maxLength={4}
+                              placeholder="Re-enter 4-digit PIN"
+                              placeholderTextColor={COLORS.muted}
+                            />
+                            {confirmNewPin.length > 0 ? (
+                              <Ionicons
+                                name={resetPinsMatch ? 'checkmark-circle' : 'alert-circle'}
+                                size={19}
+                                color={resetPinsMatch ? COLORS.teal : COLORS.danger}
+                              />
+                            ) : null}
+                          </View>
+
+                          {formError ? (
+                            <View style={styles.errorBox}>
+                              <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+                              <Text style={styles.errorText}>{formError}</Text>
+                            </View>
+                          ) : null}
+
+                          <TouchableOpacity
+                            style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
+                            onPress={handleResetPinSubmit}
+                            disabled={loading}
+                            activeOpacity={0.88}
+                          >
+                            <Text style={styles.primaryBtnText}>
+                              {loading ? 'Updating PIN...' : 'Reset PIN & Login'}
+                            </Text>
+                            {!loading && (
+                              <Ionicons name="arrow-forward" size={20} color={COLORS.surface} />
+                            )}
+                          </TouchableOpacity>
+                        </>
+                      )}
+
+                      <Pressable style={styles.backToLoginRow} onPress={switchToLogin}>
+                        <Ionicons name="arrow-back" size={16} color={COLORS.primary} />
+                        <Text style={styles.backToLoginText}>Back to Login</Text>
+                      </Pressable>
+                    </>
                   )}
                 </View>
               </View>
@@ -514,12 +586,12 @@ export default function PartnerLoginScreen() {
 const styles = StyleSheet.create({
   outerShell: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F5F7FA',
     alignItems: 'center',
   },
   screen: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F5F7FA',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -541,8 +613,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 68,
   },
-
-  /* Header Brand Lockup */
   topBrandWrap: {
     backgroundColor: COLORS.surface,
     alignItems: 'center',
@@ -550,46 +620,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 6,
   },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  logoMark: {
-    width: 42,
-    height: 46,
-  },
-  logoTextCol: {
-    alignItems: 'center',
-  },
-  logoWordmark: {
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-    lineHeight: 25,
-  },
-  logoTanker: {
-    color: COLORS.primary,
-  },
-  logoSeva: {
-    color: COLORS.teal,
-  },
-  partnerPill: {
-    marginTop: 2,
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  partnerPillText: {
-    color: COLORS.surface,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-    lineHeight: 15,
-  },
-
-  /* Hero Banner */
   heroWrap: {
     width: '100%',
     aspectRatio: 1152 / 268,
@@ -600,14 +630,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-
-  /* Content */
   inner: {
     paddingHorizontal: 18,
-    paddingTop: 10,
+    paddingTop: 12,
   },
   brand: {
-    fontSize: 28,
+    fontSize: 27,
     fontWeight: '900',
     color: COLORS.navy,
     textAlign: 'center',
@@ -621,21 +649,14 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     fontWeight: '500',
   },
-
-  /* Mode Switcher */
   modePill: {
     flexDirection: 'row',
     backgroundColor: COLORS.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C9DFEE',
     overflow: 'hidden',
     marginBottom: 16,
-    shadowColor: COLORS.navy,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
   },
   modeBtn: {
     flex: 1,
@@ -657,94 +678,45 @@ const styles = StyleSheet.create({
   modeTextActive: {
     color: COLORS.surface,
   },
-
-  /* Floating Card */
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 22,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 16,
+    paddingTop: 18,
+    paddingBottom: 18,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.navy,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 18,
+    borderColor: '#C2DDF0',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
     elevation: 4,
   },
-
-  /* Auth Tabs */
-  tabRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 6,
-    marginBottom: 14,
-  },
-  tabOuter: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  tabBtn: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 9,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-    backgroundColor: COLORS.background,
-  },
-  tabBtnActive: {
-    backgroundColor: COLORS.sand,
-  },
-  tabText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.navy,
-  },
-  tabTextActive: {
-    color: COLORS.primary,
-  },
-  tabUnderline: {
-    height: 3,
-    width: 36,
-    borderRadius: 999,
-    marginTop: 5,
-    backgroundColor: 'transparent',
-  },
-  tabUnderlineActive: {
-    backgroundColor: COLORS.primary,
-  },
-
-  /* Inputs */
   label: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.navy,
-    marginBottom: 7,
+    marginBottom: 6,
   },
   phoneRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 14,
     alignItems: 'center',
   },
   countryBox: {
-    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 4,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C9DFEE',
     borderRadius: 11,
-    paddingHorizontal: 11,
+    paddingHorizontal: 13,
     height: 46,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#EDF6FD',
   },
   countryText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.navy,
   },
   phoneInputBox: {
@@ -755,25 +727,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C9DFEE',
     borderRadius: 11,
     paddingHorizontal: 12,
     height: 46,
     backgroundColor: COLORS.surface,
-    marginBottom: 16,
-  },
-  secretBox: {
-    marginBottom: 18,
+    marginBottom: 14,
   },
   inputIcon: {
     marginRight: 8,
-  },
-  fieldError: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 4,
-    marginBottom: 8,
   },
   textInput: {
     flex: 1,
@@ -786,121 +748,173 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-
-  /* Dev OTP hint */
+  changeText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.primary,
+    paddingLeft: 8,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    marginBottom: 12,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#B91C1C',
+  },
   hintBox: {
-    backgroundColor: COLORS.sand,
+    backgroundColor: '#E6F8F6',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: 10,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#9FE0DA',
   },
   hintText: {
-    color: COLORS.primary,
+    fontSize: 12.5,
     fontWeight: '700',
-    fontSize: 13,
+    color: COLORS.teal,
+    textAlign: 'center',
   },
-
-  /* CTA Button */
   primaryBtn: {
-    height: 50,
-    borderRadius: 13,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: COLORS.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    shadowColor: COLORS.navy,
+    gap: 8,
+    marginTop: 4,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
     elevation: 3,
   },
   primaryBtnDisabled: {
-    opacity: 0.65,
+    opacity: 0.6,
   },
   primaryBtnText: {
     color: COLORS.surface,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.1,
+    fontSize: 15.5,
+    fontWeight: '800',
   },
-
-  /* Forgot PIN */
   forgotRow: {
-    marginTop: 14,
-    alignItems: 'center',
+    alignSelf: 'center',
+    paddingVertical: 12,
   },
   forgotText: {
     fontSize: 13.5,
-    color: COLORS.navy,
+    color: COLORS.muted,
     fontWeight: '500',
   },
   forgotLink: {
     color: COLORS.primary,
     fontWeight: '800',
   },
-
-  /* New Partner Banner */
   newPartnerBox: {
-    marginTop: 16,
-    backgroundColor: COLORS.sand,
-    borderRadius: 14,
-    paddingVertical: 13,
-    paddingHorizontal: 13,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 12,
+    backgroundColor: '#EDF6FD',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C9DFEE',
+    borderRadius: 16,
+    paddingHorizontal: 13,
+    paddingVertical: 13,
+    marginTop: 4,
   },
   clipboardIconWrap: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   clipboardCheckBadge: {
     position: 'absolute',
-    right: 1,
-    bottom: 2,
-    width: 15,
-    height: 15,
-    borderRadius: 999,
+    right: 4,
+    bottom: 4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: COLORS.teal,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: COLORS.sand,
   },
   newPartnerCopy: {
     flex: 1,
   },
   newPartnerTitle: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '800',
     color: COLORS.navy,
   },
   newPartnerSub: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: COLORS.muted,
     marginTop: 2,
-    lineHeight: 16.5,
+    lineHeight: 16,
   },
   arrowCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 999,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.navy,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+  },
+  resetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+  },
+  resetIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#EDF6FD',
+    borderWidth: 1,
+    borderColor: '#C9DFEE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resetTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  resetSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  backToLoginRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingTop: 14,
+    paddingBottom: 2,
+  },
+  backToLoginText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
 });
