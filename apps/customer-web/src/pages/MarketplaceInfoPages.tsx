@@ -19,6 +19,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { formatCurrencyMinor, type TankerCatalogItemDTO } from '@tankerseva/shared-types';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../services/api';
+import { WhoWeServeSection } from '../components/WhoWeServeSection';
 
 function computeEstimatedTotalMinor(
   item: TankerCatalogItemDTO,
@@ -91,32 +92,80 @@ export function PricingShowcasePage() {
     : null;
 
   return (
-    <div className="bg-[#F2FAFD] pb-16">
+    <div className="bg-[#FAF9F6] pb-16">
       {/* Header Band */}
-      <section className="border-b border-[#D9E8EF] bg-white py-12 text-center">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
-            Transparent Water Tanker Pricing
+      <section className="relative overflow-hidden border-b border-[#D9E8EF] bg-[#FAF9F6] py-12 text-center">
+        {/* Full-width panoramic background image anchored to bottom so tanker & tower are fully visible */}
+        <img
+          src="/pricing-hero.jpg"
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FAF9F6]/20 via-white/85 to-[#FAF9F6]/20" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-white/80 to-transparent" />
+
+        <div className="relative mx-auto max-w-4xl px-4 sm:px-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0878C9]/20 bg-[#D8F5F0] px-3.5 py-1 text-xs font-bold text-[#009F9A]">
+            <ShieldCheck className="h-3.5 w-3.5" /> Pricing &amp; Plans
+          </span>
+
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
+            Transparent Water Tanker{' '}
+            <span className="relative inline-block text-[#0878C9]">
+              Pricing
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+            </span>
           </h1>
-          <p className="mt-4 text-sm text-slate-600 sm:text-base">
+
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-600 sm:text-base">
             Live prices, Half &amp; Full tanker options, delivery time, platform fee, peak hour
             charges &amp; GST fetched directly from Admin Panel for{' '}
-            <strong>{catalog?.city.name || 'your city'}</strong>.
+            <strong className="text-[#123456]">{catalog?.city.name || 'your city'}</strong>.
           </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-[#123456]">
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] font-bold text-[#009F9A]">
+                ₹
+              </span>
+              Live &amp; Transparent Pricing
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#0878C9]">
+                <Truck className="h-3.5 w-3.5" />
+              </span>
+              Half &amp; Full Tanker Options
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#009F9A]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+              No Hidden Platform Fee
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#0878C9]">
+                <FileText className="h-3.5 w-3.5" />
+              </span>
+              GST Included &amp; Clear Billing
+            </span>
+          </div>
 
           {cities.length > 0 && (
             <div className="mt-7 flex justify-center">
-              <select
-                value={cityId}
-                onChange={(e) => setCityId(e.target.value)}
-                className="rounded-xl border border-[#D9E8EF] bg-[#F2FAFD] px-5 py-2.5 text-sm font-semibold text-[#123456] shadow-sm focus:border-[#0878C9] focus:outline-none"
-              >
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.state})
-                  </option>
-                ))}
-              </select>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D9E8EF] bg-white px-4 py-2 shadow-sm">
+                <MapPin className="h-4 w-4 text-[#0878C9]" />
+                <select
+                  value={cityId}
+                  onChange={(e) => setCityId(e.target.value)}
+                  className="bg-transparent text-sm font-bold text-[#123456] focus:outline-none"
+                >
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.state})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
         </div>
@@ -129,113 +178,121 @@ export function PricingShowcasePage() {
             Loading live tanker pricing from database...
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {tankers.map((t) => {
+          <div className="grid gap-8 md:grid-cols-3">
+            {tankers.map((t, idx) => {
               const activeVar =
                 t.supportsHalfTanker && variantByCap[t.capacityLiters] === 'HALF' ? 'HALF' : 'FULL';
               const shownPrice =
                 activeVar === 'HALF' && t.halfTotalMinor !== undefined
                   ? t.halfTotalMinor
                   : t.fullTotalMinor;
-              const isHighlighted = t.capacityLiters === 6000;
+              const gradients = [
+                'from-[#009F9A] to-[#123456]',
+                'from-[#25BCEB] to-[#0878C9]',
+                'from-[#0878C9] to-[#123456]',
+              ];
+              const grad = gradients[idx % gradients.length];
+              const dotColors = ['bg-[#009F9A]', 'bg-[#0878C9]', 'bg-[#123456]'];
+              const dotColor = dotColors[idx % dotColors.length];
 
               return (
                 <div
                   key={t.id}
-                  className={`relative flex flex-col justify-between rounded-2xl bg-white p-6 ${
-                    isHighlighted
-                      ? 'border-2 border-[#0878C9] shadow-md'
-                      : 'border border-[#D9E8EF] shadow-sm'
-                  }`}
+                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                 >
-                  {t.badge && (
-                    <span className="absolute -top-3 left-5 rounded-full bg-[#009F9A] px-3 py-0.5 text-xs font-bold text-white">
-                      {t.badge}
-                    </span>
-                  )}
-
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#0878C9]">
-                        {t.capacityLiters.toLocaleString('en-IN')} L ({t.capacityLiters / 1000} KL)
+                    {/* Curved Gradient Top Header */}
+                    <div
+                      className={`relative bg-gradient-to-br ${grad} px-6 pb-10 pt-6 text-white rounded-b-[40%]`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-white px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#123456] shadow-sm">
+                          {t.badge || `${t.capacityLiters / 1000} KL`}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white">
+                          <Clock className="h-3 w-3" /> {t.deliveryTimeLabel}
+                        </span>
+                      </div>
+
+                      <p className="mt-5 text-center text-4xl font-extrabold tracking-tight text-white">
+                        {formatCurrencyMinor(shownPrice)}
                       </p>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-                        <Clock className="h-3.5 w-3.5 text-[#0878C9]" /> {t.deliveryTimeLabel}
-                      </span>
+                      <p className="mt-1 text-center text-xs font-medium text-white/85">
+                        {t.title} · {activeVar === 'HALF' ? 'Half Load' : 'Full Load'}
+                      </p>
                     </div>
 
-                    <h3 className="mt-1.5 text-lg font-extrabold text-[#123456]">{t.title}</h3>
-                    <p className="mt-1 text-xs text-slate-600">{t.subtitle}</p>
+                    {/* Card Body / Overview */}
+                    <div className="px-6 pb-4 pt-5">
+                      {t.supportsHalfTanker && (
+                        <div className="mb-4 flex justify-center">
+                          <div className="inline-flex rounded-full border border-[#D9E8EF] bg-[#FAF9F6] p-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVariantByCap((prev) => ({ ...prev, [t.capacityLiters]: 'FULL' }))
+                              }
+                              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                                activeVar === 'FULL'
+                                  ? 'bg-[#0878C9] text-white shadow-sm'
+                                  : 'text-slate-600'
+                              }`}
+                            >
+                              Full Tanker
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVariantByCap((prev) => ({ ...prev, [t.capacityLiters]: 'HALF' }))
+                              }
+                              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                                activeVar === 'HALF'
+                                  ? 'bg-[#0878C9] text-white shadow-sm'
+                                  : 'text-slate-600'
+                              }`}
+                            >
+                              Half Tanker
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
-                    {t.supportsHalfTanker && (
-                      <div className="mt-4 inline-flex rounded-xl border border-[#D9E8EF] bg-[#F2FAFD] p-1">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setVariantByCap((prev) => ({ ...prev, [t.capacityLiters]: 'FULL' }))
-                          }
-                          className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                            activeVar === 'FULL'
-                              ? 'bg-[#0878C9] text-white'
-                              : 'text-slate-600'
-                          }`}
-                        >
-                          Full Tanker
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setVariantByCap((prev) => ({ ...prev, [t.capacityLiters]: 'HALF' }))
-                          }
-                          className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                            activeVar === 'HALF'
-                              ? 'bg-[#0878C9] text-white'
-                              : 'text-slate-600'
-                          }`}
-                        >
-                          Half Tanker
-                        </button>
-                      </div>
-                    )}
+                      <p className="text-sm font-bold text-[#0878C9]">Overview:</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{t.subtitle}</p>
 
-                    <p className="mt-4 text-4xl font-extrabold tracking-tight text-[#123456]">
-                      {formatCurrencyMinor(shownPrice)}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {activeVar === 'HALF' ? 'Half Load' : 'Full Load'} · incl. platform fee &amp;{' '}
-                      {t.taxPercent}% GST
-                    </p>
-
-                    <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-                      <li className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-[#009F9A]" />
-                        Free base radius up to {t.freeDistanceKm} km (then{' '}
-                        {formatCurrencyMinor(t.perKmChargeMinor)}/km)
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-[#009F9A]" />
-                        Platform fee: {formatCurrencyMinor(t.platformFeeMinor)} · Advance:{' '}
-                        {t.instantAdvancePercent}%
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-[#009F9A]" />
-                        {t.isPeakHoursActive
-                          ? `Peak charge active: +${formatCurrencyMinor(t.peakHourChargeMinor)}`
-                          : `Peak window (${t.peakHoursLabel || 'Standard hours'}): ${t.peakMultiplier}x`}
-                      </li>
-                    </ul>
+                      <ul className="mt-4 space-y-2.5 text-xs text-slate-600">
+                        <li className="flex items-center gap-2.5">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                          Free base radius up to {t.freeDistanceKm} km (then{' '}
+                          {formatCurrencyMinor(t.perKmChargeMinor)}/km)
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                          Platform fee: {formatCurrencyMinor(t.platformFeeMinor)} · Advance:{' '}
+                          {t.instantAdvancePercent}%
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                          {t.isPeakHoursActive
+                            ? `Peak charge active: +${formatCurrencyMinor(t.peakHourChargeMinor)}`
+                            : `Peak window (${t.peakHoursLabel || 'Standard hours'}): ${t.peakMultiplier}x`}
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                          Incl. {t.taxPercent}% GST &amp; verified Gate PIN delivery
+                        </li>
+                      </ul>
+                    </div>
                   </div>
 
-                  <Link
-                    to={`/book?capacity=${t.capacityLiters}&variant=${activeVar}&cityId=${cityId}`}
-                    className={`mt-6 block w-full rounded-xl py-2.5 text-center text-sm font-bold transition ${
-                      isHighlighted
-                        ? 'bg-[#009F9A] text-white hover:bg-[#008681]'
-                        : 'border border-[#0878C9] text-[#0878C9] hover:bg-[#F2FAFD]'
-                    }`}
-                  >
-                    Book {t.capacityLiters.toLocaleString('en-IN')} L ({activeVar === 'HALF' ? 'Half' : 'Full'})
-                  </Link>
+                  <div className="px-6 pb-6 pt-2">
+                    <Link
+                      to={`/book?capacity=${t.capacityLiters}&variant=${activeVar}&cityId=${cityId}`}
+                      className={`block w-full rounded-full bg-gradient-to-r ${grad} py-3 text-center text-sm font-bold text-white shadow-md transition hover:opacity-95`}
+                    >
+                      Book {t.capacityLiters.toLocaleString('en-IN')} L ({activeVar === 'HALF' ? 'Half' : 'Full'})
+                    </Link>
+                  </div>
                 </div>
               );
             })}
@@ -243,45 +300,85 @@ export function PricingShowcasePage() {
         )}
 
         {/* All Prices at a Glance Table */}
-        <div className="mt-10 rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-[#123456]">All live tanker rates at a glance</h2>
-          <div className="mt-4 overflow-x-auto">
+        <div className="mt-10 overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-sm">
+          <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-[#D9E8EF] bg-[#FAF9F6] px-6 py-5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-extrabold text-[#123456]">
+                  All Live Tanker Rates{' '}
+                  <span className="relative inline-block text-[#0878C9]">
+                    at a Glance
+                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#009F9A]" />
+                  </span>
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Compare full &amp; half tanker prices, delivery ETA, platform fee and extra km
+                  charges in one place.
+                </p>
+              </div>
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-64 sm:block">
+              <img
+                src="/tttt.png"
+                alt=""
+                className="h-full w-full object-cover object-right"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#FAF9F6] via-[#FAF9F6]/60 to-transparent" />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto p-6">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                  <th className="py-3 pr-4">Tanker size</th>
-                  <th className="py-3 pr-4">Full Tanker (incl. GST)</th>
-                  <th className="py-3 pr-4">Half Tanker (incl. GST)</th>
-                  <th className="py-3 pr-4">Delivery ETA</th>
-                  <th className="py-3 pr-4">Platform Fee &amp; Extra Km</th>
-                  <th className="py-3 text-right">Action</th>
+                <tr className="rounded-xl bg-[#FAF9F6] text-xs font-bold text-[#123456]">
+                  <th className="rounded-l-xl px-4 py-3">Tanker Size</th>
+                  <th className="px-4 py-3">Full Tanker (incl. GST)</th>
+                  <th className="px-4 py-3">Half Tanker (incl. GST)</th>
+                  <th className="px-4 py-3">Delivery ETA</th>
+                  <th className="px-4 py-3">Platform Fee &amp; Extra Km</th>
+                  <th className="rounded-r-xl px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {tankers.map((t) => (
-                  <tr key={t.id}>
-                    <td className="py-3.5 pr-4 font-bold text-[#123456]">
-                      {t.capacityLiters.toLocaleString('en-IN')} L
+                  <tr key={t.id} className="transition hover:bg-[#FAF9F6]/60">
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-3 py-1 text-xs font-extrabold text-[#009F9A]">
+                        {t.capacityLiters.toLocaleString('en-IN')} L
+                      </span>
                     </td>
-                    <td className="py-3.5 pr-4 font-semibold text-slate-800">
+                    <td className="px-4 py-3.5 font-extrabold text-[#123456]">
                       {formatCurrencyMinor(t.fullTotalMinor)}
                     </td>
-                    <td className="py-3.5 pr-4 font-semibold text-[#0878C9]">
-                      {t.supportsHalfTanker && t.halfTotalMinor !== undefined
-                        ? formatCurrencyMinor(t.halfTotalMinor)
-                        : 'Full Only'}
+                    <td className="px-4 py-3.5">
+                      {t.supportsHalfTanker && t.halfTotalMinor !== undefined ? (
+                        <span className="inline-block rounded-full bg-[#EBF5FC] px-3 py-1 text-xs font-bold text-[#0878C9]">
+                          {formatCurrencyMinor(t.halfTotalMinor)}
+                        </span>
+                      ) : (
+                        <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
+                          Full Only
+                        </span>
+                      )}
                     </td>
-                    <td className="py-3.5 pr-4 text-slate-600">{t.deliveryTimeLabel}</td>
-                    <td className="py-3.5 pr-4 text-xs text-slate-600">
-                      {formatCurrencyMinor(t.platformFeeMinor)} fee ·{' '}
-                      {formatCurrencyMinor(t.perKmChargeMinor)}/km (&gt;{t.freeDistanceKm}km)
+                    <td className="px-4 py-3.5 text-xs font-medium text-slate-700">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-[#0878C9]" /> {t.deliveryTimeLabel}
+                      </span>
                     </td>
-                    <td className="py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-xs text-slate-600">
+                      {formatCurrencyMinor(t.platformFeeMinor)} fee +{' '}
+                      {formatCurrencyMinor(t.perKmChargeMinor)}/km (&gt;{t.freeDistanceKm} km)
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
                       <Link
                         to={`/book?capacity=${t.capacityLiters}&cityId=${cityId}`}
-                        className="inline-block rounded-lg bg-[#009F9A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#008681]"
+                        className="inline-block rounded-full bg-[#0878C9] px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
                       >
-                        Book
+                        Book Now →
                       </Link>
                     </td>
                   </tr>
@@ -293,110 +390,205 @@ export function PricingShowcasePage() {
 
         {/* Live Distance + Peak Hour Price Calculator */}
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+          <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
                 <Navigation className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-[#123456]">Live Price &amp; Distance Calculator</h3>
+              <div>
+                <h3 className="text-xl font-extrabold text-[#123456]">
+                  Live Price &amp;{' '}
+                  <span className="relative inline-block text-[#0878C9]">
+                    Distance Calculator
+                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#009F9A]" />
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Calculate the exact live price for your water tanker based on tanker size, load
+                  type, distance and {catalog?.city.name || 'city'} pricing rules.
+                </p>
+              </div>
             </div>
-            <p className="mt-2 text-sm text-slate-600">
-              Calculates exact live price using {catalog?.city.name || 'city'} Admin Pricing Rules
-              including base price, distance charge, peak hour surcharge, platform fee, and{' '}
-              {catalog?.feesSummary.taxPercent ?? 18}% GST.
-            </p>
 
-            <div className="mt-5 rounded-xl bg-[#F2FAFD] p-5 border border-[#D9E8EF]">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Tanker Size</label>
-                  <select
-                    value={calcCap}
-                    onChange={(e) => {
-                      const nextCap = Number(e.target.value);
-                      setCalcCap(nextCap);
-                      if (nextCap < 6000) setCalcVariant('FULL');
-                    }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#123456]"
-                  >
-                    {tankers.map((t) => (
-                      <option key={t.id} value={t.capacityLiters}>
-                        {t.capacityLiters.toLocaleString('en-IN')} L
-                      </option>
-                    ))}
-                  </select>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Tanker Size</label>
+                <select
+                  value={calcCap}
+                  onChange={(e) => {
+                    const nextCap = Number(e.target.value);
+                    setCalcCap(nextCap);
+                    if (nextCap < 6000) setCalcVariant('FULL');
+                  }}
+                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
+                >
+                  {tankers.map((t) => (
+                    <option key={t.id} value={t.capacityLiters}>
+                      {t.capacityLiters.toLocaleString('en-IN')} L
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Load Variant</label>
+                <select
+                  value={effectiveCalcVariant}
+                  disabled={!selectedCalcTanker?.supportsHalfTanker}
+                  onChange={(e) => setCalcVariant(e.target.value as 'FULL' | 'HALF')}
+                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456] disabled:bg-slate-100"
+                >
+                  <option value="FULL">Full Tanker</option>
+                  {selectedCalcTanker?.supportsHalfTanker && (
+                    <option value="HALF">Half Tanker</option>
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Distance (km)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={calcDistanceKm}
+                  onChange={(e) => setCalcDistanceKm(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
+                />
+              </div>
+            </div>
+
+            {calcBreakdown && (
+              <div className="mt-5 space-y-4">
+                <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#D9E8EF] bg-gradient-to-r from-[#D8F5F0]/70 to-[#FAF9F6] px-5 py-4">
+                  <div className="relative z-10">
+                    <p className="text-xs font-bold uppercase tracking-wide text-[#009F9A]">
+                      Estimated Price
+                    </p>
+                    <p className="mt-0.5 text-3xl font-extrabold text-[#123456]">
+                      {formatCurrencyMinor(calcBreakdown.totalMinor)}
+                    </p>
+                  </div>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-48 sm:block">
+                    <img
+                      src="/tttt.png"
+                      alt=""
+                      className="h-full w-full object-cover object-right"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#EBF7F7] via-[#EBF7F7]/55 to-transparent" />
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Load Variant</label>
-                  <select
-                    value={effectiveCalcVariant}
-                    disabled={!selectedCalcTanker?.supportsHalfTanker}
-                    onChange={(e) => setCalcVariant(e.target.value as 'FULL' | 'HALF')}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#123456] disabled:bg-slate-100"
-                  >
-                    <option value="FULL">Full Tanker</option>
-                    {selectedCalcTanker?.supportsHalfTanker && (
-                      <option value="HALF">Half Tanker</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Distance (km)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={calcDistanceKm}
-                    onChange={(e) => setCalcDistanceKm(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#123456]"
-                  />
+
+                <div className="rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6]/60 p-4 text-xs">
+                  <p className="mb-2.5 font-bold text-[#123456]">Price Breakup (Estimated)</p>
+                  <div className="space-y-2 text-slate-600">
+                    <div className="flex justify-between">
+                      <span>
+                        Base Price ({calcCap.toLocaleString('en-IN')} L –{' '}
+                        {effectiveCalcVariant === 'HALF' ? 'Half' : 'Full'})
+                      </span>
+                      <span className="font-bold text-[#123456]">
+                        {formatCurrencyMinor(calcBreakdown.baseMinor)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Delivery / Distance Charge ({calcDistanceKm} km)</span>
+                      <span className="font-bold text-[#123456]">
+                        {formatCurrencyMinor(calcBreakdown.deliveryDistMinor)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Peak Hour Charge</span>
+                      <span className="font-bold text-[#123456]">
+                        {formatCurrencyMinor(calcBreakdown.peakMinor)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Platform Fee</span>
+                      <span className="font-bold text-[#123456]">
+                        {formatCurrencyMinor(calcBreakdown.platformFeeMinor)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>GST ({catalog?.feesSummary.taxPercent ?? 18}%)</span>
+                      <span className="font-bold text-[#123456]">
+                        {formatCurrencyMinor(calcBreakdown.taxMinor)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-[#D9E8EF] pt-2 text-sm font-extrabold text-[#123456]">
+                      <span>Total Amount</span>
+                      <span className="text-[#0878C9]">
+                        {formatCurrencyMinor(calcBreakdown.totalMinor)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              {calcBreakdown && (
-                <div className="mt-4 space-y-1">
-                  <p className="text-3xl font-extrabold text-[#123456]">
-                    {formatCurrencyMinor(calcBreakdown.totalMinor)}
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    Base {formatCurrencyMinor(calcBreakdown.baseMinor)} + Delivery/Dist{' '}
-                    {formatCurrencyMinor(calcBreakdown.deliveryDistMinor)} + Peak{' '}
-                    {formatCurrencyMinor(calcBreakdown.peakMinor)} + Platform Fee{' '}
-                    {formatCurrencyMinor(calcBreakdown.platformFeeMinor)} + GST{' '}
-                    {formatCurrencyMinor(calcBreakdown.taxMinor)}
-                  </p>
-                </div>
-              )}
-            </div>
+            )}
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Sun className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-[#123456]">Peak hour &amp; surge rules</h3>
+                <h3 className="text-xl font-extrabold text-[#123456]">
+                  Peak Hour &amp; <span className="text-[#0878C9]">Surge Rules</span>
+                </h3>
               </div>
-              <p className="mt-3 text-sm text-slate-600">
-                Active peak schedule: <strong>{catalog?.feesSummary.peakHoursLabel}</strong>.
-                Any peak multiplier or peak flat surcharge configured in the Admin Panel appears
-                transparently in your quote before advance payment.
+              <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                Pricing may be higher during peak hours or high demand periods. Any peak multiplier
+                or peak flat surcharge configured in the Admin Panel appears transparently in your
+                quote before advance payment.
               </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-xs font-semibold text-[#123456]">
+                <Clock className="h-4 w-4 text-amber-600" />
+                Active Peak Hours:{' '}
+                <strong className="text-[#0878C9]">{catalog?.feesSummary.peakHoursLabel}</strong>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
                   <RefreshCw className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-[#123456]">Advance &amp; refund policy</h3>
+                <h3 className="text-xl font-extrabold text-[#123456]">
+                  Advance &amp; <span className="text-[#0878C9]">Refund Policy</span>
+                </h3>
               </div>
-              <p className="mt-3 text-sm text-slate-600">
-                Instant bookings require <strong>{catalog?.feesSummary.instantAdvancePercent ?? 20}%</strong>{' '}
-                advance and Scheduled bookings require{' '}
-                <strong>{catalog?.feesSummary.scheduledAdvancePercent ?? 50}%</strong> advance. Free
-                cancellation prior to tanker assignment.
+
+              <div className="mt-4 flex items-center justify-between gap-4">
+                <div className="space-y-3 text-xs text-slate-600">
+                  <div>
+                    <p className="font-bold text-[#123456]">Advance Payment</p>
+                    <p>
+                      Instant bookings require{' '}
+                      <span className="rounded bg-[#D8F5F0] px-1.5 py-0.5 font-bold text-[#009F9A]">
+                        {catalog?.feesSummary.instantAdvancePercent ?? 20}%
+                      </span>{' '}
+                      advance to confirm your order.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#123456]">Scheduled Booking</p>
+                    <p>
+                      Scheduled bookings require{' '}
+                      <span className="rounded bg-[#D8F5F0] px-1.5 py-0.5 font-bold text-[#009F9A]">
+                        {catalog?.feesSummary.scheduledAdvancePercent ?? 50}%
+                      </span>{' '}
+                      advance at the time of booking.
+                    </p>
+                  </div>
+                </div>
+                <img
+                  src="/trust-wallet.jpg"
+                  alt=""
+                  className="hidden h-24 w-24 shrink-0 rounded-2xl object-cover mix-blend-multiply sm:block"
+                />
+              </div>
+
+              <p className="mt-4 rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3.5 py-2 text-xs font-semibold text-[#123456]">
+                Free cancellation is available prior to tanker assignment.
               </p>
             </div>
           </div>
@@ -421,10 +613,15 @@ export function SocietiesPage() {
   const { user } = useAuth();
 
   const [cityId, setCityId] = useState<string>('');
+  const [zoneId, setZoneId] = useState<string>('');
   const [deliveriesPerWeek, setDeliveriesPerWeek] = useState<number>(3);
   const [tankerSize, setTankerSize] = useState<number>(10000);
   const [tankersPerDelivery, setTankersPerDelivery] = useState<number>(2);
+  const [isCustomTankers, setIsCustomTankers] = useState(false);
+  const [customTankersCount, setCustomTankersCount] = useState('6');
   const [preferredTimeWindow, setPreferredTimeWindow] = useState<string>('');
+  const [isCustomTimeWindow, setIsCustomTimeWindow] = useState(false);
+  const [customTimeWindow, setCustomTimeWindow] = useState('');
 
   // Priority Society Request Form States
   const [societyName, setSocietyName] = useState('');
@@ -455,6 +652,17 @@ export function SocietiesPage() {
     if (!cityId && cities.length > 0) setCityId(cities[0].id);
   }, [cities, cityId]);
 
+  const { data: zonesRes } = useQuery({
+    queryKey: ['society-zones', cityId],
+    queryFn: () => api.cities.listZones(cityId),
+    enabled: Boolean(cityId),
+  });
+  const zones = zonesRes?.data ?? [];
+
+  useEffect(() => {
+    setZoneId('');
+  }, [cityId]);
+
   const { data: programRes } = useQuery({
     queryKey: ['public-society-program', cityId],
     queryFn: () => api.societies.getProgram(cityId || undefined),
@@ -477,10 +685,17 @@ export function SocietiesPage() {
     }
   }, [program, preferredTimeWindow, tankerSize]);
 
+  const effectiveTankersPerDelivery = isCustomTankers
+    ? Math.max(1, Number(customTankersCount) || 1)
+    : tankersPerDelivery;
+  const effectiveTimeWindow = isCustomTimeWindow
+    ? customTimeWindow.trim() || 'Custom Time Slot'
+    : preferredTimeWindow;
+
   const liveRateEntry = program?.liveRatesByCapacity?.[String(tankerSize)];
   const unitPriceMinor = liveRateEntry?.discountedUnitMinor ?? 0;
   const standardUnitMinor = liveRateEntry?.standardUnitMinor ?? 0;
-  const monthlyTrips = deliveriesPerWeek * 4 * tankersPerDelivery;
+  const monthlyTrips = deliveriesPerWeek * 4 * effectiveTankersPerDelivery;
   const monthlyEstimateMinor = monthlyTrips * unitPriceMinor;
 
   const submitMutation = useMutation({
@@ -496,13 +711,15 @@ export function SocietiesPage() {
         if (digits.length < 10) throw new Error('Enter a valid 10-digit mobile number');
         return digits.length === 10 ? `+91${digits}` : `+${digits}`;
       };
+      const selectedZone = zones.find((z) => z.id === zoneId);
+      const combinedLocality = [selectedZone?.name, localityName.trim()].filter(Boolean).join(' - ');
       return api.societies.createRequest({
         cityId,
         societyName: societyName.trim(),
         registrationOrGstin: registrationOrGstin.trim() || undefined,
         totalFlatsOrUnits: totalFlatsOrUnits ? Number(totalFlatsOrUnits) : undefined,
         fullAddress: fullAddress.trim(),
-        localityName: localityName.trim() || undefined,
+        localityName: combinedLocality || undefined,
         pincode: pincode.trim() || undefined,
         gateInstructions: gateInstructions.trim() || undefined,
         authorisedPersonName: authorisedPersonName.trim(),
@@ -512,8 +729,8 @@ export function SocietiesPage() {
         contactPersonMobile: fmtPhone(contactPersonMobile),
         deliveriesPerWeek,
         capacityLiters: tankerSize,
-        tankersPerDelivery,
-        preferredTimeWindow: preferredTimeWindow || 'Morning (9:00 AM - 12:00 PM)',
+        tankersPerDelivery: effectiveTankersPerDelivery,
+        preferredTimeWindow: effectiveTimeWindow || 'Morning (9:00 AM - 12:00 PM)',
         estimatedMonthlyMinor: monthlyEstimateMinor,
         notes: notes.trim() || undefined,
       });
@@ -533,53 +750,173 @@ export function SocietiesPage() {
   });
 
   return (
-    <div className="bg-[#F2FAFD] pb-16">
-      <section className="border-b border-[#D9E8EF] bg-white py-12 text-center">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-3.5 py-1 text-xs font-bold text-[#009F9A]">
-            <Building2 className="h-3.5 w-3.5" />
-            {program?.heroBadge || 'Apartments, Gated Communities & Associations'}
-          </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
-            {program?.heroTitle || 'Built for facility managers & societies'}
-          </h1>
-          <p className="mt-4 text-sm text-slate-600 sm:text-base">
-            {program?.heroSubtitle ||
-              'Reliable bulk water supply with verified tankers, priority scheduled slots, and monthly GST billing.'}
-          </p>
+    <div className="bg-[#FAF9F6] pb-16">
+      <section className="relative overflow-hidden border-b border-[#D9E8EF] bg-[#FAF9F6] pb-10 pt-10 sm:pt-14">
+        {/* Full-section Society Hero Image with soft left readability fade */}
+        <img
+          src="/society-hero.jpg"
+          alt="Housing Society Water Tanker Delivery"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FAF9F6] via-[#FAF9F6]/85 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FAF9F6] to-transparent" />
+
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0878C9]/20 bg-[#D8F5F0] px-3.5 py-1.5 text-xs font-bold text-[#009F9A]">
+              <Building2 className="h-3.5 w-3.5" />
+              {program?.heroBadge || 'Apartments, Gated Communities & Associations'}
+            </span>
+
+            <h1 className="mt-4 text-3xl font-extrabold leading-[1.12] tracking-tight text-[#123456] sm:text-5xl">
+              {program?.heroTitle || (
+                <>
+                  Built for Facility Managers
+                  <br />
+                  &amp;{' '}
+                  <span className="relative inline-block text-[#0878C9]">
+                    Housing Societies
+                    <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                  </span>
+                </>
+              )}
+            </h1>
+
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
+              {program?.heroSubtitle ||
+                'Reliable and hassle-free bulk water supply with verified tankers, priority scheduled slots, gate OTP security, and consolidated monthly GST billing.'}
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('society-estimator')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0878C9] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#123456]"
+              >
+                Request Bulk Supply →
+              </button>
+              <a
+                href="tel:+916264601696"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#0878C9]/30 bg-white px-5 py-3 text-sm font-semibold text-[#123456] shadow-sm transition hover:bg-slate-50"
+              >
+                <PhoneCall className="h-4 w-4 text-[#0878C9]" /> Talk to Our Team
+              </a>
+            </div>
+          </div>
+
+          {/* Mobile Society Hero Image */}
+          <div className="mt-7 overflow-hidden rounded-2xl border border-[#D9E8EF] bg-white shadow-sm lg:hidden">
+            <img
+              src="/society-hero.jpg"
+              alt="Housing Society Water Tanker Delivery"
+              className="h-48 w-full object-cover object-center"
+            />
+          </div>
         </div>
       </section>
 
       <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Admin Approval Policy Notice */}
         {program && (
-          <div className="rounded-2xl border border-[#0878C9]/25 bg-white p-6 shadow-sm">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-[#0878C9]" />
-              <div>
-                <h2 className="text-base font-bold text-[#123456]">{program.approvalPolicyTitle}</h2>
-                <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+          <div className="overflow-hidden rounded-3xl border border-[#D9E8EF] bg-[#FAF9F6] p-6 shadow-sm sm:p-8">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                    <ShieldCheck className="h-6 w-6" />
+                  </div>
+                  <h2 className="text-xl font-extrabold text-[#123456] sm:text-2xl">
+                    {program.approvalPolicyTitle}
+                  </h2>
+                </div>
+                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
                   {program.approvalPolicyDescription}
                 </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-bold text-[#123456]">
+                  {[
+                    { icon: FileText, label: 'Society Plan Request' },
+                    { icon: ShieldCheck, label: 'Admin Verification' },
+                    { icon: Clock, label: 'Priority Slot Allocation' },
+                    { icon: Truck, label: 'Assign Verified Fleet Partner' },
+                    { icon: Landmark, label: 'Consolidated GST Invoice' },
+                  ].map((step, i, arr) => {
+                    const StepIcon = step.icon;
+                    return (
+                      <div key={step.label} className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 rounded-xl border border-[#D9E8EF] bg-white px-3 py-2 shadow-sm">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#009F9A]">
+                            <StepIcon className="h-3.5 w-3.5" />
+                          </span>
+                          <span>{step.label}</span>
+                        </div>
+                        {i < arr.length - 1 && (
+                          <span className="text-slate-400 font-bold">›</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
+
+              <img
+                src="/society-feat-3.jpg"
+                alt="Admin Verified Workflow"
+                className="hidden h-36 w-36 shrink-0 rounded-2xl object-contain mix-blend-multiply lg:block"
+              />
             </div>
           </div>
         )}
 
-        {/* Dynamic Society Features */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {(program?.features ?? []).map((f) => {
-            const Icon = FEATURE_ICON_MAP[f.icon] || ShieldCheck;
-            return (
-              <div key={f.title} className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
-                  <Icon className="h-5 w-5" />
+        {/* Dynamic Society Features — Single-Line Infinite Marquee Loop */}
+        <div className="overflow-hidden py-2">
+          <style>{`
+            @keyframes society-marquee {
+              0% { transform: translateX(0%); }
+              100% { transform: translateX(-50%); }
+            }
+            .animate-society-marquee {
+              display: flex;
+              width: max-content;
+              animation: society-marquee 32s linear infinite;
+            }
+            .animate-society-marquee:hover {
+              animation-play-state: paused;
+            }
+          `}</style>
+          <div className="animate-society-marquee gap-5">
+            {[...(program?.features ?? []), ...(program?.features ?? [])].map((f, idx) => {
+              const featImages = [
+                '/society-feat-1.jpg',
+                '/society-feat-2.jpg',
+                '/society-feat-3.jpg',
+                '/society-feat-4.jpg',
+                '/society-feat-5.jpg',
+                '/society-feat-6.jpg',
+              ];
+              const total = (program?.features ?? []).length || 6;
+              const imgSrc = featImages[(idx % total) % featImages.length];
+              return (
+                <div
+                  key={`${f.title}-${idx}`}
+                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white p-4 shadow-sm transition hover:border-[#0878C9]/30 hover:shadow-md sm:w-[340px] sm:p-5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-extrabold text-[#123456]">{f.title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{f.desc}</p>
+                  </div>
+
+                  <img
+                    src={imgSrc}
+                    alt={f.title}
+                    className="h-28 w-28 shrink-0 rounded-2xl object-contain mix-blend-multiply"
+                  />
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#123456]">{f.title}</h3>
-                <p className="mt-2 text-sm text-slate-600">{f.desc}</p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Pre-Configured Society Bulk Packages from Admin Panel */}
@@ -588,118 +925,176 @@ export function SocietiesPage() {
             <h2 className="text-2xl font-extrabold text-[#123456]">
               Society Contract Plans ({program?.societyDiscountPercent ?? 10}% Priority Savings)
             </h2>
-            <div className="mt-5 grid gap-6 md:grid-cols-3">
-              {program!.packages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      {pkg.badge && (
-                        <span className="rounded-full bg-[#009F9A] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                          {pkg.badge}
-                        </span>
-                      )}
-                      <span className="text-xs font-bold text-[#0878C9]">
-                        {pkg.discountPercent}% OFF
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-lg font-bold text-[#123456]">{pkg.name}</h3>
-                    <p className="text-xs font-medium text-slate-500">{pkg.recommendedFor}</p>
-                    <p className="mt-2 text-xs text-slate-600">{pkg.description}</p>
-                    <p className="mt-4 text-2xl font-extrabold text-[#123456]">
-                      {pkg.estimatedMonthlyMinor
-                        ? formatCurrencyMinor(pkg.estimatedMonthlyMinor)
-                        : '--'}
-                      <span className="text-xs font-normal text-slate-500"> /month est.</span>
-                    </p>
-                    <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                      {pkg.highlights.map((h) => (
-                        <li key={h} className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-[#009F9A]" /> {h}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+            <div className="mt-6 grid gap-8 md:grid-cols-3">
+              {program!.packages.map((pkg, idx) => {
+                const gradients = [
+                  'from-[#009F9A] to-[#123456]',
+                  'from-[#25BCEB] to-[#0878C9]',
+                  'from-[#0878C9] to-[#123456]',
+                ];
+                const grad = gradients[idx % gradients.length];
+                const dotColors = ['bg-[#009F9A]', 'bg-[#0878C9]', 'bg-[#123456]'];
+                const dotColor = dotColors[idx % dotColors.length];
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTankerSize(pkg.capacityLiters);
-                      setDeliveriesPerWeek(pkg.deliveriesPerWeek);
-                      setTankersPerDelivery(pkg.tankersPerDelivery);
-                      document.getElementById('society-estimator')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="mt-5 w-full rounded-xl border border-[#0878C9] py-2 text-xs font-bold text-[#0878C9] hover:bg-[#F2FAFD]"
+                return (
+                  <div
+                    key={pkg.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                   >
-                    Use This Plan in Estimator →
-                  </button>
-                </div>
-              ))}
+                    <div>
+                      <div
+                        className={`relative bg-gradient-to-br ${grad} px-6 pb-9 pt-6 text-white rounded-b-[40%]`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-white px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#123456] shadow-sm">
+                            {pkg.badge || 'PLAN'}
+                          </span>
+                          <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white">
+                            {pkg.discountPercent}% OFF
+                          </span>
+                        </div>
+
+                        <p className="mt-5 text-center text-3xl font-extrabold tracking-tight text-white">
+                          {pkg.estimatedMonthlyMinor
+                            ? formatCurrencyMinor(pkg.estimatedMonthlyMinor)
+                            : '--'}
+                          <span className="text-xs font-medium text-white/80"> /mo est.</span>
+                        </p>
+                        <p className="mt-1 text-center text-xs font-semibold text-white/90">
+                          {pkg.name}
+                        </p>
+                      </div>
+
+                      <div className="px-6 pb-4 pt-5">
+                        <p className="text-sm font-bold text-[#0878C9]">{pkg.recommendedFor}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                          {pkg.description}
+                        </p>
+
+                        <ul className="mt-4 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                          {pkg.highlights.map((h) => (
+                            <li key={h} className="flex items-center gap-2.5">
+                              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                              {h}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="px-6 pb-6 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTankerSize(pkg.capacityLiters);
+                          setDeliveriesPerWeek(pkg.deliveriesPerWeek);
+                          setTankersPerDelivery(pkg.tankersPerDelivery);
+                          document
+                            .getElementById('society-estimator')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className={`block w-full rounded-full bg-gradient-to-r ${grad} py-3 text-center text-xs font-bold text-white shadow-md transition hover:opacity-95`}
+                      >
+                        Use This Plan in Estimator →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
+        {/* Who We Serve */}
+        <WhoWeServeSection />
+
         {/* Live Monthly Estimator + Request Form */}
         <div
           id="society-estimator"
-          className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm sm:p-10"
+          className="relative overflow-hidden rounded-3xl border border-[#D9E8EF] bg-[#FAF9F6] p-6 shadow-sm sm:p-10"
         >
           <div className="grid items-start gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5 space-y-5">
-              <h2 className="text-2xl font-extrabold text-[#123456] sm:text-3xl">
-                Estimate &amp; Apply for Priority Society Supply
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-3.5 py-1 text-xs font-bold text-[#009F9A]">
+                <Building2 className="h-3.5 w-3.5" /> Housing Societies &amp; Apartments
+              </span>
+
+              <h2 className="text-2xl font-extrabold leading-tight text-[#123456] sm:text-3xl">
+                Estimate &amp; Apply for Priority{' '}
+                <span className="relative inline-block text-[#0878C9]">
+                  Society Supply
+                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                </span>
               </h2>
               <p className="text-sm text-slate-600">
                 Rates pull live from your selected city&apos;s Admin pricing rules with{' '}
-                <strong>{program?.societyDiscountPercent ?? 10}% society contract discount</strong>.
+                <strong className="text-[#123456]">
+                  {program?.societyDiscountPercent ?? 10}% society contract discount
+                </strong>
+                .
               </p>
 
-              <ol className="space-y-3 text-sm text-slate-700">
+              <ol className="space-y-3.5 text-sm text-slate-700">
                 {(program?.workflowSteps ?? []).map((step) => (
                   <li key={step.stepNumber} className="flex items-start gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white shadow-sm">
                       {step.stepNumber}
                     </span>
-                    <div>
+                    <div className="rounded-xl border border-[#D9E8EF] bg-white/90 px-3.5 py-2.5 shadow-sm flex-1">
                       <div className="font-bold text-[#123456]">{step.title}</div>
-                      <div className="text-xs text-slate-600">{step.description}</div>
+                      <div className="mt-0.5 text-xs text-slate-600">{step.description}</div>
                     </div>
                   </li>
                 ))}
               </ol>
 
-              <div className="rounded-2xl bg-[#F2FAFD] p-5 border border-[#D9E8EF]">
-                <div className="text-xs font-semibold text-slate-600">
-                  Live Monthly Estimate ({monthlyTrips} tankers/month)
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D9E8EF] bg-white p-5 shadow-sm">
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    Live Monthly Estimate ({monthlyTrips} tankers/month)
+                  </div>
+                  <div className="mt-1 text-3xl font-extrabold text-[#123456]">
+                    {formatCurrencyMinor(monthlyEstimateMinor)}
+                  </div>
+                  <div className="mt-1 text-xs text-slate-600">
+                    Per tanker: {formatCurrencyMinor(unitPriceMinor)}{' '}
+                    {standardUnitMinor > unitPriceMinor && (
+                      <span className="line-through text-slate-400">
+                        {formatCurrencyMinor(standardUnitMinor)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-1 text-3xl font-extrabold text-[#123456]">
-                  {formatCurrencyMinor(monthlyEstimateMinor)}
-                </div>
-                <div className="mt-1 text-xs text-slate-600">
-                  Per tanker: {formatCurrencyMinor(unitPriceMinor)}{' '}
-                  {standardUnitMinor > unitPriceMinor && (
-                    <span className="line-through text-slate-400">
-                      {formatCurrencyMinor(standardUnitMinor)}
-                    </span>
-                  )}
+                <div className="shrink-0 rounded-xl bg-[#D8F5F0] px-3 py-2 text-center">
+                  <p className="text-base font-extrabold text-[#009F9A]">
+                    {program?.societyDiscountPercent ?? 10}%
+                  </p>
+                  <p className="text-[10px] font-bold text-[#123456]">Society Discount</p>
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2.5">
                 <Link
                   to={`/book?type=INSTANT&capacity=${tankerSize}${cityId ? `&cityId=${cityId}` : ''}`}
-                  className="flex-1 rounded-xl border border-[#0878C9] py-2.5 text-center text-xs font-bold text-[#0878C9]"
+                  className="flex-1 rounded-xl bg-[#0878C9] py-2.5 text-center text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
                 >
                   Book Single Instant
                 </Link>
                 <Link
                   to={`/book?type=SCHEDULED&capacity=${tankerSize}${cityId ? `&cityId=${cityId}` : ''}`}
-                  className="flex-1 rounded-xl border border-[#009F9A] py-2.5 text-center text-xs font-bold text-[#009F9A]"
+                  className="flex-1 rounded-xl border border-[#0878C9]/30 bg-white py-2.5 text-center text-xs font-bold text-[#0878C9] shadow-sm transition hover:bg-[#FAF9F6]"
                 >
                   Schedule Single Slot
                 </Link>
+              </div>
+
+              <div className="relative hidden h-28 overflow-hidden rounded-2xl border border-[#D9E8EF] lg:block">
+                <img
+                  src="/society-hero.jpg"
+                  alt=""
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-white/30 to-transparent" />
               </div>
             </div>
 
@@ -708,8 +1103,21 @@ export function SocietiesPage() {
                 e.preventDefault();
                 submitMutation.mutate();
               }}
-              className="rounded-2xl border border-[#D9E8EF] bg-[#F2FAFD]/60 p-6 lg:col-span-7 space-y-4"
+              className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm lg:col-span-7 space-y-4"
             >
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#123456]">
+                    Estimate &amp; Submit Society Plan
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Enter your requirements to get a live estimate and priority supply.
+                  </p>
+                </div>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">City</label>
@@ -726,6 +1134,21 @@ export function SocietiesPage() {
                   </select>
                 </div>
                 <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Zone</label>
+                  <select
+                    value={zoneId}
+                    onChange={(e) => setZoneId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="">All Zones / Select Zone</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Tanker Size</label>
                   <select
                     value={tankerSize}
@@ -767,8 +1190,15 @@ export function SocietiesPage() {
                     Tankers per delivery slot
                   </label>
                   <select
-                    value={tankersPerDelivery}
-                    onChange={(e) => setTankersPerDelivery(Number(e.target.value))}
+                    value={isCustomTankers ? 'custom' : String(tankersPerDelivery)}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') {
+                        setIsCustomTankers(true);
+                      } else {
+                        setIsCustomTankers(false);
+                        setTankersPerDelivery(Number(e.target.value));
+                      }
+                    }}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                   >
                     {(program?.tankersPerDeliveryOptions ?? [1, 2, 3, 4, 5]).map((n) => (
@@ -776,15 +1206,34 @@ export function SocietiesPage() {
                         {n} Tanker{n > 1 ? 's' : ''}
                       </option>
                     ))}
+                    <option value="custom">Custom Tanker Count</option>
                   </select>
+                  {isCustomTankers && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={customTankersCount}
+                      onChange={(e) => setCustomTankersCount(e.target.value)}
+                      placeholder="Enter number of tankers"
+                      className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Preferred Time Window
                   </label>
                   <select
-                    value={preferredTimeWindow}
-                    onChange={(e) => setPreferredTimeWindow(e.target.value)}
+                    value={isCustomTimeWindow ? 'custom' : preferredTimeWindow}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') {
+                        setIsCustomTimeWindow(true);
+                      } else {
+                        setIsCustomTimeWindow(false);
+                        setPreferredTimeWindow(e.target.value);
+                      }
+                    }}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                   >
                     {(program?.timeWindows ?? []).map((w) => (
@@ -792,7 +1241,17 @@ export function SocietiesPage() {
                         {w}
                       </option>
                     ))}
+                    <option value="custom">Custom Time Slot</option>
                   </select>
+                  {isCustomTimeWindow && (
+                    <input
+                      type="text"
+                      value={customTimeWindow}
+                      onChange={(e) => setCustomTimeWindow(e.target.value)}
+                      placeholder="e.g. 7:30 AM - 8:30 AM"
+                      className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -958,35 +1417,113 @@ export function SuppliersLandingPage() {
     },
   ];
 
+  const [showSupplierModal, setShowSupplierModal] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('register') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [supName, setSupName] = useState('');
+  const [supMobile, setSupMobile] = useState('');
+  const [supAddress, setSupAddress] = useState('');
+  const [supCityId, setSupCityId] = useState('');
+  const [supRole, setSupRole] = useState<'INDIVIDUAL_OWNER' | 'MULTIPLE_TANKER_OWNER'>('INDIVIDUAL_OWNER');
+  const [supTankerCount, setSupTankerCount] = useState('2');
+  const [supTankerSizes, setSupTankerSizes] = useState<number[]>([6000]);
+  const [supSubmitting, setSupSubmitting] = useState(false);
+  const [supSuccess, setSupSuccess] = useState('');
+  const [supError, setSupError] = useState('');
+
+  const { data: supCitiesRes } = useQuery({
+    queryKey: ['supplier-reg-cities'],
+    queryFn: () => api.cities.listPublic(),
+  });
+  const supCities = supCitiesRes?.data ?? [];
+
+  useEffect(() => {
+    if (!supCityId && supCities.length > 0) setSupCityId(supCities[0].id);
+  }, [supCities, supCityId]);
+
+  const toggleTankerSize = (size: number) => {
+    setSupTankerSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
+  };
+
+  const handleSupplierRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSupError('');
+    setSupSuccess('');
+    const digits = supMobile.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setSupError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    const mobile = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+    setSupSubmitting(true);
+    try {
+      await api.auth.supplierRegister({
+        name: supName.trim(),
+        mobile,
+        address: supAddress.trim(),
+        cityId: supCityId || undefined,
+        role: supRole,
+        tankerCount: supRole === 'MULTIPLE_TANKER_OWNER' ? Number(supTankerCount) || 1 : 1,
+        tankerSizes: supTankerSizes.length > 0 ? supTankerSizes : [6000],
+      });
+      setSupSuccess('Registration submitted! Our team & Admin Panel have received your details and will verify you shortly.');
+      setSupName('');
+      setSupMobile('');
+      setSupAddress('');
+    } catch (err: any) {
+      setSupError(err?.message || 'Failed to submit supplier registration.');
+    } finally {
+      setSupSubmitting(false);
+    }
+  };
+
   return (
     <div className="bg-white pb-16">
-      <section className="bg-[#123456] py-16 text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#123456] to-[#0878C9] py-16 text-white">
+        <img
+          src="/tttt.png"
+          alt=""
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[58%] object-cover object-center opacity-35 lg:block"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B2239] via-[#123456]/85 to-transparent" />
+
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-7">
-            <span className="inline-block rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-[#25BCEB]">
-              For water tanker suppliers
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#25BCEB]">
+              <Truck className="h-3.5 w-3.5" /> For Water Tanker Suppliers
             </span>
             <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              More trips for your tankers. Less running around.
+              More Trips for Your Tankers.{' '}
+              <span className="relative inline-block text-[#25BCEB]">
+                Less Running Around.
+                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+              </span>
             </h1>
-            <p className="mt-4 max-w-xl text-base text-slate-300">
+            <p className="mt-4 max-w-xl text-base text-slate-200">
               Get orders from homes and societies near your base, assign your own 3,000 L, 6,000 L,
               and 10,000 L tankers and drivers, and get paid every night — all from the TankerSeva
               Partner App.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to="/contact"
-                className="rounded-xl bg-[#009F9A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#008681]"
+              <button
+                type="button"
+                onClick={() => setShowSupplierModal(true)}
+                className="rounded-xl bg-[#009F9A] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#008681]"
               >
-                Register as a supplier
-              </Link>
+                Register as a Supplier →
+              </button>
               <a
-                href="tel:+9118001028265"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                href="tel:+916264601696"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
               >
                 <PhoneCall className="h-4 w-4 text-[#25BCEB]" />
-                Call our partner team
+                Call Our Partner Team
               </a>
             </div>
           </div>
@@ -1002,11 +1539,11 @@ export function SuppliersLandingPage() {
 
               <div className="mt-4 rounded-2xl bg-white p-4 text-[#123456]">
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-slate-100 bg-[#F2FAFD] p-2.5">
+                  <div className="rounded-xl border border-slate-100 bg-[#FAF9F6] p-2.5">
                     <p className="text-[10px] text-slate-500">Trips today</p>
                     <p className="text-sm font-bold text-[#123456]">4 active</p>
                   </div>
-                  <div className="rounded-xl border border-slate-100 bg-[#F2FAFD] p-2.5">
+                  <div className="rounded-xl border border-slate-100 bg-[#FAF9F6] p-2.5">
                     <p className="text-[10px] text-slate-500">Daily payout</p>
                     <p className="text-sm font-bold text-[#009F9A]">9 PM Auto</p>
                   </div>
@@ -1020,7 +1557,7 @@ export function SuppliersLandingPage() {
                   <p className="text-xs text-slate-500">10 KL Full · Advance confirmed</p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F2FAFD] p-3">
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-[#FAF9F6] p-3">
                   <div>
                     <p className="text-xs font-bold text-[#123456]">Your tanker</p>
                     <p className="text-[11px] text-slate-500">One active trip per driver</p>
@@ -1043,7 +1580,7 @@ export function SuppliersLandingPage() {
           {benefits.map((b) => {
             const Icon = b.icon;
             return (
-              <div key={b.title} className="rounded-2xl border border-[#D9E8EF] bg-[#F2FAFD] p-6">
+              <div key={b.title} className="rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6] p-6">
                 <Icon className="h-6 w-6 text-[#0878C9]" />
                 <h3 className="mt-4 text-base font-bold text-[#123456]">{b.title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{b.desc}</p>
@@ -1052,6 +1589,151 @@ export function SuppliersLandingPage() {
           })}
         </div>
       </section>
+
+      {showSupplierModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-xl font-extrabold text-[#123456]">Register as a Tanker Supplier</h3>
+                <p className="text-xs text-slate-500">Submit your details to join the TankerSeva Partner network</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSupplierModal(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSupplierRegister} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name *</label>
+                <input
+                  required
+                  value={supName}
+                  onChange={(e) => setSupName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Mobile Number *</label>
+                  <input
+                    required
+                    type="tel"
+                    value={supMobile}
+                    onChange={(e) => setSupMobile(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">City *</label>
+                  <select
+                    value={supCityId}
+                    onChange={(e) => setSupCityId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                  >
+                    {supCities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Complete Address *</label>
+                <input
+                  required
+                  value={supAddress}
+                  onChange={(e) => setSupAddress(e.target.value)}
+                  placeholder="Base / Garage / Office address"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Supplier Type *</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSupRole('INDIVIDUAL_OWNER')}
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                      supRole === 'INDIVIDUAL_OWNER'
+                        ? 'border-[#0878C9] bg-[#FAF9F6] text-[#0878C9]'
+                        : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    Individual Tanker Owner
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupRole('MULTIPLE_TANKER_OWNER')}
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                      supRole === 'MULTIPLE_TANKER_OWNER'
+                        ? 'border-[#0878C9] bg-[#FAF9F6] text-[#0878C9]'
+                        : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    Multiple Tanker / Fleet
+                  </button>
+                </div>
+              </div>
+
+              {supRole === 'MULTIPLE_TANKER_OWNER' && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Number of Tankers Available</label>
+                  <input
+                    type="number"
+                    min={2}
+                    max={100}
+                    value={supTankerCount}
+                    onChange={(e) => setSupTankerCount(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Tanker Sizes Available</label>
+                <div className="flex flex-wrap gap-2">
+                  {[3000, 6000, 10000].map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => toggleTankerSize(size)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                        supTankerSizes.includes(size)
+                          ? 'border-[#009F9A] bg-[#D8F5F0] text-[#009F9A]'
+                          : 'border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {size.toLocaleString('en-IN')} L
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {supError && <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-red-600">{supError}</p>}
+              {supSuccess && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-700">{supSuccess}</p>}
+
+              <button
+                type="submit"
+                disabled={supSubmitting}
+                className="w-full rounded-xl bg-[#009F9A] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#008681] disabled:opacity-60"
+              >
+                {supSubmitting ? 'Submitting...' : 'Submit Supplier Registration'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

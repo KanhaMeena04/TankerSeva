@@ -143,7 +143,8 @@ export function B2BManagementPage() {
                   <th className="py-3 pr-4">Business</th>
                   <th className="py-3 pr-4">Supply</th>
                   <th className="py-3 pr-4">Monthly Est.</th>
-                  <th className="py-3">Status</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 text-right">PDF</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D9E8EF]">
@@ -153,8 +154,22 @@ export function B2BManagementPage() {
                     <td className="py-3 pr-4 font-semibold text-[#123456]">{String(c.businessName)}</td>
                     <td className="py-3 pr-4">{String(c.dailyTankerCount)}x {String(c.tankerCapacityLiters)}L ({String(c.waterCategory)})</td>
                     <td className="py-3 pr-4 font-semibold">₹{(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <span className="rounded-full bg-[#D8F5F0] px-2.5 py-1 text-xs font-semibold text-[#009F9A]">{String(c.status)}</span>
+                    </td>
+                    <td className="py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = window.open('', '_blank', 'width=800,height=650');
+                          if (!w) return;
+                          w.document.write(`<html><head><title>Contract ${String(c.contractNumber)}</title></head><body style="font-family:sans-serif;padding:32px;color:#123456"><h1>TankerSeva B2B Supply Agreement</h1><p><b>Contract #:</b> ${String(c.contractNumber)}</p><p><b>Organization:</b> ${String(c.businessName)}</p><p><b>Supply:</b> ${String(c.dailyTankerCount)}x ${String(c.tankerCapacityLiters)}L (${String(c.waterCategory)})</p><p><b>Monthly Estimate:</b> ₹${(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}</p><p><b>Status:</b> ${String(c.status)}</p><hr/><p style="margin-top:40px">Authorized Signatory (TankerSeva) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Client Signature</p><script>window.print();</script></body></html>`);
+                          w.document.close();
+                        }}
+                        className="rounded-lg bg-[#0878C9] px-2.5 py-1 text-xs font-semibold text-white"
+                      >
+                        Agreement PDF
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -180,7 +195,8 @@ export function B2BManagementPage() {
                   <th className="py-3 pr-4">Business</th>
                   <th className="py-3 pr-4">Period</th>
                   <th className="py-3 pr-4">Total</th>
-                  <th className="py-3">Status</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 text-right">PDF</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D9E8EF]">
@@ -190,8 +206,22 @@ export function B2BManagementPage() {
                     <td className="py-3 pr-4 font-semibold text-[#123456]">{String(inv.businessName)}</td>
                     <td className="py-3 pr-4">{String(inv.billingPeriodLabel)}</td>
                     <td className="py-3 pr-4 font-semibold">₹{(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <span className="rounded-full bg-[#F2FAFD] px-2.5 py-1 text-xs font-semibold text-[#0878C9]">{String(inv.status)}</span>
+                    </td>
+                    <td className="py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = window.open('', '_blank', 'width=800,height=650');
+                          if (!w) return;
+                          w.document.write(`<html><head><title>Invoice ${String(inv.invoiceNumber)}</title><style>body{font-family:system-ui,sans-serif;padding:36px;color:#123456;max-width:780px;margin:auto}header{display:flex;justify-content:space-between;border-bottom:3px solid #0878C9;padding-bottom:16px;margin-bottom:24px}h1{margin:0;color:#0878C9;font-size:24px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #D9E8EF;padding:10px;text-align:left;font-size:13px}th{background:#F2FAFD;color:#123456}.total{font-size:18px;font-weight:800;color:#0878C9;text-align:right;margin-top:16px}</style></head><body><header><div><h1>TANKERSEVA</h1><p style="margin:4px 0 0;font-size:12px;color:#64748B">Pani On Demand • Tax Invoice</p></div><div style="text-align:right;font-size:13px"><div><b>Invoice #:</b> ${String(inv.invoiceNumber)}</div><div><b>Status:</b> ${String(inv.status)}</div></div></header><p><b>Billed To:</b> ${String(inv.businessName)}</p><p><b>Billing Period:</b> ${String(inv.billingPeriodLabel)}</p><table><thead><tr><th>Description</th><th>Period</th><th>Amount</th></tr></thead><tbody><tr><td>Bulk Water Tanker Supply</td><td>${String(inv.billingPeriodLabel)}</td><td>₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</td></tr></tbody></table><div class="total">Total Payable: ₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</div><p style="margin-top:36px;font-size:11px;color:#64748B">This is a system-generated Tax Invoice from TankerSeva.</p><script>window.print();</script></body></html>`);
+                          w.document.close();
+                        }}
+                        className="rounded-lg bg-[#0878C9] px-2.5 py-1 text-xs font-semibold text-white"
+                      >
+                        Invoice PDF
+                      </button>
                     </td>
                   </tr>
                 ))}

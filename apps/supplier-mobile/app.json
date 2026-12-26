@@ -2,16 +2,11 @@
   "expo": {
     "name": "TankerSeva Partner",
     "slug": "tankerseva-supplier",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tankerseva-supplier",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "in.fouroclocktechnologies.tankerseva.partner",
@@ -37,28 +32,29 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION"
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "plugins": [
       "expo-router",
       [
-        "expo-secure-store",
+        "expo-splash-screen",
         {
-          "configureAndroidBackup": true
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [
-        "expo-location",
+        "expo-secure-store",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow TankerSeva Partner to transmit live GPS coordinates during active deliveries.",
-          "isAndroidBackgroundLocationEnabled": true
+          "configureAndroidBackup": true
         }
       ],
       "expo-notifications"

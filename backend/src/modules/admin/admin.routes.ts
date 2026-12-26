@@ -47,6 +47,7 @@ import { getOrCreateSocietyProgramConfig, SocietyProgramConfigModel } from '../s
 import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription.model.js';
 import { SupplierDocumentModel } from '../suppliers/supplierDocument.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
+import { CustomerProfileModel } from '../customers/customerProfile.model.js';
 import { onboardSupplier } from '../suppliers/supplier.service.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { UserModel } from '../users/user.model.js';
@@ -1095,6 +1096,95 @@ adminRouter.put(
 
       const obj = updated.toObject();
       sendSuccess(res, { ...obj, id: String(obj._id) }, 'Society program configuration saved');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/customers',
+  requireAdminPermissions(PERMISSIONS.CUSTOMERS_READ),
+  async (_req, res, next) => {
+    try {
+      const users = await UserModel.find({ role: USER_ROLES.CUSTOMER, isDeleted: false })
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean();
+
+      const userIds = users.map((u) => u._id);
+      const [profiles, bookings] = await Promise.all([
+        CustomerProfileModel.find({ userId: { $in: userIds } }).lean(),
+        BookingModel.find({ customerId: { $in: userIds } })
+          .sort({ createdAt: -1 })
+          .lean(),
+      ]);
+
+      const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
+      const bookingsByUser = new Map<string, typeof bookings>();
+      for (const b of bookings) {
+        const key = String(b.customerId);
+        const list = bookingsByUser.get(key) ?? [];
+        list.push(b);
+        bookingsByUser.set(key, list);
+      }
+
+      const data = users.map((u) => {
+        const uid = String(u._id);
+        const prof = profileMap.get(uid);
+        const userBookings = bookingsByUser.get(uid) ?? [];
+        const completedBookings = userBookings.filter((b) => b.status === 'COMPLETED').length;
+        const cancelledBookings = userBookings.filter((b) => b.status === 'CANCELLED').length;
+        const activeBookings = userBookings.filter(
+          (b) => !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(b.status)
+        ).length;
+
+        return {
+          id: uid,
+          name: u.name,
+          mobile: u.mobile,
+          email: u.email ?? '',
+          isActive: u.isActive,
+          createdAt: u.createdAt,
+          savedAddresses: prof?.savedAddresses ?? [],
+          totalBookings: userBookings.length,
+          activeBookings,
+          completedBookings,
+          cancelledBookings,
+          recentBookings: userBookings.slice(0, 10).map((b) => ({
+            id: String(b._id),
+            bookingCode: b.bookingCode,
+            status: b.status,
+            bookingType: b.bookingType,
+            totalAmountMinor: b.totalAmountMinor ?? 0,
+            createdAt: b.createdAt,
+          })),
+        };
+      });
+
+      sendSuccess(res, data);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.patch(
+  '/customers/:id/status',
+  requireAdminPermissions(PERMISSIONS.CUSTOMERS_WRITE),
+  async (req, res, next) => {
+    try {
+      const { isActive } = z.object({ isActive: z.boolean() }).parse(req.body);
+      const updated = await UserModel.findOneAndUpdate(
+        { _id: req.params.id, role: USER_ROLES.CUSTOMER, isDeleted: false },
+        { $set: { isActive } },
+        { new: true }
+      );
+      if (!updated) {
+        sendSuccess(res, null, 'Customer not found', 404);
+        return;
+      }
+      sendSuccess(res, { id: String(updated._id), isActive: updated.isActive }, 'Customer status updated');
     } catch (err) {
       next(err);
     }

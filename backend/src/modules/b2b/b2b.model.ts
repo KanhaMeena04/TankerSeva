@@ -152,6 +152,11 @@ export interface IB2BContract extends Document {
   endDate: Date;
   status: B2BContractStatus;
   deliveriesCompleted: number;
+  advancePercent: number;
+  advanceRequiredMinor: number;
+  advancePaidMinor: number;
+  advancePaidAt?: Date;
+  detailsUnlocked: boolean;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -179,6 +184,11 @@ const b2bContractSchema = new Schema<IB2BContract>(
       index: true,
     },
     deliveriesCompleted: { type: Number, default: 0 },
+    advancePercent: { type: Number, default: 20 },
+    advanceRequiredMinor: { type: Number, default: 0 },
+    advancePaidMinor: { type: Number, default: 0 },
+    advancePaidAt: { type: Date },
+    detailsUnlocked: { type: Boolean, default: false },
     notes: { type: String },
   },
   { timestamps: true, collection: 'b2b_contracts' }

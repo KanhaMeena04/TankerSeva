@@ -7,6 +7,7 @@ import { adminApi, adminHttpClient } from '../services/api';
 
 export function SuppliersPage() {
   const queryClient = useQueryClient();
+  const [filterType, setFilterType] = useState<'ALL' | 'INDIVIDUAL_OWNER' | 'MULTIPLE_TANKER_OWNER'>('ALL');
   const [showCreate, setShowCreate] = useState(false);
   const [createdCreds, setCreatedCreds] = useState<string | null>(null);
   const [ownerName, setOwnerName] = useState('');
@@ -141,6 +142,29 @@ export function SuppliersPage() {
           {createdCreds}
         </div>
       )}
+
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['ALL', 'All Suppliers'],
+            ['INDIVIDUAL_OWNER', 'Individual Owners'],
+            ['MULTIPLE_TANKER_OWNER', 'Multiple Tanker / Fleet Owners'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilterType(key)}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              filterType === key
+                ? 'bg-[#0878C9] text-white'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {showCreate && (
         <form onSubmit={handleCreate} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">

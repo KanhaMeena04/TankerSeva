@@ -279,13 +279,19 @@ export function BookingPage() {
   const selectedSlotLabel =
     slots.find((s) => s.code === scheduledSlotCode)?.label || scheduledSlotCode || 'Select slot';
 
-  const whatsappDigits = (catalog?.feesSummary.whatsappNumber || '9118001028265').replace(/\D/g, '');
-  const supportPhone = catalog?.feesSummary.supportPhone || '+91 1800-102-8265';
+  const whatsappDigits = (catalog?.feesSummary.whatsappNumber || '916264601696').replace(/\D/g, '');
+  const supportPhone = catalog?.feesSummary.supportPhone || '+91 6264601696';
 
   return (
-    <div className="bg-[#F2FAFD] pb-16">
-      <section className="border-b border-[#D9E8EF] bg-white py-8 sm:py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className="bg-[#FAF9F6] pb-16">
+      <section className="relative overflow-hidden border-b border-[#D9E8EF] bg-[#FAF9F6] py-8 sm:py-10">
+        <img
+          src="/tttt.png"
+          alt=""
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[42%] object-cover object-right lg:block"
+        />
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-gradient-to-r from-[#FAF9F6] via-[#FAF9F6]/60 to-transparent lg:block" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-xs font-medium text-slate-500">
             <Link to="/" className="hover:text-[#0878C9]">
               Home
@@ -294,28 +300,43 @@ export function BookingPage() {
             <span className="text-slate-700">Book a tanker</span>
           </div>
 
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#123456] sm:text-4xl">
-            Book a water tanker online
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-4xl">
+            Book a Water Tanker{' '}
+            <span className="relative inline-block text-[#0878C9]">
+              Online
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+            </span>
           </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Quick, secure and transparent tanker booking in just 3 simple steps.
+          </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm font-medium text-slate-700">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#123456]">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#D9E8EF] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 1
               </span>
-              <span>Choose address, capacity &amp; Half/Full option</span>
+              <span>Choose Address, Capacity &amp; Half/Full Option</span>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
+            <span className="hidden text-[#009F9A] font-bold sm:inline">→</span>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#D9E8EF] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 2
               </span>
-              <span>Pay {aggregated?.advancePercent ?? 20}% advance to confirm dispatch</span>
+              <span>
+                Pay{' '}
+                <span className="rounded bg-[#D8F5F0] px-1.5 py-0.5 font-bold text-[#009F9A]">
+                  {aggregated?.advancePercent ?? 20}%
+                </span>{' '}
+                Advance to Confirm Dispatch
+              </span>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
+            <span className="hidden text-[#009F9A] font-bold sm:inline">→</span>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#D9E8EF] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white">
                 3
               </span>
-              <span>Live GPS track &amp; verify 4-digit gate PIN</span>
+              <span>Live GPS Track &amp; Verify 4-Digit Gate PIN</span>
             </div>
           </div>
         </div>
@@ -382,7 +403,7 @@ export function BookingPage() {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-[#D9E8EF] bg-[#F2FAFD] p-4">
+              <div className="mt-4 rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-700">
@@ -480,10 +501,22 @@ export function BookingPage() {
             </div>
 
             {/* 2. Tanker Size, Half/Full Variant, Quantity & Delivery Time */}
-            <div className="rounded-2xl border border-[#D9E8EF] bg-white p-5 shadow-sm sm:p-7 space-y-5">
-              <h2 className="text-lg font-bold text-[#123456]">
-                2. Select Tanker Size, Load &amp; Delivery Time
-              </h2>
+            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-5 shadow-sm sm:p-7 space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                  <Truck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#123456]">
+                    2. Select Tanker Size, Load &amp;{' '}
+                    <span className="text-[#0878C9]">Delivery Time</span>
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Choose the tanker capacity, number of tankers, load type and when you want the
+                    delivery.
+                  </p>
+                </div>
+              </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 {tankersCatalog.map((t) => {
@@ -493,33 +526,49 @@ export function BookingPage() {
                       key={t.id}
                       type="button"
                       onClick={() => setCapacityLiters(t.capacityLiters)}
-                      className={`rounded-2xl border p-4 text-left transition ${
+                      className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${
                         active
-                          ? 'border-2 border-[#0878C9] bg-[#F2FAFD]'
+                          ? 'border-2 border-[#0878C9] bg-[#FAF9F6] shadow-sm'
                           : 'border-slate-200 bg-white hover:border-[#0878C9]/50'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-base font-extrabold text-[#123456]">
-                          {t.capacityLiters.toLocaleString('en-IN')} L
-                        </span>
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                              active ? 'border-[#0878C9] bg-[#0878C9]' : 'border-slate-300 bg-white'
+                            }`}
+                          >
+                            {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                          </span>
+                          <span className="text-base font-extrabold text-[#123456]">
+                            {t.capacityLiters.toLocaleString('en-IN')} L
+                          </span>
+                        </div>
                         {t.supportsHalfTanker && (
-                          <span className="rounded bg-[#D8F5F0] px-2 py-0.5 text-[10px] font-bold text-[#009F9A]">
+                          <span className="rounded-full bg-[#D8F5F0] px-2 py-0.5 text-[10px] font-bold text-[#009F9A]">
                             Half / Full
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-xs text-slate-600">ETA: {t.deliveryTimeLabel}</div>
-                      <div className="mt-2 text-sm font-bold text-[#0878C9]">
+                      <div className="relative z-10 mt-1.5 pl-6 text-xs text-slate-600">
+                        ETA: {t.deliveryTimeLabel}
+                      </div>
+                      <div className="relative z-10 mt-2 pl-6 text-base font-extrabold text-[#0878C9]">
                         {formatCurrencyMinor(t.fullTotalMinor)}
                       </div>
+                      <img
+                        src="/society-feat-2.jpg"
+                        alt=""
+                        className="pointer-events-none absolute -bottom-1 right-1 h-16 w-20 object-contain mix-blend-multiply opacity-90"
+                      />
                     </button>
                   );
                 })}
               </div>
 
               {/* Quantity & Half/Full Row */}
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#D9E8EF] bg-[#F2FAFD] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] p-4">
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-[#123456]">Number of Tankers</span>
                   <div className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-2 py-1">
@@ -617,7 +666,7 @@ export function BookingPage() {
                   </select>
                 </div>
               ) : (
-                <div className="grid gap-4 rounded-xl border border-slate-200 bg-[#F2FAFD] p-4 sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       Delivery Date

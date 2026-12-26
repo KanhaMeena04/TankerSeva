@@ -103,8 +103,8 @@ export async function requestOtp(params: {
 
   const isReviewerAccount =
     env.PLAY_REVIEW_ACCESS_ENABLED &&
-    params.mobile === '+919999000111' &&
-    params.role === USER_ROLES.CUSTOMER;
+    ((params.mobile === '+919999000111' && params.role === USER_ROLES.CUSTOMER) ||
+      (params.mobile === '+919999000222' && params.role === USER_ROLES.SUPPLIER_OWNER));
   const otp = isReviewerAccount ? '123456' : generateNumericOtp(6);
   const subject = `${params.mobile}:${params.role}`;
   const otpHash = hashOtp(otp, subject);

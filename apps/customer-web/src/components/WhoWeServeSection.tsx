@@ -1,0 +1,102 @@
+import {
+  Building,
+  Building2,
+  CalendarCheck,
+  Clock,
+  Factory,
+  Hammer,
+  Home,
+  Hospital,
+  MapPin,
+  ShieldCheck,
+  Users,
+  Utensils,
+} from 'lucide-react';
+
+const SEGMENTS = [
+  { icon: Building2, title: 'Residential Societies' },
+  { icon: Building, title: 'Apartments & Complexes' },
+  { icon: Hospital, title: 'Hospitals & Healthcare' },
+  { icon: Home, title: 'Hostels' },
+  { icon: Utensils, title: 'Hotels & Restaurants' },
+  { icon: Users, title: 'PGs, Flats & Students' },
+  { icon: Hammer, title: 'Construction Sites & Contractors' },
+  { icon: Factory, title: 'Industries & Commercial Units' },
+];
+
+export function WhoWeServeSection() {
+  return (
+    <section className="border-t border-[#D9E8EF] bg-[#FAF9F6] py-14">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-4 py-1 text-xs font-bold text-[#009F9A]">
+            Who We Serve
+          </span>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-4xl">
+            Bulk Water Supply for{' '}
+            <span className="relative inline-block text-[#0878C9]">
+              Every Major Need
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+            </span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600">
+            Reliable and on-time water tanker supply for a wide range of residential, commercial and
+            industrial needs — with 24×7 support and verified tankers.
+          </p>
+        </div>
+
+        <div className="mt-9 overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-sm">
+          <div className="grid grid-cols-2 divide-x divide-y divide-[#E6EFEA] sm:grid-cols-4">
+            {SEGMENTS.map((seg) => {
+              const Icon = seg.icon;
+              return (
+                <div
+                  key={seg.title}
+                  className="flex flex-col items-center justify-center p-4 text-center transition hover:bg-[#FAF9F6] sm:p-6"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D8F5F0] text-[#009F9A] sm:h-14 sm:w-14">
+                    <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                  </div>
+                  <h3 className="mt-3 text-xs font-extrabold text-[#123456] sm:mt-3.5 sm:text-sm">
+                    {seg.title}
+                  </h3>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-[#D9E8EF] bg-white px-6 py-4 shadow-sm sm:grid-cols-4">
+          <div className="flex items-center justify-center gap-2.5">
+            <Clock className="h-5 w-5 text-[#009F9A]" />
+            <div className="text-left">
+              <p className="text-sm font-extrabold text-[#123456]">24×7</p>
+              <p className="text-[11px] text-slate-600">Service Availability</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-2.5">
+            <ShieldCheck className="h-5 w-5 text-[#0878C9]" />
+            <div className="text-left">
+              <p className="text-sm font-extrabold text-[#123456]">Verified</p>
+              <p className="text-[11px] text-slate-600">Water Tankers</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-2.5">
+            <MapPin className="h-5 w-5 text-[#009F9A]" />
+            <div className="text-left">
+              <p className="text-sm font-extrabold text-[#123456]">City-wide</p>
+              <p className="text-[11px] text-slate-600">Coverage</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-2.5">
+            <CalendarCheck className="h-5 w-5 text-[#0878C9]" />
+            <div className="text-left">
+              <p className="text-sm font-extrabold text-[#123456]">On-time</p>
+              <p className="text-[11px] text-slate-600">Bulk Deliveries</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

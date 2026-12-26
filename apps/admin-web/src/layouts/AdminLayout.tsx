@@ -5,6 +5,7 @@ import {
   Bell,
   Building2,
   ClipboardList,
+  FileText,
   Crown,
   Home,
   IndianRupee,
@@ -83,6 +84,20 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Suppliers & KYC',
     icon: Users,
     permission: PERMISSIONS.SUPPLIERS_READ,
+    section: 'OPERATIONS',
+  },
+  {
+    to: '/customers',
+    label: 'Customers',
+    icon: Users,
+    permission: PERMISSIONS.CUSTOMERS_READ,
+    section: 'OPERATIONS',
+  },
+  {
+    to: '/agreements',
+    label: 'Custom Agreements',
+    icon: FileText,
+    permission: PERMISSIONS.BOOKINGS_READ,
     section: 'OPERATIONS',
   },
   {

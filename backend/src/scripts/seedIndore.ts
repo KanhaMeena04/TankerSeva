@@ -90,7 +90,7 @@ async function run() {
       { upsert: true, new: true }
     );
 
-    const tanker = await TankerModel.findOneAndUpdate(
+    await TankerModel.findOneAndUpdate(
       { vehicleNumber: s.vehicleNo },
       {
         $set: {
@@ -108,7 +108,7 @@ async function run() {
     );
 
     const driverMobile = s.mobile.replace('00000', '00001');
-    const driverUser = await UserModel.findOneAndUpdate(
+    await UserModel.findOneAndUpdate(
       { mobile: driverMobile },
       {
         $set: {
