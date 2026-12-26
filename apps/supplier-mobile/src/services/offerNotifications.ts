@@ -3,6 +3,7 @@
 // import { io, type Socket } from 'socket.io-client';
 // import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
 // import { SOCKET_URL, supplierApi, supplierTokenStorage } from './api';
+import { startOrderRingLoop, stopOrderRingLoop } from './orderRingTone';
 
 // export const OFFER_NOTIFICATION_CATEGORY = 'BOOKING_OFFER';
 // export const OFFER_CHANNEL_ID = 'tanker-offers-high';
@@ -186,8 +187,9 @@ export async function triggerIncomingBookingRing(
     capacityLiters: number;
   }
 ): Promise<void> {
-  // Expo Go aur development build dono mein vibration.
+  // Expo Go aur development build dono mein vibration + looping TONE.mpeg ring.
   Vibration.vibrate([0, 700, 300, 700, 300, 700]);
+  void startOrderRingLoop();
 
   if (isExpoGo) {
     return;
@@ -258,6 +260,7 @@ export async function connectSupplierOfferSocket(
 
         if (actionId === 'REJECT_OFFER' && itemId) {
           try {
+            stopOrderRingLoop();
             await supplierApi.suppliers.rejectOffer(
               itemId,
               'Rejected from notification'

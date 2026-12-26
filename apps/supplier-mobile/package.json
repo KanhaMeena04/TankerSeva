@@ -21,6 +21,7 @@
     "@tankerseva/shared-types": "workspace:*",
     "@tanstack/react-query": "^5.66.0",
     "expo": "~56.0.0",
+    "expo-audio": "~56.0.13",
     "expo-constants": "~56.0.0",
     "expo-font": "~56.0.7",
     "expo-image-picker": "~56.0.25",

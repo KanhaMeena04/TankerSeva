@@ -57,7 +57,8 @@
           "configureAndroidBackup": true
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-audio"
     ],
     "extra": {
       "router": {},

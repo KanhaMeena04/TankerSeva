@@ -20,6 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supplierApi } from '../../src/services/api';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
+import { startOrderRingLoop, stopOrderRingLoop } from '../../src/services/orderRingTone';
 import { COLORS } from '../../src/theme/colors';
 import {
   DATE_RANGE_OPTIONS,
@@ -140,6 +141,18 @@ export default function SupplierBookingsScreen() {
   }, [dashRes?.data.profile.id, queryClient]);
 
   const offers = (offersRes?.data as OfferRecord[]) ?? [];
+
+  // Ring TONE.mpeg continuously in a loop while any incoming booking offer awaits Accept / Reject
+  useEffect(() => {
+    if (offers.length > 0) {
+      void startOrderRingLoop();
+    } else {
+      stopOrderRingLoop();
+    }
+    return () => {
+      stopOrderRingLoop();
+    };
+  }, [offers.length]);
   const tankers = tankersRes?.data ?? [];
   const drivers = driversRes?.data ?? [];
   const rawItems = (itemsRes?.data as SupplierBookingItemRecord[]) ?? [];
