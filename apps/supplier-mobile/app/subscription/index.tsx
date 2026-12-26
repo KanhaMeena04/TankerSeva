@@ -6,10 +6,14 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -32,6 +36,15 @@ export default function SubscriptionPlansScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [cycle, setCycle] = useState<BillingCycle>('MONTHLY');
+  const [selectedPlan, setSelectedPlan] = useState<{
+    id: string;
+    name: string;
+    priceMinor: number;
+    duration: string;
+    commissionPercent: number;
+    zeroCommissionQuota: number;
+  } | null>(null);
+  const [payMsg, setPayMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const { data: plansRes, isLoading } = useQuery({
     queryKey: ['sup-sub-plans'],
@@ -46,15 +59,36 @@ export default function SubscriptionPlansScreen() {
   const subscribeMutation = useMutation({
     mutationFn: (planId: string) => supplierApi.suppliers.subscribe(planId),
     onSuccess: () => {
-      Alert.alert('Plan Activated', 'Your Partner Subscription plan is now active.');
+      setPayMsg({ type: 'ok', text: 'Plan activated successfully! You are now a Prime Supplier.' });
+      setSelectedPlan(null);
       void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['sup-sub-plans'] });
+      if (Platform.OS !== 'web') {
+        Alert.alert('Plan Activated', 'Your Partner Subscription plan is now active.');
+      }
     },
-    onError: (err) =>
-      Alert.alert(
-        'Activation Failed',
-        err instanceof ApiClientError ? err.message : 'Could not activate plan right now.'
-      ),
+    onError: (err) => {
+      const msg = err instanceof ApiClientError ? err.message : 'Could not activate plan right now.';
+      setPayMsg({ type: 'err', text: msg });
+      if (Platform.OS !== 'web') {
+        Alert.alert('Activation Failed', msg);
+      }
+    },
   });
+
+  const handleOpenUpiApp = () => {
+    if (!selectedPlan) return;
+    const amountRs = (selectedPlan.priceMinor / 100).toFixed(2);
+    const upiUrl = `upi://pay?pa=tankerseva@upi&pn=TankerSeva&am=${amountRs}&cu=INR&tn=${encodeURIComponent(
+      `Subscription: ${selectedPlan.name}`
+    )}`;
+    void Linking.openURL(upiUrl).catch(() => {
+      setPayMsg({
+        type: 'err',
+        text: 'No UPI app detected on this device. You can still activate directly below.',
+      });
+    });
+  };
 
   const activeSub = dashRes?.data.subscription;
   const allPlans = plansRes?.data ?? [];
@@ -256,13 +290,190 @@ export default function SubscriptionPlansScreen() {
                   }
                   disabled={isCurrent || subscribeMutation.isPending}
                   variant={isCurrent ? 'outline' : isPopular ? 'primary' : 'secondary'}
-                  onPress={() => subscribeMutation.mutate(plan.id)}
+                  onPress={() => {
+                    setPayMsg(null);
+                    setSelectedPlan({
+                      id: plan.id,
+                      name: plan.name,
+                      priceMinor: plan.priceMinor,
+                      duration: plan.duration,
+                      commissionPercent: plan.commissionPercent,
+                      zeroCommissionQuota: plan.zeroCommissionQuota,
+                    });
+                  }}
                 />
               </View>
             );
           })
         )}
       </ScrollView>
+
+      {/* Inline status banner */}
+      {payMsg ? (
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 16,
+            left: 16,
+            right: 16,
+            borderRadius: 14,
+            padding: 13,
+            backgroundColor: payMsg.type === 'ok' ? '#ECFDF5' : '#FEF2F2',
+            borderWidth: 1,
+            borderColor: payMsg.type === 'ok' ? '#6EE7B7' : '#FCA5A5',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Ionicons
+            name={payMsg.type === 'ok' ? 'checkmark-circle' : 'alert-circle'}
+            size={20}
+            color={payMsg.type === 'ok' ? '#059669' : '#DC2626'}
+          />
+          <Text
+            style={{
+              flex: 1,
+              fontSize: 12.5,
+              fontWeight: '700',
+              color: payMsg.type === 'ok' ? '#065F46' : '#991B1B',
+            }}
+          >
+            {payMsg.text}
+          </Text>
+          <Pressable onPress={() => setPayMsg(null)} hitSlop={8}>
+            <Ionicons name="close" size={18} color={COLORS.navy} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Pay Now Bottom Popup Modal */}
+      <Modal
+        visible={Boolean(selectedPlan)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedPlan(null)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.48)',
+            justifyContent: 'flex-end',
+          }}
+          onPress={() => setSelectedPlan(null)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              padding: 20,
+              paddingBottom: 28,
+              gap: 14,
+            }}
+            onPress={() => {}}
+          >
+            <View
+              style={{
+                width: 40,
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: '#CBD5E1',
+                alignSelf: 'center',
+              }}
+            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: COLORS.navy }}>
+                  Pay &amp; Upgrade Plan
+                </Text>
+                <Text style={{ fontSize: 12.5, color: COLORS.muted, marginTop: 2 }}>
+                  {selectedPlan?.name} · {selectedPlan?.duration}
+                </Text>
+              </View>
+              <Pressable onPress={() => setSelectedPlan(null)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={COLORS.navy} />
+              </Pressable>
+            </View>
+
+            <View
+              style={{
+                backgroundColor: '#F5F7FA',
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#D0DCE7',
+                padding: 14,
+                gap: 6,
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 13, color: COLORS.muted }}>Plan Amount</Text>
+                <Text style={{ fontSize: 20, fontWeight: '900', color: COLORS.navy }}>
+                  {selectedPlan ? formatCurrencyMinor(selectedPlan.priceMinor) : '₹0'}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12.5, color: COLORS.muted }}>Commission Rate</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.navy }}>
+                  {selectedPlan?.commissionPercent ?? 0}%
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12.5, color: COLORS.muted }}>Zero-Commission Trips</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.navy }}>
+                  {selectedPlan?.zeroCommissionQuota ?? 0} bookings
+                </Text>
+              </View>
+            </View>
+
+            {selectedPlan && selectedPlan.priceMinor > 0 ? (
+              <TouchableOpacity
+                style={{
+                  height: 50,
+                  borderRadius: 14,
+                  backgroundColor: '#EDF2F7',
+                  borderWidth: 1,
+                  borderColor: COLORS.navy,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+                onPress={handleOpenUpiApp}
+              >
+                <Ionicons name="qr-code-outline" size={20} color={COLORS.navy} />
+                <Text style={{ fontSize: 14.5, fontWeight: '800', color: COLORS.navy }}>
+                  Pay {formatCurrencyMinor(selectedPlan.priceMinor)} via UPI App
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <TouchableOpacity
+              style={{
+                height: 52,
+                borderRadius: 14,
+                backgroundColor: COLORS.navy,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                opacity: subscribeMutation.isPending ? 0.6 : 1,
+              }}
+              disabled={subscribeMutation.isPending}
+              onPress={() => {
+                if (selectedPlan) subscribeMutation.mutate(selectedPlan.id);
+              }}
+            >
+              <Ionicons name="shield-checkmark-outline" size={20} color="#FFFFFF" />
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
+                {subscribeMutation.isPending
+                  ? 'Activating Plan...'
+                  : 'Confirm Payment & Activate'}
+              </Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

@@ -172,15 +172,25 @@ export default function SupplierProfileScreen() {
   };
 
   const handleLogout = () => {
+    const doLogout = async () => {
+      await logout();
+      router.replace('/(auth)/login');
+    };
+    if (Platform.OS === 'web') {
+      const confirmFn = (globalThis as unknown as { confirm?: (msg: string) => boolean }).confirm;
+      const confirmed =
+        typeof confirmFn === 'function'
+          ? confirmFn('Are you sure you want to logout from TankerSeva Partner?')
+          : true;
+      if (confirmed) void doLogout();
+      return;
+    }
     Alert.alert('Logout', 'Are you sure you want to logout from TankerSeva Partner?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Logout',
         style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
+        onPress: () => void doLogout(),
       },
     ]);
   };
@@ -340,9 +350,30 @@ export default function SupplierProfileScreen() {
               </View>
 
               <View style={styles.identityMeta}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {displayName}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {displayName}
+                  </Text>
+                  {subscription?.status === 'ACTIVE' &&
+                  !/standard/i.test(subscription.planSnapshotName || '') ? (
+                    <View
+                      style={{
+                        backgroundColor: '#123456',
+                        borderRadius: 999,
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 3,
+                      }}
+                    >
+                      <Ionicons name="ribbon" size={11} color="#E8C65B" />
+                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#E8C65B' }}>
+                        PRIME
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text style={styles.mobileText} numberOfLines={1}>
                   {user?.mobile ?? profile?.mobile ?? ''}
                   {profile?.businessName ? ` · ${profile.businessName}` : ''}
@@ -524,13 +555,13 @@ export default function SupplierProfileScreen() {
           <MenuSection title="Earnings & Subscription" items={financeMenuItems} />
           <MenuSection title="Support & Legal" items={supportMenuItems} />
 
-          {/* Logout Button */}
+          {/* Logout Icon Button (Arrow only — works on both Web & Native) */}
           <Pressable
+            accessibilityLabel="Logout"
             style={({ pressed }) => [styles.logoutBtn, pressed && styles.cardPressed]}
             onPress={handleLogout}
           >
-            <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
-            <Text style={styles.logoutText}>Logout</Text>
+            <Ionicons name="log-out-outline" size={24} color={COLORS.danger} />
           </Pressable>
 
           <Text style={styles.versionText}>TankerSeva Supplier Partner · v1.0.0</Text>
