@@ -1,13 +1,30 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, FileText, Receipt, Send } from 'lucide-react';
-import { adminHttpClient as adminApi } from '../services/api';
+import {
+  Building2,
+  Calendar,
+  ExternalLink,
+  FileText,
+  IndianRupee,
+  Loader2,
+  Paperclip,
+  Receipt,
+  Search,
+  Send,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
+import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
+import { API_BASE_URL, adminHttpClient as adminApi, adminTokenStorage } from '../services/api';
 
 type Tab = 'enquiries' | 'contracts' | 'invoices';
 
 export function B2BManagementPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('enquiries');
+  const [search, setSearch] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState<Record<string, unknown> | null>(null);
   const [quoteForm, setQuoteForm] = useState({
     perTankerPriceMinor: '180000',
@@ -18,6 +35,14 @@ export function B2BManagementPage() {
     serviceLevelTerms: 'Guaranteed 2-hour delivery window with backup tanker',
     validUntil: new Date(Date.now() + 14 * 86400 * 1000).toISOString().slice(0, 10),
   });
+  const [agreementPdf, setAgreementPdf] = useState<{
+    fileKey: string;
+    url: string;
+    name: string;
+  } | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [quoteSuccessMsg, setQuoteSuccessMsg] = useState<string | null>(null);
 
   const { data: enquiries = [] } = useQuery({
     queryKey: ['admin-b2b-enquiries'],
@@ -37,256 +62,516 @@ export function B2BManagementPage() {
   const sendQuoteMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) => adminApi.post('/b2b/admin/quotations', payload),
     onSuccess: () => {
+      const hadPdf = Boolean(agreementPdf);
       setSelectedEnquiry(null);
+      setAgreementPdf(null);
+      setUploadError(null);
+      setQuoteSuccessMsg(
+        hadPdf
+          ? 'Quotation & Agreement PDF sent successfully!'
+          : 'Quotation sent successfully!'
+      );
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
       void queryClient.invalidateQueries({ queryKey: ['admin-b2b-enquiries'] });
     },
   });
 
+  const handleAgreementPdfUpload = async (file: File) => {
+    setUploadError(null);
+    setUploadingPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'b2b-agreements');
+      const token = adminTokenStorage.getAccessToken();
+      const res = await fetch(`${API_BASE_URL}/uploads`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      const json = (await res.json()) as {
+        success?: boolean;
+        message?: string;
+        data?: { fileKey?: string; signedDownloadPath?: string };
+      };
+      if (!res.ok || !json.data?.fileKey) {
+        throw new Error(json.message || 'Failed to upload agreement PDF');
+      }
+      const fk = json.data.fileKey;
+      const origin = API_BASE_URL.replace(/\/api\/v\d+\/?$/i, '');
+      const fullUrl = /^https?:\/\//i.test(fk)
+        ? fk
+        : `${origin}${json.data.signedDownloadPath || ''}`;
+      setAgreementPdf({
+        fileKey: fk,
+        url: fullUrl,
+        name: file.name,
+      });
+    } catch (err) {
+      setUploadError((err as Error).message || 'PDF upload failed');
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const totalContractValueMinor = contracts.reduce(
+    (sum, c) => sum + Number(c.monthlyEstimateMinor ?? 0),
+    0
+  );
+  const activeContracts = contracts.filter(
+    (c) => String(c.status).toUpperCase() === 'ACTIVE'
+  ).length;
+  const q = search.trim().toLowerCase();
+
+  const filteredEnquiries = enquiries.filter((e) =>
+    !q
+      ? true
+      : `${e.enquiryCode} ${e.businessName} ${e.contactPerson} ${e.mobile}`
+          .toLowerCase()
+          .includes(q)
+  );
+  const filteredContracts = contracts.filter((c) =>
+    !q ? true : `${c.contractNumber} ${c.businessName}`.toLowerCase().includes(q)
+  );
+  const filteredInvoices = invoices.filter((i) =>
+    !q ? true : `${i.invoiceNumber} ${i.businessName}`.toLowerCase().includes(q)
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#123456]">B2B & Enterprise Water</h1>
-          <p className="text-sm text-[#64748B]">
-            Manage corporate enquiries, send custom quotations, allocate contract suppliers, and issue GST invoices.
-          </p>
-        </div>
-        <div className="flex gap-2 rounded-xl border border-[#D9E8EF] bg-white p-1">
-          {[
-            { id: 'enquiries', label: 'Enquiries & Quotes', icon: Building2 },
-            { id: 'contracts', label: 'Contracts', icon: FileText },
-            { id: 'invoices', label: 'Invoices', icon: Receipt },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id as Tab)}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  active ? 'bg-[#0878C9] text-white' : 'text-[#123456] hover:bg-[#F2FAFD]'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="B2B & Enterprise Water"
+        subtitle="Manage corporate enquiries, send custom quotations, allocate contract suppliers, and issue GST invoices."
+        icon={Building2}
+        breadcrumb="B2B & Enterprise"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'enquiries' as const, label: 'Enquiries & Quotes', icon: Building2 },
+              { id: 'contracts' as const, label: 'Contracts', icon: FileText },
+              { id: 'invoices' as const, label: 'Invoices', icon: Receipt },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#064E3B] text-white shadow-sm'
+                      : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Enquiries" value={enquiries.length} tone="green" icon={Users} />
+        <StatCard label="Active Contracts" value={activeContracts} tone="blue" icon={FileText} />
+        <StatCard
+          label="Contract Value"
+          value={`₹${Math.round(totalContractValueMinor / 100).toLocaleString('en-IN')}`}
+          tone="amber"
+          icon={IndianRupee}
+        />
+        <StatCard label="Invoices Issued" value={invoices.length} tone="purple" icon={Calendar} />
       </div>
 
-      {tab === 'enquiries' && (
-        <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-[#123456]">B2B Enquiries ({enquiries.length})</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#D9E8EF] text-xs uppercase text-[#64748B]">
-                  <th className="py-3 pr-4">Code</th>
-                  <th className="py-3 pr-4">Business</th>
-                  <th className="py-3 pr-4">Category & Water</th>
-                  <th className="py-3 pr-4">Requirement</th>
-                  <th className="py-3 pr-4">Status</th>
-                  <th className="py-3">Action</th>
+      {quoteSuccessMsg && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#065F46]">
+          ✓ {quoteSuccessMsg}
+        </div>
+      )}
+
+      {/* Sub Tabs */}
+      <div className="overflow-hidden rounded-2xl border border-[#E2EAE6] bg-white shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF3F0] px-5 py-3">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'enquiries' as const, label: `B2B Enquiries (${enquiries.length})`, icon: Building2 },
+              { id: 'contracts' as const, label: `Contracts (${contracts.length})`, icon: FileText },
+              { id: 'invoices' as const, label: `Invoices (${invoices.length})`, icon: Receipt },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#064E3B] text-white'
+                      : 'text-slate-600 hover:bg-[#F4F8F6] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-64 max-w-full">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by code, business, mobile..."
+              className="w-full rounded-xl border border-[#DCE6E2] bg-[#F8FBFA] py-2 pl-9 pr-3 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          {tab === 'enquiries' && (
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Code</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Business</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Category &amp; Water</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Requirement</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D9E8EF]">
-                {enquiries.map((e) => (
-                  <tr key={String(e.id)}>
-                    <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0878C9]">{String(e.enquiryCode)}</td>
-                    <td className="py-3 pr-4">
-                      <div className="font-semibold text-[#123456]">{String(e.businessName)}</div>
-                      <div className="text-xs text-[#64748B]">{String(e.contactPerson)} • {String(e.mobile)}</div>
+              <tbody>
+                {filteredEnquiries.map((e) => (
+                  <tr key={String(e.id)} className="hover:bg-[#F5FBF8]">
+                    <td className="px-4 py-3 font-mono font-bold text-[#059669]">
+                      {String(e.enquiryCode)}
                     </td>
-                    <td className="py-3 pr-4">
-                      <div className="text-[#123456]">{String(e.businessCategory)}</div>
-                      <div className="text-xs text-[#64748B]">{String(e.waterCategory)}</div>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-[#0F172A]">{String(e.businessName)}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {String(e.contactPerson)} • {String(e.mobile)}
+                      </div>
                     </td>
-                    <td className="py-3 pr-4">
-                      <div>{String(e.dailyTankerCount)}x {String(e.requiredTankerCapacity)}L/day</div>
-                      <div className="text-xs text-[#64748B]">{String(e.contractDurationMonths)} months</div>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0F172A]">
+                        {String(e.businessCategory)}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{String(e.waterCategory)}</div>
                     </td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded-full bg-[#D8F5F0] px-2.5 py-1 text-xs font-semibold text-[#009F9A]">
-                        {String(e.status)}
-                      </span>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0F172A]">
+                        {String(e.dailyTankerCount)} × {String(e.requiredTankerCapacity)} L/day
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {String(e.contractDurationMonths)} months
+                      </div>
                     </td>
-                    <td className="py-3">
+                    <td className="px-4 py-3">
+                      <StatusPill label={String(e.status)} tone="green" />
+                    </td>
+                    <td className="px-4 py-3">
                       <button
-                        onClick={() => setSelectedEnquiry(e)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#009F9A] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                        type="button"
+                        onClick={() => {
+                          setAgreementPdf(null);
+                          setUploadError(null);
+                          setSelectedEnquiry(e);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
                       >
-                        <Send className="h-3.5 w-3.5" /> Send Quote
+                        <Send className="h-3 w-3" /> Send Quote
                       </button>
                     </td>
                   </tr>
                 ))}
-                {enquiries.length === 0 && (
+                {filteredEnquiries.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-[#64748B]">No B2B enquiries yet.</td>
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                      No B2B enquiries yet.
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
+          )}
 
-      {tab === 'contracts' && (
-        <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-[#123456]">Active & Past Contracts ({contracts.length})</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#D9E8EF] text-xs uppercase text-[#64748B]">
-                  <th className="py-3 pr-4">Contract #</th>
-                  <th className="py-3 pr-4">Business</th>
-                  <th className="py-3 pr-4">Supply</th>
-                  <th className="py-3 pr-4">Monthly Est.</th>
-                  <th className="py-3 pr-4">Status</th>
-                  <th className="py-3 text-right">PDF</th>
+          {tab === 'contracts' && (
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Contract #</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Business</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Supply</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Monthly Est.</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 text-right font-bold">PDF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D9E8EF]">
-                {contracts.map((c) => (
-                  <tr key={String(c.id)}>
-                    <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0878C9]">{String(c.contractNumber)}</td>
-                    <td className="py-3 pr-4 font-semibold text-[#123456]">{String(c.businessName)}</td>
-                    <td className="py-3 pr-4">{String(c.dailyTankerCount)}x {String(c.tankerCapacityLiters)}L ({String(c.waterCategory)})</td>
-                    <td className="py-3 pr-4 font-semibold">₹{(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}</td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded-full bg-[#D8F5F0] px-2.5 py-1 text-xs font-semibold text-[#009F9A]">{String(c.status)}</span>
+              <tbody>
+                {filteredContracts.map((c) => (
+                  <tr key={String(c.id)} className="hover:bg-[#F5FBF8]">
+                    <td className="px-4 py-3 font-mono font-bold text-[#059669]">
+                      {String(c.contractNumber)}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 font-bold text-[#0F172A]">{String(c.businessName)}</td>
+                    <td className="px-4 py-3">
+                      {String(c.dailyTankerCount)} × {String(c.tankerCapacityLiters)} L (
+                      {String(c.waterCategory)})
+                    </td>
+                    <td className="px-4 py-3 font-bold text-[#0F172A]">
+                      ₹{(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill label={String(c.status)} tone="green" />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {Boolean(c.agreementPdfUrl) && (
+                          <a
+                            href={
+                              /^https?:\/\//i.test(String(c.agreementPdfUrl))
+                                ? String(c.agreementPdfUrl)
+                                : `${API_BASE_URL.replace(/\/api\/v\d+\/?$/i, '')}${String(c.agreementPdfUrl)}`
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#CBEAD9] bg-[#EAFBF1] px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
+                          >
+                            <Paperclip className="h-3 w-3" /> Attached PDF
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const w = window.open('', '_blank', 'width=800,height=650');
+                            if (!w) return;
+                            w.document.write(
+                              `<html><head><title>Contract ${String(c.contractNumber)}</title></head><body style="font-family:sans-serif;padding:32px;color:#0F172A"><h1>TankerSeva B2B Supply Agreement</h1><p><b>Contract #:</b> ${String(c.contractNumber)}</p><p><b>Organization:</b> ${String(c.businessName)}</p><p><b>Supply:</b> ${String(c.dailyTankerCount)}x ${String(c.tankerCapacityLiters)}L (${String(c.waterCategory)})</p><p><b>Monthly Estimate:</b> ₹${(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}</p><p><b>Status:</b> ${String(c.status)}</p><hr/><p style="margin-top:40px">Authorized Signatory (TankerSeva) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Client Signature</p><script>window.print();</script></body></html>`
+                            );
+                            w.document.close();
+                          }}
+                          className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                        >
+                          Agreement PDF
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredContracts.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                      No contracts created yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'invoices' && (
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Invoice #</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Business</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Period</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Total</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 text-right font-bold">PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredInvoices.map((inv) => (
+                  <tr key={String(inv.id)} className="hover:bg-[#F5FBF8]">
+                    <td className="px-4 py-3 font-mono font-bold text-[#059669]">
+                      {String(inv.invoiceNumber)}
+                    </td>
+                    <td className="px-4 py-3 font-bold text-[#0F172A]">
+                      {String(inv.businessName)}
+                    </td>
+                    <td className="px-4 py-3">{String(inv.billingPeriodLabel)}</td>
+                    <td className="px-4 py-3 font-bold text-[#0F172A]">
+                      ₹{(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill label={String(inv.status)} tone="blue" />
+                    </td>
+                    <td className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => {
                           const w = window.open('', '_blank', 'width=800,height=650');
                           if (!w) return;
-                          w.document.write(`<html><head><title>Contract ${String(c.contractNumber)}</title></head><body style="font-family:sans-serif;padding:32px;color:#123456"><h1>TankerSeva B2B Supply Agreement</h1><p><b>Contract #:</b> ${String(c.contractNumber)}</p><p><b>Organization:</b> ${String(c.businessName)}</p><p><b>Supply:</b> ${String(c.dailyTankerCount)}x ${String(c.tankerCapacityLiters)}L (${String(c.waterCategory)})</p><p><b>Monthly Estimate:</b> ₹${(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}</p><p><b>Status:</b> ${String(c.status)}</p><hr/><p style="margin-top:40px">Authorized Signatory (TankerSeva) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Client Signature</p><script>window.print();</script></body></html>`);
+                          w.document.write(
+                            `<html><head><title>Invoice ${String(inv.invoiceNumber)}</title><style>body{font-family:system-ui,sans-serif;padding:36px;color:#0F172A;max-width:780px;margin:auto}header{display:flex;justify-content:space-between;border-bottom:3px solid #064E3B;padding-bottom:16px;margin-bottom:24px}h1{margin:0;color:#064E3B;font-size:24px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #DCE6E2;padding:10px;text-align:left;font-size:13px}th{background:#E8F6EE;color:#0F2A1F}.total{font-size:18px;font-weight:800;color:#064E3B;text-align:right;margin-top:16px}</style></head><body><header><div><h1>TANKERSEVA</h1><p style="margin:4px 0 0;font-size:12px;color:#64748B">Pani On Demand • Tax Invoice</p></div><div style="text-align:right;font-size:13px"><div><b>Invoice #:</b> ${String(inv.invoiceNumber)}</div><div><b>Status:</b> ${String(inv.status)}</div></div></header><p><b>Billed To:</b> ${String(inv.businessName)}</p><p><b>Billing Period:</b> ${String(inv.billingPeriodLabel)}</p><table><thead><tr><th>Description</th><th>Period</th><th>Amount</th></tr></thead><tbody><tr><td>Bulk Water Tanker Supply</td><td>${String(inv.billingPeriodLabel)}</td><td>₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</td></tr></tbody></table><div class="total">Total Payable: ₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</div><p style="margin-top:36px;font-size:11px;color:#64748B">This is a system-generated Tax Invoice from TankerSeva.</p><script>window.print();</script></body></html>`
+                          );
                           w.document.close();
                         }}
-                        className="rounded-lg bg-[#0878C9] px-2.5 py-1 text-xs font-semibold text-white"
-                      >
-                        Agreement PDF
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {contracts.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-[#64748B]">No contracts created yet.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {tab === 'invoices' && (
-        <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-[#123456]">B2B Consolidated Invoices ({invoices.length})</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#D9E8EF] text-xs uppercase text-[#64748B]">
-                  <th className="py-3 pr-4">Invoice #</th>
-                  <th className="py-3 pr-4">Business</th>
-                  <th className="py-3 pr-4">Period</th>
-                  <th className="py-3 pr-4">Total</th>
-                  <th className="py-3 pr-4">Status</th>
-                  <th className="py-3 text-right">PDF</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#D9E8EF]">
-                {invoices.map((inv) => (
-                  <tr key={String(inv.id)}>
-                    <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0878C9]">{String(inv.invoiceNumber)}</td>
-                    <td className="py-3 pr-4 font-semibold text-[#123456]">{String(inv.businessName)}</td>
-                    <td className="py-3 pr-4">{String(inv.billingPeriodLabel)}</td>
-                    <td className="py-3 pr-4 font-semibold">₹{(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded-full bg-[#F2FAFD] px-2.5 py-1 text-xs font-semibold text-[#0878C9]">{String(inv.status)}</span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const w = window.open('', '_blank', 'width=800,height=650');
-                          if (!w) return;
-                          w.document.write(`<html><head><title>Invoice ${String(inv.invoiceNumber)}</title><style>body{font-family:system-ui,sans-serif;padding:36px;color:#123456;max-width:780px;margin:auto}header{display:flex;justify-content:space-between;border-bottom:3px solid #0878C9;padding-bottom:16px;margin-bottom:24px}h1{margin:0;color:#0878C9;font-size:24px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #D9E8EF;padding:10px;text-align:left;font-size:13px}th{background:#F2FAFD;color:#123456}.total{font-size:18px;font-weight:800;color:#0878C9;text-align:right;margin-top:16px}</style></head><body><header><div><h1>TANKERSEVA</h1><p style="margin:4px 0 0;font-size:12px;color:#64748B">Pani On Demand • Tax Invoice</p></div><div style="text-align:right;font-size:13px"><div><b>Invoice #:</b> ${String(inv.invoiceNumber)}</div><div><b>Status:</b> ${String(inv.status)}</div></div></header><p><b>Billed To:</b> ${String(inv.businessName)}</p><p><b>Billing Period:</b> ${String(inv.billingPeriodLabel)}</p><table><thead><tr><th>Description</th><th>Period</th><th>Amount</th></tr></thead><tbody><tr><td>Bulk Water Tanker Supply</td><td>${String(inv.billingPeriodLabel)}</td><td>₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</td></tr></tbody></table><div class="total">Total Payable: ₹${(Number(inv.totalAmountMinor) / 100).toLocaleString('en-IN')}</div><p style="margin-top:36px;font-size:11px;color:#64748B">This is a system-generated Tax Invoice from TankerSeva.</p><script>window.print();</script></body></html>`);
-                          w.document.close();
-                        }}
-                        className="rounded-lg bg-[#0878C9] px-2.5 py-1 text-xs font-semibold text-white"
+                        className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
                       >
                         Invoice PDF
                       </button>
                     </td>
                   </tr>
                 ))}
-                {invoices.length === 0 && (
+                {filteredInvoices.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-[#64748B]">No B2B invoices generated yet.</td>
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                      No B2B invoices generated yet.
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       {selectedEnquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#123456]">
-              Send Quotation — {String(selectedEnquiry.businessName)}
-            </h3>
-            <div className="mt-4 space-y-3 text-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02261C]/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-[#DCE6E2] bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-extrabold text-[#0F172A]">
+                Send Quotation — {String(selectedEnquiry.businessName)}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedEnquiry(null)}
+                className="rounded-lg bg-slate-100 p-1 text-slate-500 hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#64748B]">Per Tanker Price (paise)</label>
+                  <label className="font-semibold text-slate-600">Per Tanker Price (paise)</label>
                   <input
-                    className="mt-1 w-full rounded-lg border border-[#D9E8EF] px-3 py-2"
+                    className="mt-1 w-full rounded-xl px-3 py-2"
                     value={quoteForm.perTankerPriceMinor}
-                    onChange={(e) => setQuoteForm({ ...quoteForm, perTankerPriceMinor: e.target.value })}
+                    onChange={(e) =>
+                      setQuoteForm({ ...quoteForm, perTankerPriceMinor: e.target.value })
+                    }
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#64748B]">Monthly Estimate (paise)</label>
+                  <label className="font-semibold text-slate-600">Monthly Estimate (paise)</label>
                   <input
-                    className="mt-1 w-full rounded-lg border border-[#D9E8EF] px-3 py-2"
+                    className="mt-1 w-full rounded-xl px-3 py-2"
                     value={quoteForm.monthlyEstimateMinor}
-                    onChange={(e) => setQuoteForm({ ...quoteForm, monthlyEstimateMinor: e.target.value })}
+                    onChange={(e) =>
+                      setQuoteForm({ ...quoteForm, monthlyEstimateMinor: e.target.value })
+                    }
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#64748B]">Payment Terms</label>
+                <label className="font-semibold text-slate-600">Payment Terms</label>
                 <input
-                  className="mt-1 w-full rounded-lg border border-[#D9E8EF] px-3 py-2"
+                  className="mt-1 w-full rounded-xl px-3 py-2"
                   value={quoteForm.paymentTerms}
                   onChange={(e) => setQuoteForm({ ...quoteForm, paymentTerms: e.target.value })}
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#64748B]">Service Level Terms</label>
+                <label className="font-semibold text-slate-600">Service Level Terms</label>
                 <input
-                  className="mt-1 w-full rounded-lg border border-[#D9E8EF] px-3 py-2"
+                  className="mt-1 w-full rounded-xl px-3 py-2"
                   value={quoteForm.serviceLevelTerms}
-                  onChange={(e) => setQuoteForm({ ...quoteForm, serviceLevelTerms: e.target.value })}
+                  onChange={(e) =>
+                    setQuoteForm({ ...quoteForm, serviceLevelTerms: e.target.value })
+                  }
                 />
               </div>
+
+              {/* Attach Agreement PDF */}
+              <div className="rounded-xl border border-dashed border-[#CBEAD9] bg-[#F6FCF9] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold text-[#0F172A]">
+                    <Paperclip className="h-3.5 w-3.5 text-[#059669]" />
+                    Attach Agreement PDF
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-500">
+                    Sent along with quotation
+                  </span>
+                </div>
+
+                {!agreementPdf ? (
+                  <label className="mt-2.5 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE6E2] bg-white px-3 py-2.5 text-xs font-bold text-[#064E3B] transition hover:bg-[#EAFBF1]">
+                    {uploadingPdf ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Uploading Agreement PDF...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" />
+                        Choose Agreement PDF (.pdf)
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      disabled={uploadingPdf}
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleAgreementPdfUpload(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                ) : (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#CBEAD9] bg-white px-3 py-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FileText className="h-4 w-4 shrink-0 text-[#059669]" />
+                      <span className="truncate font-semibold text-[#0F172A]">
+                        {agreementPdf.name}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <a
+                        href={agreementPdf.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#EAFBF1] px-2 py-1 text-[10px] font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
+                      >
+                        <ExternalLink className="h-3 w-3" /> Preview
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setAgreementPdf(null)}
+                        className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+                        title="Remove PDF"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {uploadError && (
+                  <p className="mt-1.5 text-[11px] font-semibold text-rose-600">{uploadError}</p>
+                )}
+              </div>
             </div>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex justify-end gap-2.5">
               <button
+                type="button"
                 onClick={() => setSelectedEnquiry(null)}
-                className="rounded-lg border border-[#D9E8EF] px-4 py-2 text-sm font-semibold text-[#64748B]"
+                className="rounded-xl border border-[#DCE6E2] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
-                disabled={sendQuoteMutation.isPending}
+                type="button"
+                disabled={sendQuoteMutation.isPending || uploadingPdf}
                 onClick={() =>
                   sendQuoteMutation.mutate({
                     enquiryId: selectedEnquiry.id,
@@ -302,11 +587,23 @@ export function B2BManagementPage() {
                     paymentTerms: quoteForm.paymentTerms,
                     serviceLevelTerms: quoteForm.serviceLevelTerms,
                     validUntil: quoteForm.validUntil,
+                    ...(agreementPdf
+                      ? {
+                          agreementPdfFileKey: agreementPdf.fileKey,
+                          agreementPdfUrl: agreementPdf.url,
+                          agreementPdfName: agreementPdf.name,
+                        }
+                      : {}),
                   })
                 }
-                className="rounded-lg bg-[#009F9A] px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#053E2F] disabled:opacity-50"
               >
-                {sendQuoteMutation.isPending ? 'Sending...' : 'Send Quotation'}
+                <Send className="h-3.5 w-3.5" />
+                {sendQuoteMutation.isPending
+                  ? 'Sending...'
+                  : agreementPdf
+                    ? 'Send Quotation & PDF'
+                    : 'Send Quotation'}
               </button>
             </div>
           </div>

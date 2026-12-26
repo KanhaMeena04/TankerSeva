@@ -1,4 +1,15 @@
 import { useState } from 'react';
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  FileText,
+  Layers,
+  Printer,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { PageHeader } from '../components/AdminUi';
 
 const B2B_TEMPLATE = `1. PARTIES & AGREEMENT DETAILS
 Service Provider: TankerSeva Operating Entity
@@ -57,132 +68,245 @@ export function CustomAgreementsPage() {
     const w = window.open('', '_blank', 'width=850,height=700');
     if (!w) return;
     w.document.write(
-      `<html><head><title>${title}</title><style>body{font-family:system-ui,sans-serif;padding:36px;color:#123456;max-width:800px;margin:auto;line-height:1.6}header{border-bottom:3px solid #0878C9;padding-bottom:12px;margin-bottom:20px}h1{margin:0;font-size:20px;color:#0878C9}pre{white-space:pre-wrap;font-family:inherit;font-size:13px}.sig{display:flex;justify-content:space-between;margin-top:48px;border-top:1px solid #D9E8EF;padding-top:16px;font-size:13px}</style></head><body><header><h1>${title}</h1><p style="margin:4px 0 0;font-size:12px;color:#64748B">Effective Date: ${effectiveDate} · Party: ${partyName || '____________________'} (${partyPhone || '__________'})</p></header><pre>${body}</pre><div class="sig"><div><b>Authorized Signatory</b><br/>TankerSeva Operating Entity</div><div><b>Party Signature &amp; Seal</b><br/>${partyName || '____________________'}</div></div><script>window.print();</script></body></html>`
+      `<html><head><title>${title}</title><style>body{font-family:system-ui,sans-serif;padding:36px;color:#0F172A;max-width:800px;margin:auto;line-height:1.6}header{border-bottom:3px solid #064E3B;padding-bottom:12px;margin-bottom:20px}h1{margin:0;font-size:20px;color:#064E3B}pre{white-space:pre-wrap;font-family:inherit;font-size:13px}.sig{display:flex;justify-content:space-between;margin-top:48px;border-top:1px solid #DCE6E2;padding-top:16px;font-size:13px}</style></head><body><header><h1>${title}</h1><p style="margin:4px 0 0;font-size:12px;color:#64748B">Effective Date: ${effectiveDate} · Party: ${partyName || '____________________'} (${partyPhone || '__________'})</p></header><pre>${body}</pre><div class="sig"><div><b>Authorized Signatory</b><br/>TankerSeva Operating Entity</div><div><b>Party Signature &amp; Seal</b><br/>${partyName || '____________________'}</div></div><script>window.print();</script></body></html>`
     );
     w.document.close();
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#123456]">Custom Agreements</h1>
-          <p className="text-sm text-[#64748B]">
-            Create, customize, print/export PDF, or upload signed B2B &amp; Supplier agreements.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handlePrintPdf}
-          className="rounded-xl bg-[#0878C9] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0663A8]"
-        >
-          Generate &amp; Print PDF
-        </button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Custom Agreements"
+        subtitle="Create, customize, print/export PDF, or upload signed B2B & supplier agreements."
+        icon={FileText}
+        breadcrumb="Custom Agreements"
+        actions={
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#053E2F]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Generate &amp; Print PDF
+          </button>
+        }
+      />
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => switchTemplate('B2B')}
-          className={`rounded-lg px-4 py-2 text-xs font-bold ${
-            templateType === 'B2B' ? 'bg-[#0878C9] text-white' : 'bg-white border border-slate-200 text-slate-700'
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+            templateType === 'B2B'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
+          <Building2 className="h-4 w-4" />
           B2B Bulk Supply Agreement
         </button>
         <button
           type="button"
           onClick={() => switchTemplate('SUPPLIER')}
-          className={`rounded-lg px-4 py-2 text-xs font-bold ${
-            templateType === 'SUPPLIER' ? 'bg-[#0878C9] text-white' : 'bg-white border border-slate-200 text-slate-700'
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+            templateType === 'SUPPLIER'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
+          <Users className="h-4 w-4" />
           Supplier / Partner Agreement
         </button>
       </div>
 
-      <div className="grid gap-4 rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#123456]">Party / Organization Name</label>
-            <input
-              type="text"
-              value={partyName}
-              onChange={(e) => setPartyName(e.target.value)}
-              placeholder="Enter organization or supplier name"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Left Editor Card */}
+        <div className="space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-8">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DFF6EA] text-[#059669]">
+              <FileText className="h-4 w-4" />
+            </div>
+            <h2 className="text-sm font-extrabold text-[#0F172A]">Create / Edit Agreement</h2>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#123456]">Contact Mobile / Email</label>
-            <input
-              type="text"
-              value={partyPhone}
-              onChange={(e) => setPartyPhone(e.target.value)}
-              placeholder="Enter mobile or email"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#123456]">Effective Date</label>
-            <input
-              type="date"
-              value={effectiveDate}
-              onChange={(e) => setEffectiveDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-bold text-[#123456]">Agreement Title</label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-bold text-[#123456]">
-            Agreement Clauses (Fully Customizable)
-          </label>
-          <textarea
-            rows={14}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 p-3 font-mono text-xs leading-relaxed"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-3">
-            <label className="cursor-pointer rounded-lg border border-[#0878C9] px-3 py-2 text-xs font-bold text-[#0878C9] hover:bg-sky-50">
-              Upload Signed Agreement PDF
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Party / Organization Name *
+              </label>
               <input
-                type="file"
-                accept="application/pdf,image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) setUploadedFileName(file.name);
-                }}
+                type="text"
+                value={partyName}
+                onChange={(e) => setPartyName(e.target.value)}
+                placeholder="ABC Constructions Pvt. Ltd."
+                className="w-full rounded-xl px-3 py-2 text-xs"
               />
-            </label>
-            {uploadedFileName && (
-              <span className="text-xs font-semibold text-emerald-700">
-                Attached: {uploadedFileName}
-              </span>
-            )}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Contact Mobile / Email *
+              </label>
+              <input
+                type="text"
+                value={partyPhone}
+                onChange={(e) => setPartyPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Effective Date *
+              </label>
+              <input
+                type="date"
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                className="w-full rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handlePrintPdf}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-          >
-            Export / Print Agreement PDF →
-          </button>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Agreement Title *
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Agreement Clauses (Fully Customizable) *
+            </label>
+            <textarea
+              rows={13}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              className="w-full rounded-xl p-3.5 font-mono text-xs leading-relaxed"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF3F0] pt-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#064E3B] px-3.5 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-[#EAFBF1]">
+                <Upload className="h-3.5 w-3.5" />
+                Upload Signed Agreement PDF
+                <input
+                  type="file"
+                  accept="application/pdf,image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setUploadedFileName(file.name);
+                  }}
+                />
+              </label>
+              {uploadedFileName && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
+                  <CheckCircle2 className="h-3 w-3" /> {uploadedFileName}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#053E2F]"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Export / Print Agreement PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Right Templates & Checklist */}
+        <div className="space-y-5 lg:col-span-4">
+          <div className="space-y-3 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DFF6EA] text-[#059669]">
+                <Layers className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-[#0F172A]">Agreement Templates</h3>
+                <p className="text-[11px] text-slate-500">
+                  Use pre-defined templates and customize as needed.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => switchTemplate('B2B')}
+              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                templateType === 'B2B'
+                  ? 'border-[#86EFAC] bg-[#EAFBF1]'
+                  : 'border-[#E2EAE6] bg-white hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+                <div>
+                  <div className="text-xs font-bold text-[#0F172A]">B2B Bulk Supply Agreement</div>
+                  <div className="text-[11px] text-slate-500">
+                    For construction, industrial and bulk supply clients
+                  </div>
+                </div>
+              </div>
+              {templateType === 'B2B' && (
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white">
+                  <Check className="h-3 w-3" />
+                </div>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchTemplate('SUPPLIER')}
+              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                templateType === 'SUPPLIER'
+                  ? 'border-[#86EFAC] bg-[#EAFBF1]'
+                  : 'border-[#E2EAE6] bg-white hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+                <div>
+                  <div className="text-xs font-bold text-[#0F172A]">
+                    Supplier / Partner Agreement
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    For tanker suppliers, fleet owners and service partners
+                  </div>
+                </div>
+              </div>
+              {templateType === 'SUPPLIER' && (
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white">
+                  <Check className="h-3 w-3" />
+                </div>
+              )}
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAFBF1] to-[#DFF6EA] p-5">
+            <h3 className="text-sm font-extrabold text-[#0F172A]">Standardize Your Agreements</h3>
+            <ul className="mt-3 space-y-2 text-xs font-medium text-[#065F46]">
+              {[
+                'Customizable legal templates',
+                'Export / Print as PDF',
+                'Upload signed agreements',
+                'Consistent TankerSeva terms',
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </div>

@@ -188,6 +188,9 @@ export const createB2BQuotationSchema = z.object({
   paymentTerms: z.string().trim().min(2).max(300),
   serviceLevelTerms: z.string().trim().min(2).max(500),
   backupSupplierArrangement: z.string().trim().max(300).optional(),
+  agreementPdfFileKey: z.string().trim().max(500).optional(),
+  agreementPdfUrl: z.string().trim().max(1000).optional(),
+  agreementPdfName: z.string().trim().max(240).optional(),
   validUntil: z.string().min(8),
 });
 

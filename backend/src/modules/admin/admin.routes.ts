@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import {
   ADMIN_ROLES,
+  BOOKING_ITEM_STATUSES,
   BOOKING_STATUSES,
+  NOTIFICATION_EVENTS,
   PERMISSIONS,
   SUPPLIER_VERIFICATION_STATUSES,
   TANKER_STATUSES,
@@ -25,14 +27,25 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
-import { generateCode, generateNumericOtp, hashPassword } from '../../utils/crypto.js';
+import {
+  decryptSensitiveField,
+  generateCode,
+  generateNumericOtp,
+  hashPassword,
+} from '../../utils/crypto.js';
+import { createSignedFileToken } from '../../services/storage.service.js';
+import { env } from '../../config/env.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { parsePagination } from '../../utils/pagination.js';
 import { sendPaginated, sendSuccess } from '../../utils/response.js';
 import { mapUserToDTO } from '../auth/auth.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
+import { BookingStatusLogModel } from '../bookings/bookingStatusLog.model.js';
+import { ScheduledBookingBidModel } from '../bookings/scheduledBookingBid.model.js';
 import { serializeBooking } from '../bookings/booking.service.js';
+import { sendSecurityEmail } from '../../services/messaging.service.js';
+import { dispatchNotification } from '../notifications/notification.service.js';
 import { CityModel } from '../cities/city.model.js';
 import { CmsContentModel } from '../cms/cmsContent.model.js';
 import { CouponModel } from '../coupons/coupon.model.js';
@@ -48,6 +61,7 @@ import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription
 import { SupplierDocumentModel } from '../suppliers/supplierDocument.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import { DriverModel } from '../drivers/driver.model.js';
 import { onboardSupplier } from '../suppliers/supplier.service.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { UserModel } from '../users/user.model.js';
@@ -276,6 +290,72 @@ adminRouter.patch(
   }
 );
 
+adminRouter.delete(
+  '/cities/:cityId',
+  requireAdminPermissions(PERMISSIONS.CITIES_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const cityId = String(req.params.cityId);
+      assertCityScope(req.actor, cityId);
+      const city = await CityModel.findByIdAndUpdate(
+        cityId,
+        { $set: { isDeleted: true, isActive: false } },
+        { new: true }
+      );
+      if (!city) throw new NotFoundError('City');
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'DELETE_CITY',
+        resourceType: 'City',
+        resourceId: cityId,
+        cityId,
+      });
+      sendSuccess(res, { deleted: true }, 'City deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/zones',
+  requireAdminPermissions(PERMISSIONS.CITIES_READ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const filter: Record<string, unknown> = { isDeleted: false };
+      if (typeof req.query.cityId === 'string' && req.query.cityId) {
+        filter.cityId = req.query.cityId;
+      }
+      applyCityAdminFilter(req.actor, filter);
+      const zones = await ServiceZoneModel.find(filter)
+        .populate('cityId', 'name code state')
+        .sort({ createdAt: -1 })
+        .lean();
+      sendSuccess(
+        res,
+        zones.map((z) => {
+          const city = z.cityId as unknown as {
+            _id?: mongoose.Types.ObjectId;
+            name?: string;
+            code?: string;
+            state?: string;
+          } | null;
+          return {
+            ...z,
+            id: String(z._id),
+            cityId: city?._id ? String(city._id) : String(z.cityId),
+            cityName: city?.name ?? '',
+            cityCode: city?.code ?? '',
+            cityState: z.state || city?.state || '',
+          };
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 adminRouter.post(
   '/zones',
   requireAdminPermissions(PERMISSIONS.CITIES_WRITE),
@@ -284,7 +364,70 @@ adminRouter.post(
     try {
       assertCityScope(req.actor, req.body.cityId);
       const zone = await ServiceZoneModel.create(req.body);
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'CREATE_ZONE',
+        resourceType: 'ServiceZone',
+        resourceId: String(zone._id),
+        cityId: req.body.cityId,
+        afterState: req.body,
+      });
       sendSuccess(res, { ...zone.toObject(), id: String(zone._id) }, 'Zone created', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.patch(
+  '/zones/:zoneId',
+  requireAdminPermissions(PERMISSIONS.CITIES_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const zoneId = String(req.params.zoneId);
+      const existing = await ServiceZoneModel.findById(zoneId);
+      if (!existing || existing.isDeleted) throw new NotFoundError('ServiceZone');
+      assertCityScope(req.actor, String(existing.cityId));
+      const zone = await ServiceZoneModel.findByIdAndUpdate(
+        zoneId,
+        { $set: req.body },
+        { new: true }
+      );
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'UPDATE_ZONE',
+        resourceType: 'ServiceZone',
+        resourceId: zoneId,
+        cityId: String(existing.cityId),
+        afterState: req.body,
+      });
+      sendSuccess(res, { ...zone!.toObject(), id: String(zone!._id) }, 'Zone updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.delete(
+  '/zones/:zoneId',
+  requireAdminPermissions(PERMISSIONS.CITIES_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const zoneId = String(req.params.zoneId);
+      const existing = await ServiceZoneModel.findById(zoneId);
+      if (!existing || existing.isDeleted) throw new NotFoundError('ServiceZone');
+      assertCityScope(req.actor, String(existing.cityId));
+      existing.isDeleted = true;
+      existing.isActive = false;
+      await existing.save();
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'DELETE_ZONE',
+        resourceType: 'ServiceZone',
+        resourceId: zoneId,
+        cityId: String(existing.cityId),
+      });
+      sendSuccess(res, { deleted: true }, 'Zone deleted');
     } catch (err) {
       next(err);
     }
@@ -302,6 +445,9 @@ adminRouter.get(
       if (typeof req.query.status === 'string' && req.query.status) {
         filter.verificationStatus = req.query.status;
       }
+      if (typeof req.query.supplierType === 'string' && req.query.supplierType) {
+        filter.supplierType = req.query.supplierType;
+      }
       if (typeof req.query.cityId === 'string' && req.query.cityId) {
         filter.cityId = req.query.cityId;
       }
@@ -312,13 +458,300 @@ adminRouter.get(
         SupplierProfileModel.countDocuments(filter),
       ]);
 
+      const supplierIds = rows.map((s) => s._id);
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const [cities, tankerCounts, driverCounts, activeBookingCounts, completedCounts] =
+        await Promise.all([
+          CityModel.find({ _id: { $in: rows.map((s) => s.cityId) } })
+            .select('name code')
+            .lean(),
+          TankerModel.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+            { $match: { supplierId: { $in: supplierIds }, isDeleted: false } },
+            { $group: { _id: '$supplierId', count: { $sum: 1 } } },
+          ]),
+          DriverModel.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+            { $match: { supplierId: { $in: supplierIds }, isDeleted: false } },
+            { $group: { _id: '$supplierId', count: { $sum: 1 } } },
+          ]),
+          BookingItemModel.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+            {
+              $match: {
+                assignedSupplierId: { $in: supplierIds },
+                $or: [
+                  { status: { $in: ['SUPPLIER_ASSIGNED', 'DRIVER_ASSIGNED', 'IN_TRANSIT', 'ARRIVED'] } },
+                  { createdAt: { $gte: startOfDay } },
+                ],
+              },
+            },
+            { $group: { _id: '$assignedSupplierId', count: { $sum: 1 } } },
+          ]),
+          BookingItemModel.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+            {
+              $match: {
+                assignedSupplierId: { $in: supplierIds },
+                status: 'COMPLETED',
+              },
+            },
+            { $group: { _id: '$assignedSupplierId', count: { $sum: 1 } } },
+          ]),
+        ]);
+
+      const cityMap = new Map(cities.map((c) => [String(c._id), c.name]));
+      const tankerMap = new Map(tankerCounts.map((r) => [String(r._id), r.count]));
+      const driverMap = new Map(driverCounts.map((r) => [String(r._id), r.count]));
+      const activeMap = new Map(activeBookingCounts.map((r) => [String(r._id), r.count]));
+      const completedMap = new Map(completedCounts.map((r) => [String(r._id), r.count]));
+
       sendPaginated(
         res,
-        rows.map((s) => ({ ...s, id: String(s._id), cityId: String(s.cityId) })),
+        rows.map((s) => {
+          const id = String(s._id);
+          return {
+            ...s,
+            id,
+            cityId: String(s.cityId),
+            cityName: cityMap.get(String(s.cityId)) ?? s.city ?? '',
+            tankersCount: tankerMap.get(id) ?? 0,
+            driversCount: driverMap.get(id) ?? 0,
+            dailyAssignedCount: activeMap.get(id) ?? 0,
+            completedDeliveriesCount: Math.max(
+              s.totalCompletedDeliveries ?? 0,
+              completedMap.get(id) ?? 0
+            ),
+          };
+        }),
         page,
         limit,
         total
       );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+function safeDecrypt(cipher?: string | null): string | undefined {
+  if (!cipher) return undefined;
+  try {
+    return decryptSensitiveField(cipher);
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveFileUrl(fileKey?: string | null): string | undefined {
+  if (!fileKey) return undefined;
+  const trimmed = fileKey.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const token = createSignedFileToken(trimmed);
+  return `/api/${env.API_VERSION}/uploads/file/${token}`;
+}
+
+adminRouter.get(
+  '/suppliers/:supplierId',
+  requireAdminPermissions(PERMISSIONS.SUPPLIERS_READ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const supplierId = String(req.params.supplierId);
+      if (!mongoose.Types.ObjectId.isValid(supplierId)) {
+        throw new BadRequestError('Invalid supplier ID');
+      }
+
+      const supplier = await SupplierProfileModel.findById(supplierId)
+        .select('+aadhaarEncrypted +panEncrypted +bankDetails.accountNumberEncrypted')
+        .lean();
+      if (!supplier || supplier.isDeleted) throw new NotFoundError('Supplier');
+      applyCityAdminFilter(req.actor, { cityId: String(supplier.cityId) });
+
+      const [
+        city,
+        zones,
+        verifiedByUser,
+        documents,
+        tankers,
+        drivers,
+        wallet,
+        subscription,
+        bookingItemsRaw,
+      ] = await Promise.all([
+        CityModel.findById(supplier.cityId).select('name code state').lean(),
+        ServiceZoneModel.find({ _id: { $in: supplier.zoneIds ?? [] } })
+          .select('name code radiusKm')
+          .lean(),
+        supplier.verifiedBy
+          ? UserModel.findById(supplier.verifiedBy).select('name email role').lean()
+          : Promise.resolve(null),
+        SupplierDocumentModel.find({ supplierId: supplier._id }).sort({ createdAt: -1 }).lean(),
+        TankerModel.find({ supplierId: supplier._id, isDeleted: false })
+          .populate('assignedDriverId', 'name mobile')
+          .sort({ createdAt: -1 })
+          .lean(),
+        DriverModel.find({ supplierId: supplier._id, isDeleted: false })
+          .populate('assignedTankerId', 'vehicleNumber capacityLiters')
+          .sort({ createdAt: -1 })
+          .lean(),
+        WalletAccountModel.findOne({ supplierId: supplier._id }).lean(),
+        SupplierSubscriptionModel.findOne({
+          supplierId: supplier._id,
+          status: { $in: ['ACTIVE', 'GRACE_PERIOD'] },
+        })
+          .sort({ createdAt: -1 })
+          .lean(),
+        BookingItemModel.find({ assignedSupplierId: supplier._id })
+          .populate(
+            'bookingId',
+            'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress status totalAmountMinor'
+          )
+          .populate('assignedTankerId', 'vehicleNumber capacityLiters')
+          .populate('assignedDriverId', 'name mobile')
+          .sort({ createdAt: -1 })
+          .limit(30)
+          .lean(),
+      ]);
+
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const serializedBookings = bookingItemsRaw.map((item) => {
+        const booking = item.bookingId as unknown as Record<string, unknown> | null;
+        const addr = booking?.deliveryAddress as Record<string, unknown> | undefined;
+        const tanker = item.assignedTankerId as unknown as Record<string, unknown> | null;
+        const driver = item.assignedDriverId as unknown as Record<string, unknown> | null;
+        return {
+          id: String(item._id),
+          bookingId: String(booking?._id ?? item.bookingId),
+          bookingCode: String(booking?.bookingCode ?? 'N/A'),
+          bookingType: String(booking?.bookingType ?? 'INSTANT'),
+          scheduledDate: booking?.scheduledDate ? String(booking.scheduledDate) : undefined,
+          scheduledSlotLabel: booking?.scheduledSlotLabel
+            ? String(booking.scheduledSlotLabel)
+            : undefined,
+          customerName: String(addr?.contactName ?? 'Customer'),
+          customerMobile: String(addr?.contactMobile ?? ''),
+          deliveryAddress: [
+            addr?.houseOrFlat,
+            addr?.societyOrBuilding,
+            addr?.street,
+            addr?.localityName,
+            addr?.pincode,
+          ]
+            .filter(Boolean)
+            .join(', '),
+          capacityLiters: item.capacityLiters,
+          variant: item.variant,
+          waterCategory: item.waterCategory,
+          status: item.status,
+          totalMinor: item.pricing?.totalMinor ?? 0,
+          commissionMinor: item.commissionMinor ?? 0,
+          supplierNetEarningMinor: item.supplierNetEarningMinor ?? 0,
+          remainingPaymentStatus: item.remainingPaymentStatus,
+          tankerVehicle: tanker?.vehicleNumber ? String(tanker.vehicleNumber) : undefined,
+          driverName: driver?.name ? String(driver.name) : undefined,
+          driverMobile: driver?.mobile ? String(driver.mobile) : undefined,
+          createdAt: item.createdAt,
+          deliveredAt: item.deliveredAt,
+        };
+      });
+
+      const activeStatuses = ['SUPPLIER_ASSIGNED', 'DRIVER_ASSIGNED', 'IN_TRANSIT', 'ARRIVED'];
+      const dailyDeliveries = serializedBookings.filter(
+        (b) =>
+          activeStatuses.includes(b.status) ||
+          b.scheduledDate === todayIso ||
+          new Date(b.createdAt) >= startOfDay
+      );
+
+      const {
+        aadhaarEncrypted,
+        panEncrypted,
+        bankDetails,
+        ...supplierBase
+      } = supplier;
+
+      const decryptedPan = safeDecrypt(panEncrypted);
+      const decryptedAadhaar = safeDecrypt(aadhaarEncrypted);
+      const decryptedAccountNo = safeDecrypt(bankDetails?.accountNumberEncrypted);
+
+      sendSuccess(res, {
+        supplier: {
+          ...supplierBase,
+          id: String(supplier._id),
+          cityId: String(supplier.cityId),
+          cityName: city?.name ?? supplier.city ?? '',
+          cityCode: city?.code ?? '',
+          stateName: city?.state ?? supplier.state ?? '',
+          panNumber: decryptedPan,
+          aadhaarNumber: decryptedAadhaar,
+          ownerPhotoUrl: resolveFileUrl(supplier.ownerPhotoFileKey),
+          aadhaarPhotoUrl: resolveFileUrl(supplier.aadhaarPhotoFileKey),
+          panPhotoUrl: resolveFileUrl(supplier.panPhotoFileKey),
+          bankDetails: bankDetails
+            ? {
+                accountHolderName: bankDetails.accountHolderName,
+                bankName: bankDetails.bankName,
+                accountNumberMasked: bankDetails.accountNumberMasked,
+                accountNumber: decryptedAccountNo,
+                ifscCode: bankDetails.ifscCode,
+                upiId: bankDetails.upiId,
+              }
+            : undefined,
+          zones: zones.map((z) => ({
+            id: String(z._id),
+            name: z.name,
+            code: z.code,
+            radiusKm: z.radiusKm,
+          })),
+          verifiedByName: verifiedByUser?.name,
+          verifiedByEmail: verifiedByUser?.email,
+        },
+        documents: documents.map((d) => ({
+          ...d,
+          id: String(d._id),
+          fileUrl: resolveFileUrl(d.fileKey),
+        })),
+        tankers: tankers.map((t) => {
+          const drv = t.assignedDriverId as unknown as Record<string, unknown> | null;
+          return {
+            ...t,
+            id: String(t._id),
+            photoUrls: (t.photoKeys ?? []).map((k) => resolveFileUrl(k)).filter(Boolean),
+            assignedDriverName: drv?.name ? String(drv.name) : undefined,
+            assignedDriverMobile: drv?.mobile ? String(drv.mobile) : undefined,
+          };
+        }),
+        drivers: drivers.map((d) => {
+          const tnk = d.assignedTankerId as unknown as Record<string, unknown> | null;
+          return {
+            ...d,
+            id: String(d._id),
+            photoUrl: resolveFileUrl(d.photoFileKey),
+            assignedTankerVehicle: tnk?.vehicleNumber ? String(tnk.vehicleNumber) : undefined,
+            assignedTankerCapacity: tnk?.capacityLiters ? Number(tnk.capacityLiters) : undefined,
+          };
+        }),
+        wallet: wallet
+          ? {
+              pendingBalanceMinor: wallet.pendingBalanceMinor,
+              availableBalanceMinor: wallet.availableBalanceMinor,
+              onHoldBalanceMinor: wallet.onHoldBalanceMinor,
+              settledTotalMinor: wallet.settledTotalMinor,
+              directCashPendingReconciliationMinor: wallet.directCashPendingReconciliationMinor,
+            }
+          : {
+              pendingBalanceMinor: 0,
+              availableBalanceMinor: 0,
+              onHoldBalanceMinor: 0,
+              settledTotalMinor: 0,
+              directCashPendingReconciliationMinor: 0,
+            },
+        subscription: subscription ? { ...subscription, id: String(subscription._id) } : null,
+        dailyDeliveries,
+        recentBookings: serializedBookings,
+      });
     } catch (err) {
       next(err);
     }
@@ -472,6 +905,375 @@ adminRouter.get(
 
       const serialized = await Promise.all(rows.map((b) => serializeBooking(b, req.actor)));
       sendPaginated(res, serialized, page, limit, total);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+async function assignSupplierToBookingItems(params: {
+  bookingId: mongoose.Types.ObjectId;
+  supplierId: mongoose.Types.ObjectId;
+  actor: AuthenticatedRequest['actor'];
+  reason: string;
+}) {
+  const [supplier, items] = await Promise.all([
+    SupplierProfileModel.findById(params.supplierId).lean(),
+    BookingItemModel.find({ bookingId: params.bookingId }),
+  ]);
+  if (!supplier || supplier.isDeleted) throw new NotFoundError('Supplier');
+
+  const availableTankers = await TankerModel.find({
+    supplierId: supplier._id,
+    isDeleted: false,
+    status: TANKER_STATUSES.AVAILABLE,
+  }).lean();
+
+  for (const item of items) {
+    if (['COMPLETED', 'CANCELLED'].includes(item.status)) continue;
+    const matchedTanker =
+      availableTankers.find((t) => t.capacityLiters === item.capacityLiters) ??
+      availableTankers[0];
+
+    item.assignedSupplierId = supplier._id;
+    if (matchedTanker) {
+      item.assignedTankerId = matchedTanker._id;
+      if (matchedTanker.assignedDriverId) {
+        item.assignedDriverId = matchedTanker.assignedDriverId;
+        item.status = BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED;
+      } else {
+        item.status = BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED;
+      }
+    } else {
+      item.status = BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED;
+    }
+    item.supplierVisibleToCustomerAt = new Date();
+    await item.save();
+  }
+
+  await BookingModel.updateOne(
+    { _id: params.bookingId, status: { $nin: ['COMPLETED', 'CANCELLED'] } },
+    { $set: { status: BOOKING_STATUSES.SUPPLIER_ASSIGNED } }
+  );
+
+  await BookingStatusLogModel.create({
+    bookingId: params.bookingId,
+    fromStatus: 'CONFIRMED',
+    toStatus: BOOKING_STATUSES.SUPPLIER_ASSIGNED,
+    actorUserId: params.actor?.userId ? new mongoose.Types.ObjectId(params.actor.userId) : undefined,
+    actorRole: params.actor?.role ?? 'ADMIN',
+    notes: params.reason,
+  });
+
+  return supplier;
+}
+
+adminRouter.get(
+  '/bookings/:bookingId',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const bookingId = String(req.params.bookingId);
+      if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+        throw new BadRequestError('Invalid booking ID');
+      }
+      const booking = await BookingModel.findById(bookingId);
+      if (!booking) throw new NotFoundError('Booking');
+      assertCityScope(req.actor, String(booking.cityId));
+
+      const [
+        serialized,
+        customer,
+        city,
+        zone,
+        rawItems,
+        statusLogs,
+        bidsRaw,
+        approvedSuppliers,
+      ] = await Promise.all([
+        serializeBooking(booking, req.actor),
+        UserModel.findById(booking.customerId).select('name mobile email').lean(),
+        CityModel.findById(booking.cityId).select('name code state').lean(),
+        booking.zoneId ? ServiceZoneModel.findById(booking.zoneId).select('name code').lean() : null,
+        BookingItemModel.find({ bookingId: booking._id })
+          .select('+deliveryOtpPlainForCustomer')
+          .lean(),
+        BookingStatusLogModel.find({ bookingId: booking._id }).sort({ createdAt: -1 }).lean(),
+        ScheduledBookingBidModel.find({ bookingId: booking._id })
+          .populate(
+            'supplierId',
+            'businessName ownerName mobile city reliabilityScore availability totalCompletedDeliveries'
+          )
+          .sort({ proposedRateMinor: 1, createdAt: 1 })
+          .lean(),
+        SupplierProfileModel.find({
+          isDeleted: false,
+          verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED,
+        })
+          .select('businessName ownerName mobile cityId city reliabilityScore availability')
+          .sort({ reliabilityScore: -1 })
+          .limit(100)
+          .lean(),
+      ]);
+
+      const itemExtrasMap = new Map(rawItems.map((it) => [String(it._id), it]));
+
+      const enrichedItems = serialized.items.map((it) => {
+        const extra = itemExtrasMap.get(it.id);
+        return {
+          ...it,
+          deliveryOtp: extra?.deliveryOtpPlainForCustomer,
+          tripStartedAt: extra?.tripStartedAt,
+          completedAt: extra?.completedAt,
+          commissionMinor: extra?.commissionMinor ?? 0,
+          supplierNetEarningMinor: extra?.supplierNetEarningMinor ?? 0,
+          commissionPercentApplied: extra?.commissionPercentApplied,
+        };
+      });
+
+      const bookingCityIdStr = String(booking.cityId);
+      const sortedSuppliers = [...approvedSuppliers].sort((a, b) => {
+        const aSame = String(a.cityId) === bookingCityIdStr ? 0 : 1;
+        const bSame = String(b.cityId) === bookingCityIdStr ? 0 : 1;
+        return aSame - bSame;
+      });
+
+      sendSuccess(res, {
+        booking: {
+          ...serialized,
+          deliveryAddress: booking.deliveryAddress,
+          cityName: city?.name ?? '',
+          cityCode: city?.code ?? '',
+          stateName: city?.state ?? '',
+          zoneName: zone?.name ?? '',
+          couponCode: booking.couponCode,
+          discountMinor: booking.discountMinor ?? 0,
+          notes: booking.notes,
+          cancellationReason: booking.cancellationReason,
+          cancelledAt: booking.cancelledAt,
+          items: enrichedItems,
+        },
+        customer: customer
+          ? {
+              id: String(customer._id),
+              name: customer.name,
+              mobile: customer.mobile,
+              email: customer.email,
+            }
+          : null,
+        statusLogs: statusLogs.map((l) => ({
+          id: String(l._id),
+          fromStatus: l.fromStatus,
+          toStatus: l.toStatus,
+          actorRole: l.actorRole,
+          reason: (l as unknown as { notes?: string }).notes,
+          createdAt: l.createdAt,
+        })),
+        bids: bidsRaw.map((b) => {
+          const sup = b.supplierId as unknown as Record<string, unknown> | null;
+          return {
+            id: String(b._id),
+            supplierId: sup?._id ? String(sup._id) : String(b.supplierId),
+            businessName: String(sup?.businessName ?? 'Supplier'),
+            ownerName: String(sup?.ownerName ?? ''),
+            mobile: String(sup?.mobile ?? ''),
+            reliabilityScore: Number(sup?.reliabilityScore ?? 85),
+            availability: String(sup?.availability ?? 'ONLINE'),
+            proposedRateMinor: b.proposedRateMinor,
+            tankerCount: b.tankerCount,
+            tankerAvailability: b.tankerAvailability,
+            deliveryCommitment: b.deliveryCommitment,
+            notes: b.notes,
+            status: b.status,
+            createdAt: b.createdAt,
+          };
+        }),
+        suppliersList: sortedSuppliers.map((s) => ({
+          id: String(s._id),
+          businessName: s.businessName,
+          ownerName: s.ownerName,
+          mobile: s.mobile,
+          cityId: String(s.cityId),
+          isSameCity: String(s.cityId) === bookingCityIdStr,
+          reliabilityScore: s.reliabilityScore,
+          availability: s.availability,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/bookings/:bookingId/bids/:bidId/approve',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const booking = await BookingModel.findById(req.params.bookingId);
+      if (!booking) throw new NotFoundError('Booking');
+      assertCityScope(req.actor, String(booking.cityId));
+
+      const bid = await ScheduledBookingBidModel.findOne({
+        _id: req.params.bidId,
+        bookingId: booking._id,
+      });
+      if (!bid) throw new NotFoundError('Bid');
+
+      bid.status = 'APPROVED';
+      bid.reviewedBy = new mongoose.Types.ObjectId(req.actor!.userId);
+      bid.reviewedAt = new Date();
+      await bid.save();
+
+      await ScheduledBookingBidModel.updateMany(
+        { bookingId: booking._id, _id: { $ne: bid._id }, status: 'PENDING' },
+        {
+          $set: {
+            status: 'REJECTED',
+            reviewedBy: new mongoose.Types.ObjectId(req.actor!.userId),
+            reviewedAt: new Date(),
+          },
+        }
+      );
+
+      const supplier = await assignSupplierToBookingItems({
+        bookingId: booking._id,
+        supplierId: bid.supplierId,
+        actor: req.actor,
+        reason: `Admin approved supplier bid (₹${Math.round(bid.proposedRateMinor / 100)})`,
+      });
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'APPROVE_BOOKING_BID',
+        resourceType: 'Booking',
+        resourceId: String(booking._id),
+        cityId: String(booking.cityId),
+        afterState: {
+          bidId: String(bid._id),
+          supplierId: String(supplier._id),
+          proposedRateMinor: bid.proposedRateMinor,
+        },
+      });
+
+      await dispatchNotification({
+        userId: String(supplier.userId),
+        event: NOTIFICATION_EVENTS.SUPPLIER_REQUEST,
+        title: `Bid Approved for ${booking.bookingCode}`,
+        body: `Admin approved your bid of ₹${Math.round(bid.proposedRateMinor / 100)}. Assign tanker & driver now.`,
+        data: { bookingId: String(booking._id), bookingCode: booking.bookingCode },
+      }).catch(() => undefined);
+
+      sendSuccess(res, { approved: true, supplierName: supplier.businessName }, 'Bid approved & supplier assigned');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/bookings/:bookingId/assign-supplier',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(z.object({ supplierId: z.string().min(8) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const booking = await BookingModel.findById(req.params.bookingId);
+      if (!booking) throw new NotFoundError('Booking');
+      assertCityScope(req.actor, String(booking.cityId));
+
+      const supplier = await assignSupplierToBookingItems({
+        bookingId: booking._id,
+        supplierId: new mongoose.Types.ObjectId(req.body.supplierId),
+        actor: req.actor,
+        reason: 'Admin manual supplier assignment',
+      });
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'MANUAL_ASSIGN_SUPPLIER',
+        resourceType: 'Booking',
+        resourceId: String(booking._id),
+        cityId: String(booking.cityId),
+        afterState: { supplierId: String(supplier._id), businessName: supplier.businessName },
+      });
+
+      await dispatchNotification({
+        userId: String(supplier.userId),
+        event: NOTIFICATION_EVENTS.SUPPLIER_REQUEST,
+        title: `New Booking Assigned (${booking.bookingCode})`,
+        body: `Admin assigned booking ${booking.bookingCode} to ${supplier.businessName}.`,
+        data: { bookingId: String(booking._id), bookingCode: booking.bookingCode },
+      }).catch(() => undefined);
+
+      sendSuccess(
+        res,
+        { assigned: true, supplierName: supplier.businessName },
+        `Assigned to ${supplier.businessName}`
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/bookings/:bookingId/send-invoice',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const booking = await BookingModel.findById(req.params.bookingId).lean();
+      if (!booking) throw new NotFoundError('Booking');
+      assertCityScope(req.actor, String(booking.cityId));
+
+      const [customer, items] = await Promise.all([
+        UserModel.findById(booking.customerId).select('name email mobile').lean(),
+        BookingItemModel.find({ bookingId: booking._id }).lean(),
+      ]);
+
+      const invoiceNumber = `INV-${booking.bookingCode}`;
+      const totalInr = (booking.totalAmountMinor / 100).toLocaleString('en-IN');
+
+      let sentToEmail: string | null = null;
+      if (customer?.email) {
+        const rowsHtml = items
+          .map(
+            (it) =>
+              `<tr><td style="padding:8px;border:1px solid #DCE6E2">${it.capacityLiters.toLocaleString('en-IN')} L (${it.variant}) - ${it.waterCategory}</td><td style="padding:8px;border:1px solid #DCE6E2">₹${(it.pricing.totalMinor / 100).toLocaleString('en-IN')}</td></tr>`
+          )
+          .join('');
+        await sendSecurityEmail({
+          toEmail: customer.email,
+          toName: customer.name || booking.deliveryAddress?.contactName || 'Customer',
+          subject: `TankerSeva Tax Invoice ${invoiceNumber} (${booking.bookingCode})`,
+          htmlContent: `<div style="font-family:sans-serif;max-width:640px;margin:auto;color:#0F172A"><h2 style="color:#064E3B">TankerSeva Tax Invoice</h2><p><b>Invoice #:</b> ${invoiceNumber}<br/><b>Booking Code:</b> ${booking.bookingCode}<br/><b>Status:</b> ${booking.status}</p><table style="width:100%;border-collapse:collapse;margin:16px 0"><thead><tr style="background:#E8F6EE"><th style="padding:8px;border:1px solid #DCE6E2;text-align:left">Item</th><th style="padding:8px;border:1px solid #DCE6E2;text-align:left">Amount</th></tr></thead><tbody>${rowsHtml}</tbody></table><p style="font-size:16px"><b>Total Amount: ₹${totalInr}</b></p><p style="font-size:12px;color:#64748B">Advance Paid: ₹${(booking.advancePaidMinor / 100).toLocaleString('en-IN')} | Remaining: ₹${(booking.remainingAmountMinor / 100).toLocaleString('en-IN')}</p></div>`,
+        }).catch(() => undefined);
+        sentToEmail = customer.email;
+      }
+
+      await dispatchNotification({
+        userId: String(booking.customerId),
+        event: NOTIFICATION_EVENTS.BOOKING_CONFIRMED,
+        title: `Invoice Ready: ${invoiceNumber}`,
+        body: `Your Tax Invoice for booking ${booking.bookingCode} (₹${totalInr}) has been sent by TankerSeva Admin.`,
+        data: { bookingId: String(booking._id), bookingCode: booking.bookingCode, invoiceNumber },
+      }).catch(() => undefined);
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'SEND_BOOKING_INVOICE',
+        resourceType: 'Booking',
+        resourceId: String(booking._id),
+        cityId: String(booking.cityId),
+        afterState: { invoiceNumber, sentToEmail },
+      });
+
+      sendSuccess(
+        res,
+        { invoiceNumber, sentToEmail, sentNotification: true },
+        sentToEmail
+          ? `Invoice ${invoiceNumber} sent to ${sentToEmail} & customer app`
+          : `Invoice ${invoiceNumber} sent to customer app notification`
+      );
     } catch (err) {
       next(err);
     }

@@ -23,9 +23,16 @@ function maskAccountNumber(acc: string): string {
   return `XXXX${acc.slice(-4)}`;
 }
 
+function maskAadhaarOrId(val: string): string {
+  const clean = val.trim();
+  if (clean.length <= 4) return clean;
+  return `XXXX-XXXX-${clean.slice(-4)}`;
+}
+
 export async function onboardSupplier(params: {
   userId?: string;
   onboardingMode: 'SELF' | 'ADMIN';
+  supplierType?: 'INDIVIDUAL_OWNER' | 'MULTIPLE_TANKER_OWNER';
   ownerName: string;
   mobile: string;
   email?: string;
@@ -37,6 +44,7 @@ export async function onboardSupplier(params: {
   zoneIds: string[];
   serviceLocation: { type: 'Point'; coordinates: [number, number] };
   panNumber: string;
+  aadhaarNumber?: string;
   gstNumber?: string;
   bankDetails: {
     accountHolderName: string;
@@ -95,6 +103,9 @@ export async function onboardSupplier(params: {
 
   const profile = await SupplierProfileModel.create({
     userId: user._id,
+    supplierType:
+      params.supplierType ??
+      (params.businessType === 'FLEET' ? 'MULTIPLE_TANKER_OWNER' : 'INDIVIDUAL_OWNER'),
     ownerName: params.ownerName,
     mobile: params.mobile,
     email: params.email,
@@ -107,6 +118,12 @@ export async function onboardSupplier(params: {
     serviceLocation: params.serviceLocation,
     panEncrypted: encryptSensitiveField(params.panNumber.toUpperCase()),
     panMasked: maskPan(params.panNumber.toUpperCase()),
+    ...(params.aadhaarNumber?.trim()
+      ? {
+          aadhaarEncrypted: encryptSensitiveField(params.aadhaarNumber.trim()),
+          aadhaarMasked: maskAadhaarOrId(params.aadhaarNumber.trim()),
+        }
+      : {}),
     gstNumber: params.gstNumber,
     bankDetails: {
       accountHolderName: params.bankDetails.accountHolderName,

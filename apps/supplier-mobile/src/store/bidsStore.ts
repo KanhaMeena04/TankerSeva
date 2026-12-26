@@ -138,14 +138,27 @@ export async function fetchSupplierOpportunities(): Promise<{
   usingPreview: boolean;
 }> {
   try {
-    const res = await supplierHttpClient.get<Array<Record<string, unknown>>>(
-      '/b2b/supplier/opportunities'
-    );
-    const rows = Array.isArray(res?.data) ? res.data : [];
-    if (rows.length === 0) {
+    const [b2bRes, schRes] = await Promise.allSettled([
+      supplierHttpClient.get<Array<Record<string, unknown>>>('/b2b/supplier/opportunities'),
+      supplierHttpClient.get<Array<Record<string, unknown>>>(
+        '/bookings/supplier/scheduled-opportunities'
+      ),
+    ]);
+
+    const b2bRows =
+      b2bRes.status === 'fulfilled' && Array.isArray(b2bRes.value?.data)
+        ? b2bRes.value.data
+        : [];
+    const schRows =
+      schRes.status === 'fulfilled' && Array.isArray(schRes.value?.data)
+        ? schRes.value.data
+        : [];
+
+    if (b2bRows.length === 0 && schRows.length === 0) {
       return { items: PREVIEW_OPPORTUNITIES, usingPreview: true };
     }
-    const mapped: OpportunityRecord[] = rows.map((row, idx) => {
+
+    const mappedContracts: OpportunityRecord[] = b2bRows.map((row, idx) => {
       const id = String(row.id ?? row._id ?? `ctr-${idx}`);
       const contractNumber = String(row.contractNumber ?? `CTR-${id.slice(-6).toUpperCase()}`);
       const categoryRaw = String(row.businessCategory ?? 'SOCIETY').toUpperCase();
@@ -179,7 +192,37 @@ export async function fetchSupplierOpportunities(): Promise<{
         isLiveApi: true,
       };
     });
-    return { items: mapped, usingPreview: false };
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const mappedScheduled: OpportunityRecord[] = schRows.map((row, idx) => {
+      const id = String(row.id ?? `sch-${idx}`);
+      const bookingCode = String(row.bookingCode ?? `SCH-${id.slice(-6).toUpperCase()}`);
+      const scheduledDate = row.scheduledDate ? String(row.scheduledDate) : '';
+      const slotLabel = String(row.scheduledSlotLabel ?? 'Flexible Slot');
+      const tankersPerDay = Number(row.tankersCount ?? 1);
+      const capacityLiters = Number(row.capacityLiters ?? 10000);
+      const expectedRateMinor = Number(row.expectedRateMinor ?? 150000);
+
+      return {
+        id,
+        contractNumber: bookingCode,
+        kind: 'SCHEDULED',
+        category: 'SOCIETY',
+        title: `Scheduled Tanker (${bookingCode})`,
+        location: String(row.location ?? 'City Area'),
+        periodLabel: scheduledDate ? `${scheduledDate} · ${slotLabel}` : slotLabel,
+        durationMonths: 1,
+        tankersPerDay,
+        capacityLiters,
+        deliveryTimeLabel: slotLabel,
+        expectedRateMinor,
+        estimatedMonthlyMinor: expectedRateMinor * tankersPerDay,
+        timeBucket: scheduledDate === todayStr ? 'TODAY' : 'THIS_WEEK',
+        isLiveApi: true,
+      };
+    });
+
+    return { items: [...mappedScheduled, ...mappedContracts], usingPreview: false };
   } catch {
     return { items: PREVIEW_OPPORTUNITIES, usingPreview: true };
   }
@@ -192,6 +235,17 @@ export async function submitBidApiIfLive(
 ): Promise<boolean> {
   if (!opportunity.isLiveApi) return false;
   try {
+    if (opportunity.kind === 'SCHEDULED') {
+      await supplierHttpClient.post(
+        `/bookings/supplier/scheduled-opportunities/${opportunity.id}/bid`,
+        {
+          proposedRateMinor,
+          tankerCount: opportunity.tankersPerDay,
+          notes: notes || undefined,
+        }
+      );
+      return true;
+    }
     await supplierHttpClient.post(`/b2b/supplier/opportunities/${opportunity.id}/bid`, {
       proposedRateMinor,
       notes: notes || undefined,

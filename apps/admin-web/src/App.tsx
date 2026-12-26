@@ -11,7 +11,6 @@ import { DashboardPage } from './pages/DashboardPage';
 import { FinancePage, SubscriptionsPage } from './pages/FinanceAndSubscriptionsPages';
 import {
   AuditLogsPage,
-  CustomersAdminPage,
   SettingsAdminPage,
   SupportAdminPage,
 } from './pages/GovernancePages';
@@ -72,7 +71,6 @@ export function App() {
             <Route path="/cms" element={<CmsManagerPage />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
-            <Route path="/customers" element={<CustomersAdminPage />} />
             <Route path="/support" element={<SupportAdminPage />} />
             <Route path="/admin-users" element={<AdminUsersPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />

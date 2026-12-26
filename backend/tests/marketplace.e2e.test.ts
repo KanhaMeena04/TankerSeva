@@ -53,6 +53,20 @@ describe('TankerSeva Marketplace End-to-End Acceptance Suite (TC-01 to TC-20)', 
     });
     superAdminToken = adminRes.body.data.tokens.accessToken;
 
+    const adminMobileRes = await request(app).post('/api/v1/auth/login').send({
+      identifier: '9999000001',
+      password: 'Admin@12345',
+    });
+    expect(adminMobileRes.status).toBe(200);
+    expect(adminMobileRes.body.data.user.role).toBe('SUPER_ADMIN');
+
+    const adminFullMobileRes = await request(app).post('/api/v1/auth/login').send({
+      identifier: '+919999000001',
+      password: 'Admin@12345',
+    });
+    expect(adminFullMobileRes.status).toBe(200);
+    expect(adminFullMobileRes.body.data.user.role).toBe('SUPER_ADMIN');
+
     const cityAdminRes = await request(app).post('/api/v1/auth/login').send({
       identifier: 'jaipur.admin@tankerseva.in',
       password: 'CityAdmin@123',

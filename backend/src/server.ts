@@ -33,8 +33,10 @@ async function bootstrap(): Promise<void> {
 
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);
-  startBackgroundJobs();
-  startRecurringScheduleWorker();
+  if (env.NODE_ENV !== 'development') {
+    startBackgroundJobs();
+    startRecurringScheduleWorker();
+  }
 
   httpServer.listen(env.PORT, () => {
     logger.info(

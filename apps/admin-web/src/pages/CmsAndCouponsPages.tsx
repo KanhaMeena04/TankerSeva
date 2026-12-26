@@ -1,7 +1,22 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Megaphone, Tag, Trash2 } from 'lucide-react';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+  BadgePercent,
+  Calendar,
+  CheckCircle2,
+  Edit3,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Tag,
+  Ticket,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
+import { DataTable } from '../components/DataTable';
 import { adminApi } from '../services/api';
 
 interface CmsRow {
@@ -74,18 +89,23 @@ export function CmsManagerPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Megaphone className="h-5 w-5 text-brand-primary" />
-        <h1 className="text-xl font-bold text-[#123456]">Banners, FAQs & Dynamic CMS Content</h1>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Banners & CMS"
+        subtitle="Manage promotional banners, FAQs, homepage sections and policy pages."
+        icon={Megaphone}
+        breadcrumb="Banners & CMS"
+      />
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-3 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <select
             value={type}
             onChange={(e) => setType(e.target.value as CmsRow['type'])}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           >
             <option value="BANNER">Promotional Banner</option>
             <option value="HOMEPAGE_SECTION">Homepage Section</option>
@@ -97,12 +117,12 @@ export function CmsManagerPage() {
             placeholder="Unique Slug (e.g. summer-offer-banner)"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           />
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as 'en' | 'hi')}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           >
             <option value="en">English</option>
             <option value="hi">Hindi (हिन्दी)</option>
@@ -112,29 +132,29 @@ export function CmsManagerPage() {
             placeholder="Sort Order"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <input
             required
             placeholder="Title / Question"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           />
           <input
             placeholder="Subtitle / Badge (optional)"
             value={subtitle}
             onChange={(e) => setSubtitle(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           />
           <input
             placeholder="Banner Image URL (optional)"
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl px-3 py-2 text-xs"
           />
         </div>
 
@@ -144,13 +164,13 @@ export function CmsManagerPage() {
           placeholder="Content / Answer / Policy Text..."
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-xl px-3 py-2 text-xs"
         />
 
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="rounded-xl bg-brand-primary px-5 py-2 text-sm font-semibold text-white"
+          className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#053E2F]"
         >
           Save / Publish CMS Content
         </button>
@@ -158,28 +178,34 @@ export function CmsManagerPage() {
 
       <div className="space-y-3">
         {rows.map((row) => (
-          <div key={row.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1 max-w-2xl">
+          <div
+            key={row.id}
+            className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#E2EAE6] bg-white p-4 shadow-card"
+          >
+            <div className="max-w-2xl space-y-1">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-[#D9E8EF] px-2 py-0.5 text-[11px] font-bold text-brand-primary">
+                <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#15803D]">
                   {row.type}
                 </span>
                 <span className="font-mono text-xs text-slate-400">{row.slug}</span>
                 <span className="text-xs text-slate-400">({row.language})</span>
               </div>
-              <div className="font-bold text-[#123456]">{row.title}</div>
-              {row.subtitle && <div className="text-xs font-medium text-[#0878C9]">{row.subtitle}</div>}
-              <p className="text-xs text-slate-600 whitespace-pre-line">{row.body}</p>
+              <div className="font-bold text-[#0F172A]">{row.title}</div>
+              {row.subtitle && (
+                <div className="text-xs font-semibold text-[#059669]">{row.subtitle}</div>
+              )}
+              <p className="whitespace-pre-line text-xs text-slate-600">{row.body}</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => toggleMutation.mutate(row)}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                  row.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                }`}
+                className="focus:outline-none"
               >
-                {row.isActive ? 'Published' : 'Hidden'}
+                <StatusPill
+                  label={row.isActive ? 'Published' : 'Hidden'}
+                  tone={row.isActive ? 'green' : 'slate'}
+                />
               </button>
               <button
                 type="button"
@@ -193,16 +219,16 @@ export function CmsManagerPage() {
                   setLanguage(row.language);
                   setSortOrder(String(row.sortOrder));
                 }}
-                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE6E2] px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Edit
+                <Edit3 className="h-3 w-3" /> Edit
               </button>
               <button
                 type="button"
                 onClick={() => deleteMutation.mutate(row.id)}
-                className="p-1.5 text-red-500 hover:text-red-700"
+                className="rounded-lg bg-rose-50 p-1.5 text-rose-500 hover:bg-rose-100"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -227,6 +253,7 @@ interface CouponRow {
 
 export function CouponsManagerPage() {
   const queryClient = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState('');
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [discountType, setDiscountType] = useState<'PERCENT' | 'FLAT_MINOR'>('FLAT_MINOR');
@@ -248,7 +275,9 @@ export function CouponsManagerPage() {
         title,
         discountType,
         discountValue:
-          discountType === 'FLAT_MINOR' ? Math.round(Number(discountValue) * 100) : Number(discountValue),
+          discountType === 'FLAT_MINOR'
+            ? Math.round(Number(discountValue) * 100)
+            : Number(discountValue),
         minOrderMinor: Math.round(Number(minOrderInr) * 100),
         validFrom: new Date().toISOString(),
         validUntil: new Date(`${validUntil}T23:59:59Z`).toISOString(),
@@ -266,6 +295,112 @@ export function CouponsManagerPage() {
   });
 
   const coupons = (data?.data as unknown as CouponRow[]) ?? [];
+  const activeCount = coupons.filter((c) => c.isActive).length;
+  const totalUses = coupons.reduce((s, c) => s + (c.usedCount ?? 0), 0);
+
+  const filtered = coupons.filter((c) => {
+    if (statusFilter === 'ACTIVE' && !c.isActive) return false;
+    if (statusFilter === 'INACTIVE' && c.isActive) return false;
+    return true;
+  });
+
+  const columns: ColumnDef<CouponRow, unknown>[] = [
+    {
+      accessorKey: 'code',
+      header: 'Coupon Code',
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 font-mono text-xs font-bold text-[#15803D]">
+          <Tag className="h-3 w-3" />
+          {row.original.code}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'title',
+      header: 'Offer Title',
+      cell: ({ row }) => <span className="font-semibold text-[#0F172A]">{row.original.title}</span>,
+    },
+    {
+      header: 'Discount',
+      cell: ({ row }) => (
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+            row.original.discountType === 'PERCENT'
+              ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+              : 'bg-[#DCFCE7] text-[#15803D]'
+          }`}
+        >
+          {row.original.discountType === 'PERCENT'
+            ? `${row.original.discountValue}% Off`
+            : `${formatCurrencyMinor(row.original.discountValue)} Off`}
+        </span>
+      ),
+    },
+    {
+      header: 'Min Order',
+      cell: ({ row }) => (
+        <span className="font-semibold text-[#0F172A]">
+          {formatCurrencyMinor(row.original.minOrderMinor)}
+        </span>
+      ),
+    },
+    {
+      header: 'Used / Limit',
+      cell: ({ row }) => {
+        const limit = row.original.usageLimit || 1;
+        const pct = Math.min(100, Math.round((row.original.usedCount / limit) * 100));
+        return (
+          <div className="w-28 space-y-1">
+            <div className="text-[11px] font-semibold text-slate-700">
+              {row.original.usedCount.toLocaleString('en-IN')} /{' '}
+              {row.original.usageLimit.toLocaleString('en-IN')}
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full bg-[#16A34A]"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Validity',
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <Calendar className="h-3.5 w-3.5 text-slate-400" />
+          Till{' '}
+          {new Date(row.original.validUntil).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          })}
+        </span>
+      ),
+    },
+    {
+      header: 'Status',
+      cell: ({ row }) => (
+        <StatusPill
+          label={row.original.isActive ? 'Active' : 'Inactive'}
+          tone={row.original.isActive ? 'green' : 'slate'}
+        />
+      ),
+    },
+    {
+      header: 'Actions',
+      cell: ({ row }) => (
+        <button
+          type="button"
+          onClick={() => toggleMutation.mutate(row.original)}
+          className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          {row.original.isActive ? 'Disable' : 'Enable'}
+        </button>
+      ),
+    },
+  ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,57 +408,157 @@ export function CouponsManagerPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Tag className="h-5 w-5 text-brand-primary" />
-        <h1 className="text-xl font-bold text-[#123456]">Coupons & Promotional Offers</h1>
+    <div className="space-y-5">
+      <PageHeader
+        title="Coupons & Offers"
+        subtitle="Create and manage discount coupons, promotional offers and special campaigns for customers."
+        icon={Tag}
+        breadcrumb="Coupons & Offers"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Coupons" value={coupons.length} tone="green" icon={Ticket} />
+        <StatCard
+          label="Active Coupons"
+          value={activeCount}
+          tone="blue"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Total Uses"
+          value={totalUses.toLocaleString('en-IN')}
+          tone="amber"
+          icon={Users}
+        />
+        <StatCard
+          label="Offer Campaigns"
+          value={coupons.filter((c) => c.discountType === 'PERCENT').length}
+          tone="purple"
+          icon={BadgePercent}
+        />
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm grid grid-cols-2 sm:grid-cols-6 gap-3">
-        <input required placeholder="Code (SAVE100)" value={code} onChange={(e) => setCode(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
-        <input required placeholder="Offer Title" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <select value={discountType} onChange={(e) => setDiscountType(e.target.value as 'PERCENT' | 'FLAT_MINOR')} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          <option value="FLAT_MINOR">Flat INR</option>
-          <option value="PERCENT">Percent %</option>
-        </select>
-        <input required type="number" placeholder={discountType === 'FLAT_MINOR' ? 'Discount INR' : 'Discount %'} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <input required type="number" placeholder="Min Order INR" value={minOrderInr} onChange={(e) => setMinOrderInr(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <input required type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <div className="col-span-2 sm:col-span-6">
-          <button type="submit" disabled={createMutation.isPending} className="rounded-xl bg-brand-primary px-5 py-2 text-sm font-semibold text-white">
-            Create Coupon
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card"
+      >
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#DFF6EA] text-[#059669]">
+            <Plus className="h-4 w-4" />
+          </div>
+          <h2 className="text-sm font-extrabold text-[#0F172A]">Create / Update Coupon</h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Coupon Code *</label>
+            <input
+              required
+              placeholder="e.g. SAVE100"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs uppercase"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Offer Title *</label>
+            <input
+              required
+              placeholder="e.g. Flat ₹100 Off on First Tanker"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Discount Type *
+            </label>
+            <select
+              value={discountType}
+              onChange={(e) => setDiscountType(e.target.value as 'PERCENT' | 'FLAT_MINOR')}
+              className="w-full rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="FLAT_MINOR">Flat INR</option>
+              <option value="PERCENT">Percent %</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              {discountType === 'FLAT_MINOR' ? 'Discount Value (₹) *' : 'Discount (%) *'}
+            </label>
+            <input
+              required
+              type="number"
+              value={discountValue}
+              onChange={(e) => setDiscountValue(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Min Order Value (₹) *
+            </label>
+            <input
+              required
+              type="number"
+              value={minOrderInr}
+              onChange={(e) => setMinOrderInr(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Valid Till *</label>
+            <input
+              required
+              type="date"
+              value={validUntil}
+              onChange={(e) => setValidUntil(e.target.value)}
+              className="w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="submit"
+            disabled={createMutation.isPending}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#053E2F]"
+          >
+            <Plus className="h-3.5 w-3.5" /> Create Coupon
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCode('');
+              setTitle('');
+              setDiscountValue('100');
+              setMinOrderInr('500');
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
           </button>
         </div>
       </form>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {coupons.map((c) => (
-          <div key={c.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-base font-bold text-brand-primary">{c.code}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
-                  {c.isActive ? 'Active' : 'Disabled'}
-                </span>
-              </div>
-              <div className="mt-1 text-sm font-semibold text-[#123456]">{c.title}</div>
-              <div className="mt-1 text-xs text-slate-500">
-                Value: {c.discountType === 'PERCENT' ? `${c.discountValue}%` : formatCurrencyMinor(c.discountValue)} · Min Order: {formatCurrencyMinor(c.minOrderMinor)}
-              </div>
-              <div className="text-xs text-slate-400">
-                Used {c.usedCount}/{c.usageLimit} · Valid till {new Date(c.validUntil).toLocaleDateString()}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => toggleMutation.mutate(c)}
-              className="rounded-lg border border-slate-300 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              {c.isActive ? 'Disable Coupon' : 'Enable Coupon'}
-            </button>
-          </div>
-        ))}
-      </div>
+      <DataTable
+        columns={columns}
+        data={filtered}
+        searchPlaceholder="Search coupons by code or title..."
+        recordLabel="coupons"
+        toolbar={
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+          >
+            <option value="">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        }
+      />
     </div>
   );
 }

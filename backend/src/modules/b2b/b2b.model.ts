@@ -96,6 +96,9 @@ export interface IB2BQuotation extends Document {
   paymentTerms: string;
   serviceLevelTerms: string;
   backupSupplierArrangement?: string;
+  agreementPdfFileKey?: string;
+  agreementPdfUrl?: string;
+  agreementPdfName?: string;
   validUntil: Date;
   status: B2BQuotationStatus;
   customerRemarks?: string;
@@ -121,6 +124,9 @@ const b2bQuotationSchema = new Schema<IB2BQuotation>(
     paymentTerms: { type: String, required: true },
     serviceLevelTerms: { type: String, required: true },
     backupSupplierArrangement: { type: String },
+    agreementPdfFileKey: { type: String },
+    agreementPdfUrl: { type: String },
+    agreementPdfName: { type: String },
     validUntil: { type: Date, required: true },
     status: {
       type: String,
@@ -157,6 +163,9 @@ export interface IB2BContract extends Document {
   advancePaidMinor: number;
   advancePaidAt?: Date;
   detailsUnlocked: boolean;
+  agreementPdfFileKey?: string;
+  agreementPdfUrl?: string;
+  agreementPdfName?: string;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -189,6 +198,9 @@ const b2bContractSchema = new Schema<IB2BContract>(
     advancePaidMinor: { type: Number, default: 0 },
     advancePaidAt: { type: Date },
     detailsUnlocked: { type: Boolean, default: false },
+    agreementPdfFileKey: { type: String },
+    agreementPdfUrl: { type: String },
+    agreementPdfName: { type: String },
     notes: { type: String },
   },
   { timestamps: true, collection: 'b2b_contracts' }

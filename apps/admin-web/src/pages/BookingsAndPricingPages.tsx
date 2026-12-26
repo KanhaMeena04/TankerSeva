@@ -1,16 +1,48 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Download, Edit3, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  CalendarCheck2,
+  CheckCircle2,
+  Clock,
+  Download,
+  Edit3,
+  Eye,
+  FileText,
+  IndianRupee,
+  Layers,
+  Plus,
+  RotateCcw,
+  Save,
+  Settings,
+  Tag,
+  Trash2,
+  Truck,
+  XCircle,
+  Zap,
+} from 'lucide-react';
 import { TANKER_CAPACITIES } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor, type BookingDTO } from '@tankerseva/shared-types';
+import { HeroBanner, PageHeader, StatCard, StatusPill, type PillTone } from '../components/AdminUi';
+import { BookingDetailDrawer } from '../components/BookingDetailDrawer';
 import { DataTable } from '../components/DataTable';
 import { adminApi, API_BASE_URL, adminTokenStorage } from '../services/api';
+
+function bookingStatusTone(status: string): PillTone {
+  const s = status.toUpperCase();
+  if (s === 'COMPLETED' || s === 'CONFIRMED') return 'green';
+  if (s === 'ALLOCATING' || s === 'IN_TRANSIT' || s === 'DRIVER_ASSIGNED') return 'blue';
+  if (s === 'PENDING' || s === 'ESCALATED') return 'amber';
+  if (s === 'CANCELLED') return 'rose';
+  return 'slate';
+}
 
 export function BookingsControlPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
+  const [selectedBooking, setSelectedBooking] = useState<BookingDTO | null>(null);
 
   const { data } = useQuery({
     queryKey: ['admin-bookings', statusFilter, typeFilter],
@@ -42,45 +74,141 @@ export function BookingsControlPage() {
     URL.revokeObjectURL(url);
   };
 
+  const rows = data?.data.items ?? [];
+  const totalCount = rows.length;
+  const confirmedCount = rows.filter((b) => b.status === 'CONFIRMED').length;
+  const inProgressCount = rows.filter((b) =>
+    ['ALLOCATING', 'IN_TRANSIT', 'DRIVER_ASSIGNED'].includes(b.status)
+  ).length;
+  const cancelledCount = rows.filter((b) => b.status === 'CANCELLED').length;
+  const pct = (n: number) => (totalCount ? `${((n / totalCount) * 100).toFixed(1)}%` : '0%');
+
   const columns: ColumnDef<BookingDTO, unknown>[] = [
-    { accessorKey: 'bookingCode', header: 'Booking Code' },
-    { accessorKey: 'bookingType', header: 'Mode' },
+    {
+      accessorKey: 'bookingCode',
+      header: 'Booking Code',
+      cell: ({ row }) => (
+        <button
+          type="button"
+          onClick={() => setSelectedBooking(row.original)}
+          className="font-mono text-xs font-extrabold text-[#059669] hover:underline"
+        >
+          {row.original.bookingCode}
+        </button>
+      ),
+    },
+    {
+      accessorKey: 'bookingType',
+      header: 'Mode',
+      cell: ({ row }) =>
+        row.original.bookingType === 'INSTANT' ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+            <Zap className="h-3 w-3" /> Instant
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803D]">
+            <Calendar className="h-3 w-3" /> Scheduled
+          </span>
+        ),
+    },
     {
       header: 'Tanker Spec',
       cell: ({ row }) =>
-        row.original.items
-          .map(
-            (i) =>
-              `${i.capacityLiters.toLocaleString('en-IN')} L${i.variant === 'HALF' ? ' (Half)' : ' (Full)'}`
-          )
-          .join(', '),
+        row.original.items.length > 0
+          ? row.original.items
+              .map(
+                (i) =>
+                  `${i.capacityLiters.toLocaleString('en-IN')} L${i.variant === 'HALF' ? ' (Half)' : ' (Full)'}`
+              )
+              .join(', ')
+          : '—',
     },
-    { accessorKey: 'status', header: 'Status' },
     {
-      header: 'Total',
-      cell: ({ row }) => formatCurrencyMinor(row.original.totalAmountMinor),
+      accessorKey: 'status',
+      header: 'Status',
+      cell: ({ row }) => (
+        <StatusPill
+          label={row.original.status.replace(/_/g, ' ')}
+          tone={bookingStatusTone(row.original.status)}
+        />
+      ),
+    },
+    {
+      header: 'Total (₹)',
+      cell: ({ row }) => (
+        <span className="font-bold text-[#0F172A]">
+          {formatCurrencyMinor(row.original.totalAmountMinor)}
+        </span>
+      ),
     },
     {
       header: 'Items & Allocation',
+      cell: ({ row }) =>
+        row.original.items.length === 0 ? (
+          <span className="text-slate-400">—</span>
+        ) : (
+          <div className="space-y-1">
+            {row.original.items.map((item) => (
+              <div key={item.id} className="flex items-center gap-2 text-[11px]">
+                <span className="rounded-full bg-[#E8F6EE] px-2.5 py-0.5 font-semibold text-[#065F46]">
+                  {item.capacityLiters.toLocaleString('en-IN')} L (
+                  {item.variant === 'HALF' ? 'Half' : 'Full'}): {item.status}
+                </span>
+                {(item.status === 'CONFIRMED' || item.status === 'ESCALATED') && (
+                  <button
+                    type="button"
+                    onClick={() => autoAllocateMutation.mutate(item.id)}
+                    className="rounded-lg bg-[#064E3B] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#053E2F]"
+                  >
+                    Auto-Dispatch
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        ),
+    },
+    {
+      header: 'Booking Date',
+      cell: ({ row }) => {
+        const dt = (row.original as unknown as { createdAt?: string }).createdAt;
+        return dt ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            {new Date(dt).toLocaleString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </span>
+        ) : (
+          '—'
+        );
+      },
+    },
+    {
+      header: 'Actions',
       cell: ({ row }) => (
-        <div className="space-y-1">
-          {row.original.items.map((item) => (
-            <div key={item.id} className="flex items-center gap-2 text-xs">
-              <span>
-                {item.capacityLiters.toLocaleString('en-IN')} L (
-                {item.variant === 'HALF' ? 'Half' : 'Full'}): {item.status}
-              </span>
-              {(item.status === 'CONFIRMED' || item.status === 'ESCALATED') && (
-                <button
-                  type="button"
-                  onClick={() => autoAllocateMutation.mutate(item.id)}
-                  className="rounded bg-brand-primary px-2 py-0.5 text-[11px] font-semibold text-white"
-                >
-                  Auto-Dispatch
-                </button>
-              )}
-            </div>
-          ))}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedBooking(row.original)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#053E2F]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            View
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedBooking(row.original)}
+            title="View & Download / Send Invoice"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] transition hover:bg-[#EAFBF1]"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Invoice
+          </button>
         </div>
       ),
     },
@@ -88,45 +216,85 @@ export function BookingsControlPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-3">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+      <PageHeader
+        title="Bookings & Dispatch"
+        subtitle="Manage, track, and dispatch all water tanker bookings in real time."
+        icon={CalendarCheck2}
+        breadcrumb="Bookings & Dispatch"
+        actions={
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
-            <option value="">All Types</option>
-            <option value="INSTANT">Instant</option>
-            <option value="SCHEDULED">Scheduled</option>
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All Statuses</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="ALLOCATING">Allocating</option>
-            <option value="IN_TRANSIT">In Transit</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="ESCALATED">Escalated</option>
-          </select>
-        </div>
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <Download className="h-4 w-4" />
-          <span>Export CSV</span>
-        </button>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Bookings" value={totalCount} tone="green" icon={CalendarCheck2} />
+        <StatCard
+          label="Confirmed"
+          value={confirmedCount}
+          badge={pct(confirmedCount)}
+          tone="blue"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="In Progress"
+          value={inProgressCount}
+          badge={pct(inProgressCount)}
+          tone="amber"
+          icon={Truck}
+        />
+        <StatCard
+          label="Cancelled"
+          value={cancelledCount}
+          badge={pct(cancelledCount)}
+          tone="rose"
+          icon={XCircle}
+        />
       </div>
 
       <DataTable
         columns={columns}
-        data={data?.data.items ?? []}
-        searchPlaceholder="Search booking code..."
+        data={rows}
+        searchPlaceholder="Search by booking code, customer, mobile..."
+        recordLabel="Records"
+        toolbar={
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="">All Types</option>
+              <option value="INSTANT">Instant</option>
+              <option value="SCHEDULED">Scheduled</option>
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="">All Statuses</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="ALLOCATING">Allocating</option>
+              <option value="IN_TRANSIT">In Transit</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="ESCALATED">Escalated</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+        }
+      />
+
+      <BookingDetailDrawer
+        bookingId={selectedBooking?.id ?? null}
+        initialBooking={selectedBooking}
+        onClose={() => setSelectedBooking(null)}
       />
     </div>
   );
@@ -206,6 +374,7 @@ export function PricingPage() {
     queryKey: ['admin-pricing-rules', cityId],
     queryFn: () => adminApi.admin.listPricingRules(cityId || undefined),
   });
+  const rules = (rulesRes?.data as PricingRuleRow[]) ?? [];
 
   const resetForm = () => {
     setEditingRuleId(null);
@@ -305,7 +474,9 @@ export function PricingPage() {
     setDeliveryTimeLabel(row.deliveryTimeLabel ?? '30 - 45 mins');
     setSupportsHalfTanker(Boolean(row.supportsHalfTanker));
     setBasePriceInr(String((row.basePriceMinor ?? 0) / 100));
-    setHalfPriceInr(String((row.halfBasePriceMinor ?? Math.round((row.basePriceMinor ?? 0) * 0.6)) / 100));
+    setHalfPriceInr(
+      String((row.halfBasePriceMinor ?? Math.round((row.basePriceMinor ?? 0) * 0.6)) / 100)
+    );
     setDeliveryChargeInr(String((row.deliveryChargeMinor ?? 0) / 100));
     setPerKmInr(String((row.perKmChargeMinor ?? 0) / 100));
     setFreeKm(String(row.freeDistanceKm ?? 5));
@@ -321,6 +492,9 @@ export function PricingPage() {
   };
 
   const cityNameMap = new Map(cities.map((c) => [c.id, c.name]));
+  const distinctSizes = new Set(rules.map((r) => r.capacityLiters)).size || 3;
+  const peakRulesCount = rules.filter((r) => r.isPeakHoursActive).length;
+  const defaultPlatformFee = rules[0]?.platformFeeMinor ?? 5000;
 
   const columns: ColumnDef<PricingRuleRow, unknown>[] = [
     {
@@ -331,18 +505,18 @@ export function PricingPage() {
             <img
               src={row.original.imageUrl}
               alt={row.original.title || ''}
-              className="h-10 w-12 rounded-lg object-cover border border-slate-200"
+              className="h-10 w-12 rounded-xl border border-[#DCE6E2] object-cover"
             />
           ) : (
-            <div className="h-10 w-12 rounded-lg bg-[#D8F5F0] flex items-center justify-center text-[10px] font-bold text-[#123456]">
+            <div className="flex h-10 w-12 items-center justify-center rounded-xl bg-[#E8F6EE] text-[11px] font-extrabold text-[#064E3B]">
               {row.original.capacityLiters / 1000} KL
             </div>
           )}
           <div>
-            <div className="font-bold text-[#123456]">
-              {row.original.capacityLiters.toLocaleString('en-IN')} L{' '}
+            <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+              {row.original.capacityLiters.toLocaleString('en-IN')} L
               {row.original.badge && (
-                <span className="ml-1 rounded-full bg-[#D8F5F0] px-2 py-0.5 text-[10px] font-bold text-[#009F9A]">
+                <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
                   {row.original.badge}
                 </span>
               )}
@@ -359,12 +533,12 @@ export function PricingPage() {
     {
       header: 'Full / Half Base Price',
       cell: ({ row }) => (
-        <div className="text-xs space-y-0.5">
-          <div className="font-bold text-[#123456]">
+        <div className="space-y-0.5 text-xs">
+          <div className="font-bold text-[#0F172A]">
             Full: {formatCurrencyMinor(row.original.basePriceMinor)}
           </div>
           {row.original.supportsHalfTanker && row.original.halfBasePriceMinor ? (
-            <div className="text-[#0878C9] font-semibold">
+            <div className="font-semibold text-[#059669]">
               Half: {formatCurrencyMinor(row.original.halfBasePriceMinor)}
             </div>
           ) : (
@@ -376,10 +550,11 @@ export function PricingPage() {
     {
       header: 'Delivery & Platform',
       cell: ({ row }) => (
-        <div className="text-xs text-slate-600 space-y-0.5">
+        <div className="space-y-0.5 text-xs text-slate-600">
           <div>
             Delivery: {formatCurrencyMinor(row.original.deliveryChargeMinor ?? 0)} +{' '}
-            {formatCurrencyMinor(row.original.perKmChargeMinor)}/km (&gt;{row.original.freeDistanceKm}km)
+            {formatCurrencyMinor(row.original.perKmChargeMinor)}/km (&gt;
+            {row.original.freeDistanceKm}km)
           </div>
           <div>Platform Fee: {formatCurrencyMinor(row.original.platformFeeMinor)}</div>
         </div>
@@ -389,14 +564,15 @@ export function PricingPage() {
       header: 'Peak Hour Charge',
       cell: ({ row }) => (
         <div className="text-xs">
-          <div>
-            {row.original.peakMultiplier}x · +{formatCurrencyMinor(row.original.peakHourChargeMinor ?? 0)}
+          <div className="font-semibold text-[#0F172A]">
+            {row.original.peakMultiplier}x +{' '}
+            {formatCurrencyMinor(row.original.peakHourChargeMinor ?? 0)}
           </div>
           <span
-            className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
               row.original.isPeakHoursActive
-                ? 'bg-amber-100 text-amber-800'
-                : 'bg-slate-100 text-slate-500'
+                ? 'bg-[#FEF3C7] text-[#B45309]'
+                : 'bg-[#DBEAFE] text-[#1D4ED8]'
             }`}
           >
             {row.original.isPeakHoursActive ? 'Peak Active' : 'Normal Hours'}
@@ -405,33 +581,37 @@ export function PricingPage() {
       ),
     },
     {
-      header: 'Status & Actions',
+      header: 'Status',
+      cell: ({ row }) => (
+        <button
+          type="button"
+          onClick={() => toggleActiveMutation.mutate(row.original)}
+          className="focus:outline-none"
+        >
+          <StatusPill
+            label={row.original.isActive ? 'Active' : 'Paused'}
+            tone={row.original.isActive ? 'green' : 'slate'}
+          />
+        </button>
+      ),
+    },
+    {
+      header: 'Actions',
       cell: ({ row }) => {
         const rid = row.original.id || row.original._id || '';
         return (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => toggleActiveMutation.mutate(row.original)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                row.original.isActive
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-slate-200 text-slate-600'
-              }`}
-            >
-              {row.original.isActive ? 'Active' : 'Paused'}
-            </button>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => loadIntoForm(row.original)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Edit3 className="h-3 w-3" /> Edit
             </button>
             <button
               type="button"
               onClick={() => deleteMutation.mutate(rid)}
-              className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+              className="rounded-lg border border-rose-100 bg-rose-50/70 p-1.5 text-rose-500 hover:bg-rose-100"
               title="Delete Rule"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -448,54 +628,86 @@ export function PricingPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-[#D9E8EF] bg-[#F2FAFD] p-5">
-        <h1 className="text-xl font-bold text-[#123456]">
-          Tanker Catalog, Dynamic Pricing, Delivery &amp; Peak Hour Controls
-        </h1>
-        <p className="mt-1 text-xs text-slate-600">
-          Everything configured here (3,000 L / 6,000 L Half &amp; Full / 10,000 L Half &amp; Full,
-          prices, card titles, images, delivery times, delivery charges, platform fees, and peak
-          hour charges) syncs identically to both the <strong>Customer App</strong> and{' '}
-          <strong>Customer Website</strong>.
-        </p>
+    <div className="space-y-5">
+      <PageHeader
+        title="Pricing Rules"
+        subtitle="Configure tanker catalog, dynamic pricing, delivery and peak hour controls."
+        icon={Tag}
+        breadcrumb="Pricing Rules"
+      />
+
+      <HeroBanner
+        title="Tanker Catalog, Dynamic Pricing, Delivery & Peak Hour Controls"
+        subtitle="Everything configured here (3,000 L / 6,000 L Half & Full / 10,000 L Half & Full, prices, card titles, images, delivery times, delivery charges, platform fees, and peak hour charges) syncs identically to both the Customer App and Customer Website."
+        icon={Settings}
+        variant="tanker"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Rules" value={rules.length} tone="green" icon={Layers} />
+        <StatCard
+          label="Tanker Sizes"
+          value={distinctSizes}
+          sub="3,000 L, 6,000 L, 10,000 L"
+          tone="blue"
+          icon={Truck}
+        />
+        <StatCard
+          label="Peak Hour Rules"
+          value={peakRulesCount}
+          sub="Active peak rules"
+          tone="amber"
+          icon={Clock}
+        />
+        <StatCard
+          label="Platform Fee"
+          value={formatCurrencyMinor(defaultPlatformFee)}
+          sub="Default"
+          tone="purple"
+          icon={IndianRupee}
+        />
       </div>
 
       {savedBanner && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-3 text-xs font-semibold text-[#065F46]">
           {savedBanner}
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+        className="space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#123456]">
-            {editingRuleId ? 'Edit Existing Tanker Pricing Rule' : 'Create / Update Tanker Rule'}
-          </h2>
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#064E3B] text-white">
+              <Plus className="h-4 w-4" />
+            </div>
+            <h2 className="text-sm font-extrabold text-[#0F172A]">
+              {editingRuleId ? 'Edit Existing Tanker Pricing Rule' : 'Create / Update Tanker Rule'}
+            </h2>
+          </div>
           {editingRuleId && (
             <button
               type="button"
               onClick={resetForm}
-              className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-600"
+              className="rounded-xl border border-[#DCE6E2] px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
             >
               Cancel Edit
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">City</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">City *</label>
             <select
               value={activeCityId}
               onChange={(e) => {
                 setCityId(e.target.value);
                 setZoneId('');
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             >
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -505,11 +717,11 @@ export function PricingPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Zone (Optional)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Zone (Optional)</label>
             <select
               value={zoneId}
               onChange={(e) => setZoneId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             >
               <option value="">All City (Default Rate)</option>
               {zones.map((z) => (
@@ -520,7 +732,7 @@ export function PricingPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Tanker Size</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Tanker Size *</label>
             <select
               value={capacityLiters}
               onChange={(e) => {
@@ -528,87 +740,101 @@ export function PricingPage() {
                 setCapacityLiters(next);
                 setSupportsHalfTanker(Number(next) >= 6000);
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             >
               {TANKER_CAPACITIES.map((c) => (
                 <option key={c.liters} value={String(c.liters)}>
                   {c.liters.toLocaleString('en-IN')} L ({c.liters / 1000} KL)
-                  {c.supportsHalf ? ' · Half / Full' : ''}
+                  {c.supportsHalf ? ' – Half / Full' : ''}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Time (ETA)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Delivery Time (ETA) *
+            </label>
             <input
               value={deliveryTimeLabel}
               onChange={(e) => setDeliveryTimeLabel(e.target.value)}
-              placeholder="e.g. 30 - 45 mins"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="30 - 45 mins"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Full Tanker Base Price (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Full Tanker Base Price (₹) *
+            </label>
             <input
               type="number"
               required
               value={basePriceInr}
               onChange={(e) => setBasePriceInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Half Tanker Base Price (₹)
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Half Tanker Base Price (₹) *
             </label>
             <input
               type="number"
               disabled={!supportsHalfTanker || Number(capacityLiters) < 6000}
               value={halfPriceInr}
               onChange={(e) => setHalfPriceInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+              className="w-full rounded-xl px-3 py-2 text-xs disabled:bg-slate-100"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Base Delivery Charge (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Base Delivery Charge (₹)
+            </label>
             <input
               type="number"
               value={deliveryChargeInr}
               onChange={(e) => setDeliveryChargeInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Platform Fee (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Platform Fee (₹)
+            </label>
             <input
               type="number"
               value={platformFeeInr}
               onChange={(e) => setPlatformFeeInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Per Km Extra Charge (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Per Km Extra Charge (₹)
+            </label>
             <input
               type="number"
               value={perKmInr}
               onChange={(e) => setPerKmInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Free Distance Radius (km)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Free Distance Radius (km)
+            </label>
             <input
               type="number"
               value={freeKm}
               onChange={(e) => setFreeKm(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Peak Hour Multiplier</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Peak Hour Multiplier
+            </label>
             <input
               type="number"
               step="0.1"
@@ -616,71 +842,83 @@ export function PricingPage() {
               max="5"
               value={peakMultiplier}
               onChange={(e) => setPeakMultiplier(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Peak Hour Flat Charge (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Peak Hour Flat Charge (₹)
+            </label>
             <input
               type="number"
               value={peakHourChargeInr}
               onChange={(e) => setPeakHourChargeInr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Card Title (App &amp; Web)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Card Title (App &amp; Web)
+            </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. 6 KL Water Tanker (6,000 L)"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="6 KL Water Tanker (6,000 L)"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Short Subtitle</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Short Subtitle</label>
             <input
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="Ideal for homes & villas"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Highlight Badge</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Highlight Badge
+            </label>
             <input
               value={badge}
               onChange={(e) => setBadge(e.target.value)}
               placeholder="MOST BOOKED / BESTSELLER"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Tanker Card Image URL</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Tanker Card Image URL
+            </label>
             <input
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Card Description</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Card Description
+            </label>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Verified water supply with measured volume, live GPS & Gate PIN."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Peak Hours Label</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Peak Hours Label
+            </label>
             <input
               value={peakHoursLabel}
               onChange={(e) => setPeakHoursLabel(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div className="flex flex-col justify-end gap-2 pb-1">
@@ -690,6 +928,7 @@ export function PricingPage() {
                   type="checkbox"
                   checked={supportsHalfTanker}
                   onChange={(e) => setSupportsHalfTanker(e.target.checked)}
+                  className="accent-[#064E3B]"
                 />
                 Enable Half / Full Tanker Variant
               </label>
@@ -699,31 +938,42 @@ export function PricingPage() {
                 type="checkbox"
                 checked={isPeakHoursActive}
                 onChange={(e) => setIsPeakHoursActive(e.target.checked)}
+                className="accent-[#064E3B]"
               />
               Apply Peak Hour Flat Charge Now
             </label>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <button
             type="submit"
             disabled={saveRuleMutation.isPending || !activeCityId}
-            className="rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#053E2F] disabled:opacity-50"
           >
+            <Save className="h-3.5 w-3.5" />
             {saveRuleMutation.isPending
               ? 'Saving...'
               : editingRuleId
                 ? 'Update Tanker Pricing & Details'
                 : 'Save New Tanker Pricing Rule'}
           </button>
+          <button
+            type="button"
+            onClick={resetForm}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE6E2] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset
+          </button>
         </div>
       </form>
 
       <DataTable
         columns={columns}
-        data={(rulesRes?.data as PricingRuleRow[]) ?? []}
+        data={rules}
         searchPlaceholder="Search tanker rules..."
+        recordLabel="records"
       />
     </div>
   );

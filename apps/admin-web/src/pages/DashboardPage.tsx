@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Area,
@@ -6,80 +7,88 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import {
+  Calendar,
   CheckCircle2,
-  Clock,
   Crown,
   IndianRupee,
+  Plus,
   RefreshCw,
-  ShieldAlert,
+  TrendingUp,
   Truck,
   Users,
   Wallet,
   XCircle,
 } from 'lucide-react';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { StatCard } from '../components/AdminUi';
 import { adminApi } from '../services/api';
+import { useAdminAuthStore } from '../store/authStore';
 
-function DonutGaugeCard({
-  title,
+function RingGauge({
+  label,
   percent,
   color,
   subtitle,
+  icon: Icon,
 }: {
-  title: string;
+  label: string;
   percent: number;
   color: string;
   subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  const radius = 44;
+  const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-      <div className="w-full text-left text-sm font-bold text-slate-800">{title}</div>
-      <div className="relative my-4 flex h-32 w-32 items-center justify-center">
-        <svg className="h-32 w-32 -rotate-90 transform" viewBox="0 0 108 108">
+    <div className="flex flex-col items-center text-center">
+      <div className="relative flex h-28 w-28 items-center justify-center">
+        <svg className="h-28 w-28 -rotate-90 transform" viewBox="0 0 100 100">
           <circle
-            cx="54"
-            cy="54"
+            cx="50"
+            cy="50"
             r={radius}
             fill="none"
-            stroke="#EEF2F6"
-            strokeWidth="10"
+            stroke="#E5ECE9"
+            strokeWidth="8"
           />
           <circle
-            cx="54"
-            cy="54"
+            cx="50"
+            cy="50"
             r={radius}
             fill="none"
             stroke={color}
-            strokeWidth="10"
+            strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] font-semibold" style={{ color }}>
-            {title.split(' ')[0]}
-          </span>
-          <span className="text-lg font-extrabold text-[#123456]">{clamped}%</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <Icon className="mb-0.5 h-4 w-4 text-slate-500" />
+          <span className="text-[10px] font-semibold text-slate-500">{label}</span>
+          <span className="text-lg font-extrabold leading-tight text-[#0F172A]">{clamped}%</span>
         </div>
       </div>
-      <div className="text-center text-xs font-medium text-slate-500">{subtitle}</div>
+      <div className="mt-2 text-[11px] font-medium text-slate-500">{subtitle}</div>
     </div>
   );
 }
 
 export function DashboardPage() {
+  const user = useAdminAuthStore((s) => s.user);
   const [cityId, setCityId] = useState('');
   const [bookingType, setBookingType] = useState('');
 
@@ -113,39 +122,15 @@ export function DashboardPage() {
   const cancelRate = totalOrderVolume > 0 ? (cancelledBookings / totalOrderVolume) * 100 : 0;
   const fleetAvailRate = totalTankers > 0 ? (availableTankers / totalTankers) * 100 : 0;
 
-  const primaryCards = [
-    {
-      label: 'Total Customers',
-      value: totalCustomers.toLocaleString('en-IN'),
-      sub: `${kpis.todayBookings ?? 0} bookings today`,
-      icon: Users,
-      iconBg: 'bg-[#D9E8EF]/70 text-[#0878C9]',
-      subColor: 'text-emerald-600',
-    },
-    {
-      label: 'Completed Orders',
-      value: completedBookings.toLocaleString('en-IN'),
-      sub: `${activeDeliveries} active deliveries now`,
-      icon: CheckCircle2,
-      iconBg: 'bg-emerald-50 text-emerald-600',
-      subColor: 'text-emerald-600',
-    },
-    {
-      label: 'Pending Suppliers',
-      value: pendingSuppliers.toLocaleString('en-IN'),
-      sub: `${kpis.totalSuppliers ?? 0} total suppliers`,
-      icon: Clock,
-      iconBg: 'bg-amber-50 text-amber-600',
-      subColor: 'text-amber-600',
-    },
-    {
-      label: 'Cancelled Orders',
-      value: cancelledBookings.toLocaleString('en-IN'),
-      sub: `${kpis.instantBookings ?? 0} instant / ${kpis.scheduledBookings ?? 0} scheduled`,
-      icon: XCircle,
-      iconBg: 'bg-rose-50 text-rose-600',
-      subColor: 'text-rose-600',
-    },
+  const firstName = (user?.name || 'Admin').split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+
+  const donutData = [
+    { name: 'Fleet Ready', value: availableTankers || 1, display: availableTankers, pct: Math.round(fleetAvailRate), color: '#059669' },
+    { name: 'Cancelled', value: cancelledBookings, display: cancelledBookings, pct: Math.round(cancelRate), color: '#EF4444' },
+    { name: 'In Progress', value: activeDeliveries, display: activeDeliveries, pct: totalOrderVolume ? Math.round((activeDeliveries / totalOrderVolume) * 100) : 0, color: '#CBD5E1' },
+    { name: 'Completed', value: completedBookings, display: completedBookings, pct: Math.round(completionRate), color: '#94A3B8' },
   ];
 
   const financeRows = [
@@ -153,31 +138,25 @@ export function DashboardPage() {
       label: 'Platform Commission',
       value: formatCurrencyMinor(kpis.platformRevenueMinor ?? 0),
       icon: IndianRupee,
-      badge: 'bg-[#D9E8EF]/70 text-[#0878C9]',
+      badge: 'bg-[#DBEAFE] text-[#2563EB]',
     },
     {
       label: 'Supplier Payables',
       value: formatCurrencyMinor(kpis.supplierPayablesMinor ?? 0),
       icon: Wallet,
-      badge: 'bg-emerald-50 text-emerald-600',
+      badge: 'bg-[#DCFCE7] text-[#15803D]',
     },
     {
       label: 'Processed Refunds',
       value: formatCurrencyMinor(kpis.refundsMinor ?? 0),
       icon: RefreshCw,
-      badge: 'bg-rose-50 text-rose-600',
+      badge: 'bg-[#FEE2E2] text-[#DC2626]',
     },
     {
       label: 'Active Subscriptions',
       value: String(kpis.activeSubscriptionsCount ?? 0),
       icon: Crown,
-      badge: 'bg-amber-50 text-amber-600',
-    },
-    {
-      label: 'Fleet Ready / Total',
-      value: `${availableTankers} / ${totalTankers}`,
-      icon: Truck,
-      badge: 'bg-[#D9E8EF]/60 text-[#0878C9]',
+      badge: 'bg-[#FEF3C7] text-[#D97706]',
     },
   ];
 
@@ -187,195 +166,330 @@ export function DashboardPage() {
     gbvInr: Math.round(c.gbvMinor / 100),
   }));
 
+  const barColors = ['#047857', '#4ADE80', '#10B981', '#065F46', '#34D399'];
+
   return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={cityId}
-            onChange={(e) => setCityId(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-medium text-slate-700"
-          >
-            <option value="">All Assigned Cities</option>
-            {(citiesRes?.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+    <div className="space-y-5">
+      {/* Greeting & Quick Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A]">
+            {greeting}, {firstName} <span aria-hidden="true">👋</span>
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-slate-500">
+            Here&apos;s what&apos;s happening with TankerSeva today.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex items-center">
+            <Calendar className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-500" />
+            <select
+              value={cityId}
+              onChange={(e) => setCityId(e.target.value)}
+              className="rounded-xl border border-[#DCE6E2] bg-white py-2 pl-9 pr-3 text-xs font-semibold text-slate-700"
+            >
+              <option value="">All Assigned Cities</option>
+              {(citiesRes?.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <select
             value={bookingType}
             onChange={(e) => setBookingType(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-medium text-slate-700"
+            className="rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-700"
           >
             <option value="">All Booking Types</option>
             <option value="INSTANT">Instant</option>
             <option value="SCHEDULED">Scheduled</option>
           </select>
-        </div>
 
-        {(cityId || bookingType) && (
-          <button
-            type="button"
-            onClick={() => {
-              setCityId('');
-              setBookingType('');
-            }}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          <Link
+            to="/bookings"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#053E2F]"
           >
-            Reset Filters
-          </button>
-        )}
+            <Plus className="h-4 w-4" />
+            Create Booking
+          </Link>
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-sm text-slate-400">
-          Loading Control Tower metrics...
+        <div className="rounded-2xl border border-[#E2EAE6] bg-white p-12 text-center text-sm text-slate-400">
+          Loading dashboard metrics...
         </div>
       ) : (
         <>
-          {/* Row 1: 2x2 KPI Cards + Operations & Finance Summary */}
+          {/* Row 1: 4 Pastel KPI Cards */}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Total Customers"
+              value={totalCustomers.toLocaleString('en-IN')}
+              badge={`${kpis.todayBookings ?? 0} today`}
+              sub={`${kpis.todayBookings ?? 0} bookings today`}
+              tone="green"
+              icon={Users}
+            />
+            <StatCard
+              label="Completed Orders"
+              value={completedBookings.toLocaleString('en-IN')}
+              badge={`${Math.round(completionRate)}%`}
+              sub={`${activeDeliveries} active deliveries now`}
+              tone="blue"
+              icon={CheckCircle2}
+            />
+            <StatCard
+              label="Pending Suppliers"
+              value={pendingSuppliers.toLocaleString('en-IN')}
+              badge={`${kpis.totalSuppliers ?? 0} total`}
+              sub={`${kpis.totalSuppliers ?? 0} total suppliers`}
+              tone="amber"
+              icon={Truck}
+            />
+            <StatCard
+              label="Cancelled Orders"
+              value={cancelledBookings.toLocaleString('en-IN')}
+              badge={`${Math.round(cancelRate)}%`}
+              sub={`${kpis.instantBookings ?? 0} instant / ${kpis.scheduledBookings ?? 0} scheduled`}
+              tone="rose"
+              icon={XCircle}
+            />
+          </div>
+
+          {/* Row 2: Booking Overview Donut | Key Performance Rings | Finance & Fleet Snapshot */}
           <div className="grid gap-5 lg:grid-cols-12">
-            <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
-              {primaryCards.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <div
-                    key={card.label}
-                    className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition hover:shadow-md"
-                  >
-                    <div
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${card.iconBg}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="mt-4 text-xs font-medium text-slate-500">{card.label}</div>
-                    <div className="mt-1 text-3xl font-extrabold tracking-tight text-[#123456]">
-                      {card.value}
-                    </div>
-                    <div className={`mt-2 text-xs font-medium ${card.subColor}`}>{card.sub}</div>
+            {/* Booking Overview */}
+            <div className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-4">
+              <h2 className="text-sm font-extrabold text-[#0F172A]">Booking Overview</h2>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap">
+                <div className="relative h-40 w-40 shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={donutData.filter((d) => d.value > 0)}
+                        dataKey="value"
+                        innerRadius={48}
+                        outerRadius={68}
+                        paddingAngle={2}
+                        strokeWidth={0}
+                      >
+                        {donutData
+                          .filter((d) => d.value > 0)
+                          .map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-[11px] font-medium text-slate-500">Total</span>
+                    <span className="text-2xl font-extrabold text-[#0F172A]">
+                      {totalOrderVolume || availableTankers}
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-400">Bookings</span>
                   </div>
-                );
-              })}
+                </div>
+
+                <div className="w-full space-y-2.5">
+                  {donutData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="font-medium">{item.name}</span>
+                      </div>
+                      <span className="font-bold text-[#0F172A]">
+                        {item.display}{' '}
+                        <span className="font-medium text-slate-400">({item.pct}%)</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] lg:col-span-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-                <h2 className="text-sm font-bold text-[#123456]">Finance &amp; Fleet Snapshot</h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                  <ShieldAlert className="h-3 w-3" /> Live
-                </span>
+            {/* Key Performance */}
+            <div className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-5">
+              <h2 className="text-sm font-extrabold text-[#0F172A]">Key Performance</h2>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <RingGauge
+                  label="Delivery Rate"
+                  percent={completionRate}
+                  color="#64748B"
+                  icon={Truck}
+                  subtitle={`${completedBookings} of ${totalOrderVolume} orders`}
+                />
+                <RingGauge
+                  label="Fleet Ready"
+                  percent={fleetAvailRate}
+                  color="#059669"
+                  icon={Truck}
+                  subtitle={`${availableTankers} of ${totalTankers} tankers`}
+                />
+                <RingGauge
+                  label="Cancel Rate"
+                  percent={cancelRate}
+                  color="#EF4444"
+                  icon={XCircle}
+                  subtitle={`${cancelledBookings} cancelled`}
+                />
               </div>
-              <div className="mt-3 divide-y divide-slate-100">
+            </div>
+
+            {/* Finance & Fleet Snapshot */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-3">
+              <h2 className="text-sm font-extrabold text-[#0F172A]">Finance &amp; Fleet Snapshot</h2>
+              <div className="mt-3 space-y-2.5">
                 {financeRows.map((row) => {
                   const Icon = row.icon;
                   return (
-                    <div key={row.label} className="flex items-center justify-between py-3">
-                      <div className="flex items-center gap-3">
+                    <div key={row.label} className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${row.badge}`}
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${row.badge}`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-3.5 w-3.5" />
                         </div>
-                        <span className="text-xs font-semibold text-slate-600">{row.label}</span>
+                        <span className="truncate text-xs font-medium text-slate-600">
+                          {row.label}
+                        </span>
                       </div>
-                      <span className="text-sm font-bold text-[#123456]">{row.value}</span>
+                      <span className="shrink-0 text-xs font-extrabold text-[#0F172A]">
+                        {row.value}
+                      </span>
                     </div>
                   );
                 })}
               </div>
+
+              <div className="mt-4 flex items-center justify-between rounded-xl bg-[#E8F6EE] px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#DCFCE7] text-[#059669]">
+                    <Truck className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-bold text-[#0F2A1F]">Fleet Ready / Total</span>
+                </div>
+                <span className="text-sm font-extrabold text-[#064E3B]">
+                  {availableTankers} / {totalTankers}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Row 2: 3 Donut Gauges + Gross Booking Value Area Chart */}
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            <DonutGaugeCard
-              title="Delivery Rate"
-              percent={completionRate}
-              color="#0878C9"
-              subtitle={`${completedBookings} completed of ${totalOrderVolume} orders`}
-            />
-            <DonutGaugeCard
-              title="Fleet Ready Rate"
-              percent={fleetAvailRate}
-              color="#0878C9"
-              subtitle={`${availableTankers} available of ${totalTankers} tankers`}
-            />
-            <DonutGaugeCard
-              title="Cancel Rate"
-              percent={cancelRate}
-              color="#F43F5E"
-              subtitle={`${cancelledBookings} cancelled bookings`}
-            />
-
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          {/* Row 3: City-Wise Bar Chart + Gross Booking Value Area Chart */}
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-7">
               <div>
-                <div className="text-xs font-medium text-slate-500">Gross Booking Value</div>
-                <div className="mt-1 text-2xl font-extrabold tracking-tight text-[#123456]">
-                  {formatCurrencyMinor(kpis.grossBookingValueMinor ?? 0)}
+                <h2 className="text-sm font-extrabold text-[#0F172A]">
+                  City-Wise Booking Performance
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Live booking volume and gross booking value (₹) across active cities
+                </p>
+              </div>
+              <div className="mt-4 h-60 w-full">
+                {chartData.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                    No city performance data available yet.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData} margin={{ top: 20, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E5ECE9" vertical={false} />
+                      <XAxis
+                        dataKey="cityName"
+                        tick={{ fontSize: 12, fill: '#334155', fontWeight: 600 }}
+                        axisLine={{ stroke: '#CBD5E1' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: '#64748B' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        formatter={(val: number) => `₹${val.toLocaleString('en-IN')}`}
+                        contentStyle={{
+                          borderRadius: '12px',
+                          borderColor: '#DCE6E2',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <Bar dataKey="gbvInr" name="GBV (₹)" radius={[8, 8, 0, 0]} maxBarSize={120}>
+                        {chartData.map((entry, idx) => (
+                          <Cell
+                            key={entry.cityName}
+                            fill={barColors[idx % barColors.length]}
+                          />
+                        ))}
+                        <LabelList
+                          dataKey="gbvInr"
+                          position="top"
+                          formatter={(val: number) => `₹${val.toLocaleString('en-IN')}`}
+                          style={{ fontSize: 12, fontWeight: 700, fill: '#0F172A' }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-sm font-extrabold text-[#0F172A]">Gross Booking Value</div>
+                  <div className="mt-1 text-3xl font-extrabold tracking-tight text-[#0F172A]">
+                    {formatCurrencyMinor(kpis.grossBookingValueMinor ?? 0)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
+                    <TrendingUp className="h-3 w-3" /> Live
+                  </span>
+                  <div className="mt-1 text-[10px] font-medium text-slate-400">
+                    across {chartData.length} active {chartData.length === 1 ? 'city' : 'cities'}
+                  </div>
                 </div>
               </div>
-              <div className="mt-3 h-36 w-full">
+              <div className="mt-4 h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData}>
                     <defs>
-                      <linearGradient id="gbvFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0878C9" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#0878C9" stopOpacity={0} />
+                      <linearGradient id="gbvFillEmerald" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.32} />
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="cityName" hide />
-                    <Tooltip />
+                    <Tooltip
+                      formatter={(val: number) => `₹${val.toLocaleString('en-IN')}`}
+                      contentStyle={{
+                        borderRadius: '12px',
+                        borderColor: '#DCE6E2',
+                        fontSize: '12px',
+                      }}
+                    />
                     <Area
                       type="monotone"
                       dataKey="gbvInr"
-                      stroke="#0878C9"
+                      stroke="#059669"
                       strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#fff', stroke: '#059669', strokeWidth: 2 }}
                       fillOpacity={1}
-                      fill="url(#gbvFill)"
+                      fill="url(#gbvFillEmerald)"
                       name="GBV (₹)"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-          </div>
-
-          {/* Row 3: City-Wise Performance Bar Chart */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-bold text-[#123456]">
-                  City-Wise Booking Performance
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Live booking volume and gross booking value (₹) across active cities
-                </p>
-              </div>
-            </div>
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="cityName" tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <Tooltip />
-                  <Bar
-                    dataKey="bookings"
-                    fill="#0878C9"
-                    name="Bookings"
-                    radius={[6, 6, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="gbvInr"
-                    fill="#10B981"
-                    name="GBV (₹)"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
             </div>
           </div>
         </>

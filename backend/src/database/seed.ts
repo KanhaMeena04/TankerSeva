@@ -294,14 +294,18 @@ export async function seedDatabase(): Promise<void> {
 
   // 6. Users (Super Admin, City Admin Jaipur, Customer, Approved Supplier + Fleet + Driver)
   await UserModel.findOneAndUpdate(
-    { mobile: '+919999000001', role: USER_ROLES.SUPER_ADMIN },
+    { $or: [{ mobile: '+919999000001' }, { email: 'superadmin@tankerseva.in' }] },
     {
-      $setOnInsert: {
+      $set: {
         mobile: '+919999000001',
         email: 'superadmin@tankerseva.in',
         name: 'Vikram Rathore (Super Admin)',
         role: USER_ROLES.SUPER_ADMIN,
         passwordHash: await hashPassword('Admin@12345'),
+        isActive: true,
+        isBlocked: false,
+        isDeleted: false,
+        deletedAt: undefined,
       },
     },
     { upsert: true }

@@ -1,80 +1,327 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
-import type { CityDTO } from '@tankerseva/shared-types';
-import { DataTable } from '../components/DataTable';
-import { adminApi } from '../services/api';
+import {
+  Building2,
+  Calendar,
+  Crosshair,
+  Edit3,
+  Layers,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { formatCurrencyMinor, type CityDTO } from '@tankerseva/shared-types';
+import { PageHeader, StatusPill, type PillTone } from '../components/AdminUi';
+import {
+  INDORE_DEFAULT,
+  ServiceAreaMapPicker,
+  type GeoPickedAddress,
+} from '../components/ServiceAreaMapPicker';
+import { adminApi, adminHttpClient } from '../services/api';
+
+interface ZoneRow {
+  id: string;
+  cityId: string;
+  cityName?: string;
+  cityCode?: string;
+  cityState?: string;
+  name: string;
+  code: string;
+  state?: string;
+  district?: string;
+  village?: string;
+  pincode?: string;
+  baseFeeMinor?: number;
+  minOrderMinor?: number;
+  peakSurgeMinor?: number;
+  isActive: boolean;
+  radiusKm: number;
+  maxBookingsPerSlot: number;
+  center?: { type: 'Point'; coordinates: [number, number] };
+  geofencePolygon?: { type: 'Polygon'; coordinates: number[][][] };
+}
+
+type PageTab = 'zones' | 'cities' | 'slots';
+
+function stateTone(state: string): PillTone {
+  const s = (state || '').toLowerCase();
+  if (s.includes('karnataka')) return 'blue';
+  if (s.includes('madhya')) return 'purple';
+  if (s.includes('rajasthan')) return 'amber';
+  if (s.includes('haryana')) return 'green';
+  return 'green';
+}
+
+function makeCode(prefix: string, fallback = 'AREA') {
+  const clean = prefix
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 14);
+  return clean || `${fallback}-${Math.floor(100 + Math.random() * 899)}`;
+}
 
 export function CitiesPage() {
   const queryClient = useQueryClient();
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [stateName, setStateName] = useState('');
-  const [lon, setLon] = useState('75.7873');
-  const [lat, setLat] = useState('26.9124');
-  const [instantAdv, setInstantAdv] = useState('20');
-  const [schedAdv, setSchedAdv] = useState('50');
-  const [commPct, setCommPct] = useState('10');
-  const [selectedCityId, setSelectedCityId] = useState('');
-  const [zoneName, setZoneName] = useState('');
-  const [zoneCode, setZoneCode] = useState('');
-  const [zoneRadiusKm, setZoneRadiusKm] = useState('12');
-  const [zonePolygonInput, setZonePolygonInput] = useState('');
-  const [maxSlotCap, setMaxSlotCap] = useState('50');
-  const [blackoutDatesInput, setBlackoutDatesInput] = useState('');
-  const [cutoffMins, setCutoffMins] = useState('120');
+  const [tab, setTab] = useState<PageTab>('zones');
+  const [toast, setToast] = useState<string | null>(null);
 
-  const { data } = useQuery({
+  // Zone / Service Area modal
+  const [zoneModalOpen, setZoneModalOpen] = useState(false);
+  const [editingZone, setEditingZone] = useState<ZoneRow | null>(null);
+  const [zoneGpsSignal, setZoneGpsSignal] = useState(0);
+  const [zCityId, setZCityId] = useState('');
+  const [zState, setZState] = useState('');
+  const [zDistrict, setZDistrict] = useState('');
+  const [zCityName, setZCityName] = useState('');
+  const [zName, setZName] = useState('');
+  const [zCode, setZCode] = useState('');
+  const [zVillage, setZVillage] = useState('');
+  const [zPincode, setZPincode] = useState('');
+  const [zLat, setZLat] = useState(INDORE_DEFAULT.lat);
+  const [zLng, setZLng] = useState(INDORE_DEFAULT.lng);
+  const [zRadiusKm, setZRadiusKm] = useState(25);
+  const [zBaseFeeInr, setZBaseFeeInr] = useState('30');
+  const [zMinOrderInr, setZMinOrderInr] = useState('100');
+  const [zPeakSurgeInr, setZPeakSurgeInr] = useState('0');
+  const [zMaxSlotCap, setZMaxSlotCap] = useState('50');
+
+  // City modal
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [cityGpsSignal, setCityGpsSignal] = useState(0);
+  const [cName, setCName] = useState('');
+  const [cCode, setCCode] = useState('');
+  const [cState, setCState] = useState('');
+  const [cLat, setCLat] = useState(INDORE_DEFAULT.lat);
+  const [cLng, setCLng] = useState(INDORE_DEFAULT.lng);
+  const [cRadiusKm, setCRadiusKm] = useState(25);
+  const [cInstantAdv, setCInstantAdv] = useState('20');
+  const [cSchedAdv, setCSchedAdv] = useState('50');
+  const [cCommPct, setCCommPct] = useState('10');
+
+  // Slot rules state
+  const [slotCityId, setSlotCityId] = useState('');
+  const [maxSlotCap, setMaxSlotCap] = useState('50');
+  const [cutoffMins, setCutoffMins] = useState('120');
+  const [blackoutDatesInput, setBlackoutDatesInput] = useState('');
+
+  const {
+    data: citiesRes,
+    isFetching: fetchingCities,
+    refetch: refetchCities,
+  } = useQuery({
     queryKey: ['admin-cities'],
     queryFn: () => adminApi.admin.listCities(),
   });
-  const citiesList = data?.data ?? [];
-  const activeCityId = selectedCityId || citiesList[0]?.id || '';
+  const citiesList = citiesRes?.data ?? [];
 
-  const { data: zonesRes } = useQuery({
-    queryKey: ['admin-city-zones', activeCityId],
-    queryFn: () => adminApi.cities.listZones(activeCityId),
-    enabled: Boolean(activeCityId),
+  const {
+    data: zonesRes,
+    isFetching: fetchingZones,
+    refetch: refetchZones,
+  } = useQuery({
+    queryKey: ['admin-all-zones'],
+    queryFn: async () => (await adminHttpClient.get<ZoneRow[]>('/admin/zones')).data,
   });
+  const zonesList = zonesRes ?? [];
 
-  const createZoneMutation = useMutation({
-    mutationFn: () => {
-      const target = citiesList.find((c) => c.id === activeCityId) ?? citiesList[0];
-      const parsedCoords = zonePolygonInput
-        .split(';')
-        .map((pair) => pair.trim().split(',').map(Number))
-        .filter((pair): pair is [number, number] => pair.length === 2 && !Number.isNaN(pair[0]) && !Number.isNaN(pair[1]));
+  const activeSlotCityId = slotCityId || citiesList[0]?.id || '';
 
-      const geofencePolygon =
-        parsedCoords.length >= 3
-          ? {
-              type: 'Polygon' as const,
-              coordinates: [[...parsedCoords, parsedCoords[0]]],
-            }
-          : undefined;
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  };
 
-      return adminApi.admin.createZone({
-        cityId: target.id,
-        name: zoneName,
-        code: zoneCode.toUpperCase(),
-        center: target.center,
-        radiusKm: Number(zoneRadiusKm) || 10,
-        maxBookingsPerSlot: Number(maxSlotCap) || 50,
-        geofencePolygon,
-      });
+  // --- Zone Modal Helpers ---
+  const openCreateZone = () => {
+    setEditingZone(null);
+    const indoreCity = citiesList.find((c) => c.name.toLowerCase() === 'indore');
+    setZCityId(indoreCity?.id ?? '');
+    setZCityName(INDORE_DEFAULT.city);
+    setZState(INDORE_DEFAULT.state);
+    setZDistrict(INDORE_DEFAULT.district);
+    setZName('');
+    setZCode('');
+    setZVillage('');
+    setZPincode('');
+    setZLat(INDORE_DEFAULT.lat);
+    setZLng(INDORE_DEFAULT.lng);
+    setZRadiusKm(25);
+    setZBaseFeeInr('30');
+    setZMinOrderInr('100');
+    setZPeakSurgeInr('0');
+    setZMaxSlotCap('50');
+    setZoneModalOpen(true);
+  };
+
+  const openEditZone = (z: ZoneRow) => {
+    setEditingZone(z);
+    setZCityId(z.cityId);
+    setZCityName(z.cityName ?? '');
+    setZState(z.state || z.cityState || '');
+    setZDistrict(z.district ?? '');
+    setZName(z.name);
+    setZCode(z.code);
+    setZVillage(z.village ?? '');
+    setZPincode(z.pincode ?? '');
+    setZLat(z.center?.coordinates?.[1] ?? 22.7533);
+    setZLng(z.center?.coordinates?.[0] ?? 75.8937);
+    setZRadiusKm(z.radiusKm ?? 25);
+    setZBaseFeeInr(String(Math.round((z.baseFeeMinor ?? 0) / 100)));
+    setZMinOrderInr(String(Math.round((z.minOrderMinor ?? 0) / 100)));
+    setZPeakSurgeInr(String(Math.round((z.peakSurgeMinor ?? 0) / 100)));
+    setZMaxSlotCap(String(z.maxBookingsPerSlot ?? 50));
+    setZoneModalOpen(true);
+  };
+
+  const handleZoneMapPick = (picked: GeoPickedAddress) => {
+    setZLat(picked.lat);
+    setZLng(picked.lng);
+    if (picked.state) setZState(picked.state);
+    if (picked.district) setZDistrict(picked.district);
+    if (picked.city) {
+      setZCityName(picked.city);
+      const matched = citiesList.find(
+        (c) => c.name.toLowerCase() === picked.city!.toLowerCase()
+      );
+      if (matched) setZCityId(matched.id);
+    }
+    if (picked.area) {
+      setZName(picked.area);
+      if (!editingZone) setZCode(makeCode(picked.area, 'ZONE'));
+    }
+    if (picked.village) setZVillage(picked.village);
+    if (picked.pincode) setZPincode(picked.pincode);
+  };
+
+  const saveZoneMutation = useMutation({
+    mutationFn: async () => {
+      let targetCityId = zCityId;
+      // If no matching city selected, auto-create city from picked location!
+      if (!targetCityId) {
+        const cityLabel = (zCityName || zDistrict || zName).trim();
+        if (!cityLabel) throw new Error('Please select or enter a City.');
+        const created = await adminApi.admin.createCity({
+          name: cityLabel,
+          code: makeCode(cityLabel, 'CTY').slice(0, 8),
+          state: zState || 'India',
+          center: { type: 'Point', coordinates: [Number(zLng), Number(zLat)] },
+          defaultDeliveryRadiusKm: Number(zRadiusKm) || 25,
+          instantAdvancePercent: 20,
+          scheduledAdvancePercent: 50,
+          supplierCommissionPercent: 10,
+        });
+        targetCityId = created.data.id;
+      }
+
+      const payload = {
+        cityId: targetCityId,
+        name: zName.trim(),
+        code: (zCode.trim() || makeCode(zName, 'ZONE')).toUpperCase(),
+        state: zState.trim() || undefined,
+        district: zDistrict.trim() || undefined,
+        village: zVillage.trim() || undefined,
+        pincode: zPincode.trim() || undefined,
+        baseFeeMinor: Math.round(Number(zBaseFeeInr || 0) * 100),
+        minOrderMinor: Math.round(Number(zMinOrderInr || 0) * 100),
+        peakSurgeMinor: Math.round(Number(zPeakSurgeInr || 0) * 100),
+        radiusKm: Number(zRadiusKm) || 25,
+        maxBookingsPerSlot: Number(zMaxSlotCap) || 50,
+        center: { type: 'Point' as const, coordinates: [Number(zLng), Number(zLat)] },
+      };
+
+      if (editingZone) {
+        return adminHttpClient.patch(`/admin/zones/${editingZone.id}`, payload);
+      }
+      return adminHttpClient.post('/admin/zones', payload);
     },
     onSuccess: () => {
-      setZoneName('');
-      setZoneCode('');
-      setZonePolygonInput('');
-      void queryClient.invalidateQueries({ queryKey: ['admin-city-zones', activeCityId] });
+      setZoneModalOpen(false);
+      showToast(editingZone ? 'Service area updated!' : 'New service area created!');
+      void queryClient.invalidateQueries({ queryKey: ['admin-all-zones'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
     },
   });
 
+  const toggleZoneMutation = useMutation({
+    mutationFn: (z: ZoneRow) =>
+      adminHttpClient.patch(`/admin/zones/${z.id}`, { isActive: !z.isActive }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-all-zones'] }),
+  });
+
+  const deleteZoneMutation = useMutation({
+    mutationFn: (id: string) => adminHttpClient.delete(`/admin/zones/${id}`),
+    onSuccess: () => {
+      showToast('Service area deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['admin-all-zones'] });
+    },
+  });
+
+  // --- City Modal Helpers ---
+  const openCreateCity = () => {
+    setCName(INDORE_DEFAULT.city);
+    setCCode('IDR');
+    setCState(INDORE_DEFAULT.state);
+    setCLat(INDORE_DEFAULT.lat);
+    setCLng(INDORE_DEFAULT.lng);
+    setCRadiusKm(25);
+    setCInstantAdv('20');
+    setCSchedAdv('50');
+    setCCommPct('10');
+    setCityModalOpen(true);
+  };
+
+  const handleCityMapPick = (picked: GeoPickedAddress) => {
+    setCLat(picked.lat);
+    setCLng(picked.lng);
+    if (picked.city) {
+      setCName(picked.city);
+      setCCode(makeCode(picked.city, 'CTY').slice(0, 6));
+    }
+    if (picked.state) setCState(picked.state);
+  };
+
+  const createCityMutation = useMutation({
+    mutationFn: () =>
+      adminApi.admin.createCity({
+        name: cName.trim(),
+        code: (cCode.trim() || makeCode(cName, 'CTY').slice(0, 6)).toUpperCase(),
+        state: cState.trim(),
+        center: { type: 'Point', coordinates: [Number(cLng), Number(cLat)] },
+        defaultDeliveryRadiusKm: Number(cRadiusKm) || 25,
+        instantAdvancePercent: Number(cInstantAdv) || 20,
+        scheduledAdvancePercent: Number(cSchedAdv) || 50,
+        supplierCommissionPercent: Number(cCommPct) || 10,
+      }),
+    onSuccess: () => {
+      setCityModalOpen(false);
+      showToast('City created successfully!');
+      void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
+    },
+  });
+
+  const toggleCityMutation = useMutation({
+    mutationFn: (city: CityDTO) =>
+      adminApi.admin.updateCity(city.id, { isActive: !city.isActive }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-cities'] }),
+  });
+
+  const deleteCityMutation = useMutation({
+    mutationFn: (id: string) => adminHttpClient.delete(`/admin/cities/${id}`),
+    onSuccess: () => {
+      showToast('City deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
+    },
+  });
+
+  // --- Slots ---
   const saveSlotsMutation = useMutation({
     mutationFn: () =>
       adminApi.admin.saveCitySlotConfig({
-        cityId: activeCityId,
+        cityId: activeSlotCityId,
         cutoffMinutesBeforeSlot: Number(cutoffMins) || 120,
         blackoutDates: blackoutDatesInput
           .split(',')
@@ -88,156 +335,871 @@ export function CitiesPage() {
           { code: 'EVENING_1', label: '4 PM – 6 PM', startHour: 16, endHour: 18, maxCapacity: Number(maxSlotCap) || 30, isActive: true },
         ],
       }),
+    onSuccess: () => showToast('Scheduled slot & blackout rules saved!'),
   });
 
-  const createMutation = useMutation({
-    mutationFn: () =>
-      adminApi.admin.createCity({
-        name,
-        code: code.toUpperCase(),
-        state: stateName,
-        center: { type: 'Point', coordinates: [Number(lon), Number(lat)] },
-        instantAdvancePercent: Number(instantAdv),
-        scheduledAdvancePercent: Number(schedAdv),
-        supplierCommissionPercent: Number(commPct),
-      }),
-    onSuccess: () => {
-      setName('');
-      setCode('');
-      setStateName('');
-      void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
-    },
-  });
-
-  const toggleMutation = useMutation({
-    mutationFn: (city: CityDTO) =>
-      adminApi.admin.updateCity(city.id, { isActive: !city.isActive }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-cities'] }),
-  });
-
-  const columns: ColumnDef<CityDTO, unknown>[] = [
-    { accessorKey: 'code', header: 'Code' },
-    { accessorKey: 'name', header: 'City' },
-    { accessorKey: 'state', header: 'State' },
-    {
-      header: 'Advance % (Inst / Sched)',
-      cell: ({ row }) =>
-        `${row.original.instantAdvancePercent ?? 20}% / ${row.original.scheduledAdvancePercent ?? 50}%`,
-    },
-    {
-      header: 'Commission %',
-      cell: ({ row }) => `${row.original.supplierCommissionPercent ?? 10}%`,
-    },
-    {
-      header: 'Status',
-      cell: ({ row }) => (
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            row.original.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-          }`}
-        >
-          {row.original.isActive ? 'Active' : 'Inactive'}
-        </span>
-      ),
-    },
-    {
-      header: 'Action',
-      cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => toggleMutation.mutate(row.original)}
-          className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-100"
-        >
-          {row.original.isActive ? 'Deactivate' : 'Activate'}
-        </button>
-      ),
-    },
-  ];
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    createMutation.mutate();
+  const handleRefresh = () => {
+    void refetchCities();
+    void refetchZones();
   };
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <h2 className="text-base font-bold text-[#123456]">Add / Configure City (Zero Code Expansion)</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <input required placeholder="City Name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Code (e.g. DEL)" value={code} onChange={(e) => setCode(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
-          <input required placeholder="State" value={stateName} onChange={(e) => setStateName(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Longitude" value={lon} onChange={(e) => setLon(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Instant Adv %" value={instantAdv} onChange={(e) => setInstantAdv(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Sched Adv %" value={schedAdv} onChange={(e) => setSchedAdv(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <input required placeholder="Commission %" value={commPct} onChange={(e) => setCommPct(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <div className="space-y-5">
+      {/* Header matching ecdadmin/service-areas */}
+      <PageHeader
+        title="Service Area Radius & Coverage Control"
+        subtitle="Configure Pincode-wise, City-wise & 25 KM Radius Service Zones with Google Maps Location Search & Geocoding (Default: Indore, MP)."
+        icon={MapPin}
+        breadcrumb="Cities & Zones"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE6E2] bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${fetchingCities || fetchingZones ? 'animate-spin' : ''}`}
+              />
+              Refresh List
+            </button>
+            <button
+              type="button"
+              onClick={openCreateCity}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#064E3B] bg-white px-3.5 py-2 text-xs font-bold text-[#064E3B] shadow-sm transition hover:bg-[#EAFBF1]"
+            >
+              <Building2 className="h-3.5 w-3.5" />+ Add City
+            </button>
+            <button
+              type="button"
+              onClick={openCreateZone}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#053E2F]"
+            >
+              <Plus className="h-4 w-4" />
+              Add Service Area
+            </button>
+          </>
+        }
+      />
+
+      {toast && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#065F46]">
+          ✓ {toast}
         </div>
-        <button type="submit" disabled={createMutation.isPending} className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white">
-          Create City
-        </button>
-      </form>
+      )}
 
-      <DataTable columns={columns} data={data?.data ?? []} searchPlaceholder="Search cities..." />
+      {/* Clean Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[#DCE6E2] pb-2.5">
+        {[
+          { id: 'zones' as const, label: `Service Areas & Zones (${zonesList.length})`, icon: MapPin },
+          { id: 'cities' as const, label: `Cities Config (${citiesList.length})`, icon: Building2 },
+          { id: 'slots' as const, label: 'Scheduled Slots & Blackouts', icon: Calendar },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                active
+                  ? 'bg-[#064E3B] text-white shadow-sm'
+                  : 'bg-white text-slate-600 hover:bg-[#E8F6EE] hover:text-[#064E3B]'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
 
-      {citiesList.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              createZoneMutation.mutate();
-            }}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
-          >
-            <h3 className="text-base font-bold text-[#123456]">Add Service Zone & Geofence</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <select value={activeCityId} onChange={(e) => setSelectedCityId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                {citiesList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      {/* TAB 1: SERVICE AREAS & ZONES (exact ecdadmin/service-areas table style) */}
+      {tab === 'zones' && (
+        <div className="overflow-hidden rounded-2xl border border-[#E2EAE6] bg-white shadow-card">
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">
+                    Hierarchy &amp; Zone Location
+                  </th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Pincode</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">
+                    Coordinates (Lat, Lng)
+                  </th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Service Radius</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Base Fee</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Min Order</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white">
+                {zonesList.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="border border-[#CBD8D2] px-5 py-12 text-center text-slate-400">
+                      No service areas configured yet. Click <strong>+ Add Service Area</strong> to
+                      drop a pin on the map and define a delivery radius.
+                    </td>
+                  </tr>
+                ) : (
+                  zonesList.map((z) => {
+                    const lat = z.center?.coordinates?.[1];
+                    const lng = z.center?.coordinates?.[0];
+                    const stateLabel = z.state || z.cityState || '';
+                    return (
+                      <tr key={z.id} className="transition-colors hover:bg-[#F5FBF8]">
+                        <td className="border border-[#CBD8D2] px-4 py-3">
+                          <div className="flex items-start gap-2">
+                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+                            <div>
+                              <div className="font-bold text-[#0F172A]">
+                                {z.name}
+                                {z.cityName ? `, ${z.cityName}` : ''}
+                                {z.district ? `, ${z.district}` : ''}
+                                {stateLabel ? ` (${stateLabel})` : ''}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                                <span className="font-mono font-semibold text-slate-400">
+                                  {z.code}
+                                </span>
+                                {z.village && <span>Village: {z.village}</span>}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3">
+                          {z.pincode ? (
+                            <span className="inline-flex rounded-full border border-[#86EFAC] bg-[#EAFBF1] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#047857]">
+                              {z.pincode}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3 font-mono text-[11px] text-slate-600">
+                          {lat !== undefined && lng !== undefined
+                            ? `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+                            : '—'}
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3">
+                          <span className="inline-flex rounded-full border border-[#93C5FD] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                            {z.radiusKm} km Radius
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3 font-bold text-[#0F172A]">
+                          {formatCurrencyMinor(z.baseFeeMinor ?? 0)}
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3 font-semibold text-slate-700">
+                          {formatCurrencyMinor(z.minOrderMinor ?? 0)}
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3">
+                          <StatusPill
+                            label={z.isActive ? 'ACTIVE' : 'INACTIVE'}
+                            tone={z.isActive ? 'green' : 'slate'}
+                          />
+                        </td>
+                        <td className="whitespace-nowrap border border-[#CBD8D2] px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={z.isActive}
+                              title={z.isActive ? 'Deactivate' : 'Activate'}
+                              onClick={() => toggleZoneMutation.mutate(z)}
+                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+                                z.isActive ? 'bg-[#059669]' : 'bg-slate-300'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 translate-y-0.5 transform rounded-full bg-white shadow transition-transform ${
+                                  z.isActive ? 'translate-x-4' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              title="Edit Area"
+                              onClick={() => openEditZone(z)}
+                              className="rounded-lg border border-blue-200 bg-blue-50 p-1.5 text-blue-600 hover:bg-blue-100"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete Area"
+                              onClick={() => {
+                                if (window.confirm(`Delete service area "${z.name}"?`)) {
+                                  deleteZoneMutation.mutate(z.id);
+                                }
+                              }}
+                              className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: CITIES CONFIG */}
+      {tab === 'cities' && (
+        <div className="overflow-hidden rounded-2xl border border-[#E2EAE6] bg-white shadow-card">
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Code</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">City</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">State</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">
+                    Coordinates (Lat, Lng)
+                  </th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">
+                    Advance % (Inst / Sched)
+                  </th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Commission %</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white">
+                {citiesList.map((c) => {
+                  const lat = c.center?.coordinates?.[1];
+                  const lng = c.center?.coordinates?.[0];
+                  return (
+                    <tr key={c.id} className="hover:bg-[#F5FBF8]">
+                      <td className="border border-[#CBD8D2] px-4 py-3 font-mono font-extrabold text-[#0F172A]">
+                        {c.code}
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3 font-bold text-[#0F172A]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-[#059669]" />
+                          {c.name}
+                        </span>
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3">
+                        <StatusPill label={c.state} tone={stateTone(c.state)} dot={false} />
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3 font-mono text-[11px] text-slate-600">
+                        {lat !== undefined && lng !== undefined
+                          ? `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+                          : '—'}
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3 font-semibold text-[#0F172A]">
+                        {c.instantAdvancePercent ?? 20}% / {c.scheduledAdvancePercent ?? 50}%
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3 font-semibold text-[#0F172A]">
+                        {c.supplierCommissionPercent ?? 10}%
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3">
+                        <StatusPill
+                          label={c.isActive ? 'ACTIVE' : 'INACTIVE'}
+                          tone={c.isActive ? 'green' : 'slate'}
+                        />
+                      </td>
+                      <td className="border border-[#CBD8D2] px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={c.isActive}
+                            onClick={() => toggleCityMutation.mutate(c)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+                              c.isActive ? 'bg-[#059669]' : 'bg-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 translate-y-0.5 transform rounded-full bg-white shadow transition-transform ${
+                                c.isActive ? 'translate-x-4' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete City"
+                            onClick={() => {
+                              if (window.confirm(`Delete city "${c.name}"?`)) {
+                                deleteCityMutation.mutate(c.id);
+                              }
+                            }}
+                            className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: SCHEDULED SLOTS & BLACKOUT DATES */}
+      {tab === 'slots' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveSlotsMutation.mutate();
+          }}
+          className="max-w-2xl space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-6 shadow-card"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DFF6EA] text-[#059669]">
+              <Calendar className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-[#0F172A]">
+                Scheduled Slots, Cutoff &amp; Blackout Dates
+              </h3>
+              <p className="text-xs text-slate-500">
+                Set booking slot capacity, cutoff time and blackout dates for a selected city.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Select City</label>
+              <select
+                value={activeSlotCityId}
+                onChange={(e) => setSlotCityId(e.target.value)}
+                className="w-full rounded-xl px-3 py-2 text-xs"
+              >
+                {citiesList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
-              <input required placeholder="Zone Name" value={zoneName} onChange={(e) => setZoneName(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-              <input required placeholder="Zone Code (JPR-SOUTH)" value={zoneCode} onChange={(e) => setZoneCode(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
-              <input type="number" placeholder="Radius Km" value={zoneRadiusKm} onChange={(e) => setZoneRadiusKm(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Max Slots per Day *
+              </label>
               <input
-                placeholder="Geofence Polygon (lon,lat; lon,lat; lon,lat) optional"
-                value={zonePolygonInput}
-                onChange={(e) => setZonePolygonInput(e.target.value)}
-                className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                type="number"
+                value={maxSlotCap}
+                onChange={(e) => setMaxSlotCap(e.target.value)}
+                className="w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
-            {(zonesRes?.data ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                {(zonesRes?.data ?? []).map((z) => (
-                  <span key={z.id} className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">
-                    {z.name} ({z.radiusKm}km{z.geofencePolygon ? ' + Polygon' : ''})
-                  </span>
-                ))}
-              </div>
-            )}
-            <button type="submit" disabled={createZoneMutation.isPending} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
-              Create Service Zone
-            </button>
-          </form>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveSlotsMutation.mutate();
-            }}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
-          >
-            <h3 className="text-base font-bold text-[#123456]">Scheduled Slots, Cutoff & Blackout Dates</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <select value={activeCityId} onChange={(e) => setSelectedCityId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                {citiesList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <input type="number" placeholder="Max Bookings / Slot" value={maxSlotCap} onChange={(e) => setMaxSlotCap(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-              <input type="number" placeholder="Cutoff Minutes" value={cutoffMins} onChange={(e) => setCutoffMins(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-              <input placeholder="Blackout Dates (YYYY-MM-DD, ...)" value={blackoutDatesInput} onChange={(e) => setBlackoutDatesInput(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Cutoff Time (minutes) *
+              </label>
+              <input
+                type="number"
+                value={cutoffMins}
+                onChange={(e) => setCutoffMins(e.target.value)}
+                className="w-full rounded-xl px-3 py-2 text-xs"
+              />
             </div>
-            <button type="submit" disabled={saveSlotsMutation.isPending} className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white">
-              Save Slot & Blackout Rules
-            </button>
-          </form>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Blackout Dates
+              </label>
+              <input
+                placeholder="YYYY-MM-DD, ..."
+                value={blackoutDatesInput}
+                onChange={(e) => setBlackoutDatesInput(e.target.value)}
+                className="w-full rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saveSlotsMutation.isPending || !activeSlotCityId}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#053E2F]"
+          >
+            <Save className="h-3.5 w-3.5" /> Save Slot &amp; Blackout Rules
+          </button>
+        </form>
+      )}
+
+      {/* MODAL: ADD / EDIT SERVICE AREA (ZONE) WITH INTERACTIVE MAP */}
+      {zoneModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02261C]/60 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#DCE6E2] bg-white shadow-2xl">
+            {/* Modal Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF3F0] bg-[#F6FCF9] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#064E3B] text-white">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#0F172A]">
+                    {editingZone
+                      ? `Edit Service Area — ${editingZone.name}`
+                      : `Add New Service Area (${zRadiusKm} KM Radius)`}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Search, click, or drag marker to configure geofenced coverage radius.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setZoneGpsSignal((s) => s + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBEAD9] bg-white px-3 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#EAFBF1]"
+                >
+                  <Crosshair className="h-3.5 w-3.5" /> Fetch Live GPS Location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoneModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveZoneMutation.mutate();
+              }}
+              className="flex flex-1 flex-col overflow-hidden"
+            >
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                <ServiceAreaMapPicker
+                  lat={zLat}
+                  lng={zLng}
+                  radiusKm={zRadiusKm}
+                  onPick={handleZoneMapPick}
+                  gpsSignal={zoneGpsSignal}
+                />
+
+                {/* Service Radius Slider */}
+                <div className="grid gap-3 rounded-2xl border border-[#CBEAD9] bg-[#F4FBF7] p-4 sm:grid-cols-12 sm:items-center">
+                  <div className="sm:col-span-8">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#0F172A]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Layers className="h-4 w-4 text-[#059669]" />
+                        Service Delivery Radius: {zRadiusKm} KM
+                      </span>
+                      <span className="text-[11px] text-slate-500">1 – 100 KM</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={100}
+                      value={zRadiusKm}
+                      onChange={(e) => setZRadiusKm(Number(e.target.value))}
+                      className="mt-2 w-full accent-[#064E3B]"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Delivery Radius (KM)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={150}
+                      value={zRadiusKm}
+                      onChange={(e) => setZRadiusKm(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full rounded-xl px-3 py-1.5 text-xs font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* 2-column form fields */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      State *
+                    </label>
+                    <input
+                      value={zState}
+                      onChange={(e) => setZState(e.target.value)}
+                      placeholder="e.g. Madhya Pradesh"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      District
+                    </label>
+                    <input
+                      value={zDistrict}
+                      onChange={(e) => setZDistrict(e.target.value)}
+                      placeholder="e.g. Indore Division"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      City (Select Existing or Auto-Create) *
+                    </label>
+                    <select
+                      value={zCityId}
+                      onChange={(e) => {
+                        setZCityId(e.target.value);
+                        const c = citiesList.find((x) => x.id === e.target.value);
+                        if (c) {
+                          setZCityName(c.name);
+                          if (!zState) setZState(c.state);
+                        }
+                      }}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value="">
+                        + Auto-create "{zCityName || zDistrict || 'New City'}"
+                      </option>
+                      {citiesList.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.state})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Zone / Area Name *
+                    </label>
+                    <input
+                      required
+                      value={zName}
+                      onChange={(e) => setZName(e.target.value)}
+                      placeholder="e.g. Vijay Nagar"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Zone Code *
+                    </label>
+                    <input
+                      required
+                      value={zCode}
+                      onChange={(e) => setZCode(e.target.value.toUpperCase())}
+                      placeholder="e.g. IDR-VIJAY"
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Village (Optional)
+                    </label>
+                    <input
+                      value={zVillage}
+                      onChange={(e) => setZVillage(e.target.value)}
+                      placeholder="Optional comma-separated villages"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Pincode
+                    </label>
+                    <input
+                      value={zPincode}
+                      onChange={(e) => setZPincode(e.target.value)}
+                      placeholder="e.g. 452010"
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Max Bookings / Slot
+                    </label>
+                    <input
+                      type="number"
+                      value={zMaxSlotCap}
+                      onChange={(e) => setZMaxSlotCap(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Latitude (Lat) *
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      value={zLat}
+                      onChange={(e) => setZLat(Number(e.target.value))}
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Longitude (Lng) *
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      value={zLng}
+                      onChange={(e) => setZLng(Number(e.target.value))}
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Base Delivery Fee (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={zBaseFeeInr}
+                      onChange={(e) => setZBaseFeeInr(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Min Order Value (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={zMinOrderInr}
+                      onChange={(e) => setZMinOrderInr(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Peak Surge Charge (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={zPeakSurgeInr}
+                      onChange={(e) => setZPeakSurgeInr(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2.5 border-t border-[#EEF3F0] bg-[#F8FBFA] px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setZoneModalOpen(false)}
+                  className="rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saveZoneMutation.isPending}
+                  className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold uppercase text-white shadow-sm hover:bg-[#053E2F] disabled:opacity-50"
+                >
+                  {saveZoneMutation.isPending
+                    ? 'Saving...'
+                    : editingZone
+                      ? 'Save Changes'
+                      : 'Create Service Area'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD CITY WITH INTERACTIVE MAP */}
+      {cityModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02261C]/60 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#DCE6E2] bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[#EEF3F0] bg-[#F6FCF9] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#064E3B] text-white">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#0F172A]">
+                    Add New City (Interactive Map)
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Search city or drop pin to auto-fill Name, State &amp; Coordinates.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCityGpsSignal((s) => s + 1)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#CBEAD9] bg-white px-3 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#EAFBF1]"
+                >
+                  <Crosshair className="h-3.5 w-3.5" /> GPS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCityModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                createCityMutation.mutate();
+              }}
+              className="flex flex-1 flex-col overflow-hidden"
+            >
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                <ServiceAreaMapPicker
+                  lat={cLat}
+                  lng={cLng}
+                  radiusKm={cRadiusKm}
+                  onPick={handleCityMapPick}
+                  gpsSignal={cityGpsSignal}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      City Name *
+                    </label>
+                    <input
+                      required
+                      value={cName}
+                      onChange={(e) => setCName(e.target.value)}
+                      placeholder="e.g. Indore"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      City Code *
+                    </label>
+                    <input
+                      required
+                      value={cCode}
+                      onChange={(e) => setCCode(e.target.value.toUpperCase())}
+                      placeholder="e.g. IDR"
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      State *
+                    </label>
+                    <input
+                      required
+                      value={cState}
+                      onChange={(e) => setCState(e.target.value)}
+                      placeholder="e.g. Madhya Pradesh"
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Default Radius (KM)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={150}
+                      value={cRadiusKm}
+                      onChange={(e) => setCRadiusKm(Number(e.target.value) || 25)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Latitude *
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      value={cLat}
+                      onChange={(e) => setCLat(Number(e.target.value))}
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Longitude *
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      value={cLng}
+                      onChange={(e) => setCLng(Number(e.target.value))}
+                      className="w-full rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Instant Adv % / Sched Adv %
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        value={cInstantAdv}
+                        onChange={(e) => setCInstantAdv(e.target.value)}
+                        className="rounded-xl px-3 py-2 text-xs"
+                      />
+                      <input
+                        type="number"
+                        value={cSchedAdv}
+                        onChange={(e) => setCSchedAdv(e.target.value)}
+                        className="rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Supplier Commission %
+                    </label>
+                    <input
+                      type="number"
+                      value={cCommPct}
+                      onChange={(e) => setCCommPct(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 border-t border-[#EEF3F0] bg-[#F8FBFA] px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setCityModalOpen(false)}
+                  className="rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createCityMutation.isPending}
+                  className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold uppercase text-white shadow-sm hover:bg-[#053E2F] disabled:opacity-50"
+                >
+                  {createCityMutation.isPending ? 'Creating...' : 'Create City'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -1,5 +1,19 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+  Calendar,
+  CheckCircle2,
+  Eye,
+  IndianRupee,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Users,
+  X,
+} from 'lucide-react';
+import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
+import { DataTable } from '../components/DataTable';
 import { adminHttpClient } from '../services/api';
 
 interface SavedAddressItem {
@@ -33,9 +47,17 @@ interface CustomerRow {
   recentBookings: RecentBookingItem[];
 }
 
+const AVATAR_TONES = [
+  'bg-[#DCFCE7] text-[#15803D]',
+  'bg-[#DBEAFE] text-[#1D4ED8]',
+  'bg-[#FEF3C7] text-[#B45309]',
+  'bg-[#EDE9FE] text-[#6D28D9]',
+  'bg-[#FEE2E2] text-[#B91C1C]',
+];
+
 export function CustomersPage() {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [selected, setSelected] = useState<CustomerRow | null>(null);
 
   const { data: customersRaw, isLoading } = useQuery({
@@ -50,133 +72,270 @@ export function CustomersPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
   });
 
-  const filtered = customers.filter(
-    (c) =>
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.mobile.toLowerCase().includes(search.toLowerCase())
+  const activeCount = customers.filter((c) => c.isActive).length;
+  const totalBookings = customers.reduce((sum, c) => sum + (c.totalBookings ?? 0), 0);
+  const totalSpentMinor = customers.reduce(
+    (sum, c) =>
+      sum +
+      (c.recentBookings ?? []).reduce((s, b) => s + (b.totalAmountMinor ?? 0), 0),
+    0
   );
+  const activePct = customers.length
+    ? `${((activeCount / customers.length) * 100).toFixed(1)}%`
+    : '0%';
+
+  const filtered = customers.filter((c) => {
+    if (statusFilter === 'ACTIVE' && !c.isActive) return false;
+    if (statusFilter === 'BLOCKED' && c.isActive) return false;
+    return true;
+  });
+
+  const columns: ColumnDef<CustomerRow, unknown>[] = [
+    {
+      accessorKey: 'name',
+      header: 'Customer',
+      cell: ({ row }) => {
+        const initials = (row.original.name || 'C')
+          .split(' ')
+          .map((p) => p[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+        const tone = AVATAR_TONES[row.index % AVATAR_TONES.length];
+        return (
+          <div className="flex items-center gap-3">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${tone}`}
+            >
+              {initials}
+            </div>
+            <div>
+              <div className="font-bold text-[#0F172A]">{row.original.name}</div>
+              <div className="font-mono text-[10px] text-slate-400">
+                {row.original.email || `ID: ${row.original.id.slice(-8).toUpperCase()}`}
+              </div>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'mobile',
+      header: 'Mobile',
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1.5 text-slate-700">
+          <Phone className="h-3.5 w-3.5 text-slate-400" />
+          {row.original.mobile}
+        </span>
+      ),
+    },
+    {
+      header: 'Addresses',
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1.5 text-slate-600">
+          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+          {row.original.savedAddresses.length} saved
+        </span>
+      ),
+    },
+    {
+      header: 'Total Bookings',
+      cell: ({ row }) => (
+        <div>
+          <span className="font-bold text-[#0F172A]">{row.original.totalBookings}</span>
+          <span className="ml-1 text-[11px] text-slate-400">
+            ({row.original.activeBookings} active)
+          </span>
+        </div>
+      ),
+    },
+    {
+      header: 'Recent Spend',
+      cell: ({ row }) => {
+        const spend = (row.original.recentBookings ?? []).reduce(
+          (s, b) => s + (b.totalAmountMinor ?? 0),
+          0
+        );
+        return (
+          <span className="font-semibold text-[#0F172A]">
+            ₹{Math.round(spend / 100).toLocaleString('en-IN')}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Status',
+      cell: ({ row }) => (
+        <StatusPill
+          label={row.original.isActive ? 'Active' : 'Blocked'}
+          tone={row.original.isActive ? 'green' : 'rose'}
+        />
+      ),
+    },
+    {
+      header: 'Joined On',
+      cell: ({ row }) =>
+        row.original.createdAt
+          ? new Date(row.original.createdAt).toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+          : '—',
+    },
+    {
+      header: 'Actions',
+      cell: ({ row }) => (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelected(row.original)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Eye className="h-3 w-3" /> View
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              statusMutation.mutate({ id: row.original.id, isActive: !row.original.isActive })
+            }
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold text-white transition ${
+              row.original.isActive
+                ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
+                : 'bg-[#059669] hover:bg-[#047857]'
+            }`}
+          >
+            {row.original.isActive ? 'Suspend' : 'Activate'}
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#123456]">Customers Management</h1>
-          <p className="text-sm text-[#64748B]">
-            All registered customers from Mobile App &amp; Website ({customers.length} total)
-          </p>
-        </div>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or mobile..."
-          className="w-72 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+    <div className="space-y-5">
+      <PageHeader
+        title="Customers Management"
+        subtitle="Manage all registered customers from Mobile App & Website."
+        icon={Users}
+        breadcrumb="Customers"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Total Customers"
+          value={customers.length.toLocaleString('en-IN')}
+          tone="green"
+          icon={Users}
+        />
+        <StatCard
+          label="Active Customers"
+          value={activeCount.toLocaleString('en-IN')}
+          badge={activePct}
+          tone="blue"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Total Bookings"
+          value={totalBookings.toLocaleString('en-IN')}
+          tone="amber"
+          icon={Calendar}
+        />
+        <StatCard
+          label="Recent Spend"
+          value={`₹${Math.round(totalSpentMinor / 100).toLocaleString('en-IN')}`}
+          tone="purple"
+          icon={IndianRupee}
         />
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-slate-500">Loading customers...</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Mobile</th>
-                <th className="px-4 py-3">Addresses</th>
-                <th className="px-4 py-3">Bookings</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-[#123456]">{c.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{c.mobile}</td>
-                  <td className="px-4 py-3 text-slate-600">{c.savedAddresses.length}</td>
-                  <td className="px-4 py-3">
-                    <span className="font-bold text-[#0878C9]">{c.totalBookings}</span>
-                    <span className="ml-1 text-xs text-slate-500">({c.activeBookings} active)</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        c.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                      }`}
-                    >
-                      {c.isActive ? 'Active' : 'Suspended'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right space-x-2">
-                    <button
-                      onClick={() => setSelected(c)}
-                      className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-[#123456] hover:bg-slate-200"
-                    >
-                      View Details
-                    </button>
-                    <button
-                      onClick={() => statusMutation.mutate({ id: c.id, isActive: !c.isActive })}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold text-white ${
-                        c.isActive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
-                      }`}
-                    >
-                      {c.isActive ? 'Suspend' : 'Activate'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rounded-2xl border border-[#E2EAE6] bg-white p-12 text-center text-sm text-slate-400">
+          Loading customers...
         </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          searchPlaceholder="Search by name, mobile or customer ID..."
+          recordLabel="customers"
+          toolbar={
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <option value="">All Status</option>
+                <option value="ACTIVE">Active</option>
+                <option value="BLOCKED">Blocked</option>
+              </select>
+              {statusFilter && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3 w-3" /> Reset
+                </button>
+              )}
+            </div>
+          }
+        />
       )}
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02261C]/50 p-4 backdrop-blur-sm">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE6E2] bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#EEF3F0] pb-3.5">
               <div>
-                <h2 className="text-xl font-bold text-[#123456]">{selected.name}</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-lg font-extrabold text-[#0F172A]">{selected.name}</h2>
+                <p className="text-xs text-slate-500">
                   {selected.mobile} {selected.email ? `· ${selected.email}` : ''}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-lg bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600"
+                className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              <div className="rounded-xl bg-sky-50 p-3 text-center">
-                <p className="text-lg font-extrabold text-[#0878C9]">{selected.totalBookings}</p>
-                <p className="text-xs text-slate-600">Total</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-[#CFE2FC] bg-[#EDF5FF] p-3 text-center">
+                <p className="text-xl font-extrabold text-[#1D4ED8]">{selected.totalBookings}</p>
+                <p className="text-[11px] font-medium text-slate-600">Total</p>
               </div>
-              <div className="rounded-xl bg-amber-50 p-3 text-center">
-                <p className="text-lg font-extrabold text-amber-700">{selected.activeBookings}</p>
-                <p className="text-xs text-slate-600">Active</p>
+              <div className="rounded-xl border border-[#FBE6B4] bg-[#FFF9E8] p-3 text-center">
+                <p className="text-xl font-extrabold text-[#B45309]">{selected.activeBookings}</p>
+                <p className="text-[11px] font-medium text-slate-600">Active</p>
               </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-center">
-                <p className="text-lg font-extrabold text-emerald-700">{selected.completedBookings}</p>
-                <p className="text-xs text-slate-600">Completed</p>
+              <div className="rounded-xl border border-[#CBEED8] bg-[#EAFBF1] p-3 text-center">
+                <p className="text-xl font-extrabold text-[#047857]">{selected.completedBookings}</p>
+                <p className="text-[11px] font-medium text-slate-600">Completed</p>
               </div>
-              <div className="rounded-xl bg-rose-50 p-3 text-center">
-                <p className="text-lg font-extrabold text-rose-700">{selected.cancelledBookings}</p>
-                <p className="text-xs text-slate-600">Cancelled</p>
+              <div className="rounded-xl border border-[#FBCFD4] bg-[#FFF0F1] p-3 text-center">
+                <p className="text-xl font-extrabold text-[#B91C1C]">{selected.cancelledBookings}</p>
+                <p className="text-[11px] font-medium text-slate-600">Cancelled</p>
               </div>
             </div>
 
             <div className="mt-5">
-              <h3 className="text-sm font-bold text-[#123456]">Saved Addresses</h3>
+              <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                Saved Addresses
+              </h3>
               {selected.savedAddresses.length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500">No saved addresses.</p>
+                <p className="mt-1.5 text-xs text-slate-400">No saved addresses.</p>
               ) : (
                 <div className="mt-2 space-y-1.5">
                   {selected.savedAddresses.map((addr, i) => (
-                    <div key={i} className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                      <span className="font-bold">{addr.label || 'Address'}:</span>{' '}
+                    <div
+                      key={i}
+                      className="rounded-xl bg-[#F4F8F6] px-3.5 py-2.5 text-xs text-slate-700"
+                    >
+                      <span className="font-bold text-[#0F172A]">{addr.label || 'Address'}:</span>{' '}
                       {[addr.houseOrFlat, addr.street, addr.pincode].filter(Boolean).join(', ')}
                     </div>
                   ))}
@@ -185,24 +344,24 @@ export function CustomersPage() {
             </div>
 
             <div className="mt-5">
-              <h3 className="text-sm font-bold text-[#123456]">Recent Bookings</h3>
+              <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                Recent Bookings
+              </h3>
               {selected.recentBookings.length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500">No bookings yet.</p>
+                <p className="mt-1.5 text-xs text-slate-400">No bookings yet.</p>
               ) : (
                 <div className="mt-2 space-y-1.5">
                   {selected.recentBookings.map((b) => (
                     <div
                       key={b.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEF3F0] px-3.5 py-2.5 text-xs"
                     >
-                      <span className="font-bold text-[#123456]">{b.bookingCode}</span>
+                      <span className="font-mono font-bold text-[#0F172A]">{b.bookingCode}</span>
                       <span className="text-slate-500">{b.bookingType}</span>
-                      <span className="font-semibold text-[#0878C9]">
-                        ₹{Math.round(b.totalAmountMinor / 100)}
+                      <span className="font-bold text-[#059669]">
+                        ₹{Math.round(b.totalAmountMinor / 100).toLocaleString('en-IN')}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
-                        {b.status}
-                      </span>
+                      <StatusPill label={b.status} tone="green" />
                     </div>
                   ))}
                 </div>

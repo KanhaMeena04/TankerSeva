@@ -4,6 +4,13 @@ export interface IServiceZone extends Document {
   cityId: mongoose.Types.ObjectId;
   name: string;
   code: string;
+  state?: string;
+  district?: string;
+  village?: string;
+  pincode?: string;
+  baseFeeMinor?: number;
+  minOrderMinor?: number;
+  peakSurgeMinor?: number;
   isActive: boolean;
   center: {
     type: 'Point';
@@ -25,6 +32,13 @@ const serviceZoneSchema = new Schema<IServiceZone>(
     cityId: { type: Schema.Types.ObjectId, ref: 'City', required: true, index: true },
     name: { type: String, required: true, trim: true },
     code: { type: String, required: true, uppercase: true, trim: true },
+    state: { type: String, trim: true },
+    district: { type: String, trim: true },
+    village: { type: String, trim: true },
+    pincode: { type: String, trim: true },
+    baseFeeMinor: { type: Number, default: 0, min: 0 },
+    minOrderMinor: { type: Number, default: 0, min: 0 },
+    peakSurgeMinor: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true, index: true },
     center: {
       type: { type: String, enum: ['Point'], default: 'Point', required: true },

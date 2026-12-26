@@ -18,8 +18,11 @@ import {
 import { BookingAssignmentModel } from '../allocations/bookingAssignment.model.js';
 import { BookingModel } from './booking.model.js';
 import { BookingItemModel } from './bookingItem.model.js';
+import { ScheduledBookingBidModel } from './scheduledBookingBid.model.js';
 import { CityModel } from '../cities/city.model.js';
+import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { generateCode } from '../../utils/crypto.js';
+import { NotFoundError } from '../../utils/errors.js';
 import {
   cancelBooking,
   createBooking,
@@ -190,6 +193,135 @@ bookingRouter.post(
         reason: req.body.reason,
       });
       sendSuccess(res, { rejected: true }, 'Offer rejected and reassigned');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+bookingRouter.get(
+  '/supplier/scheduled-opportunities',
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const supplier = req.actor?.supplierId
+        ? await SupplierProfileModel.findById(req.actor.supplierId).select('cityId').lean()
+        : null;
+
+      const filter: Record<string, unknown> = {
+        bookingType: 'SCHEDULED',
+        status: { $nin: ['COMPLETED', 'CANCELLED'] },
+      };
+      if (supplier?.cityId) {
+        filter.cityId = supplier.cityId;
+      }
+
+      const bookings = await BookingModel.find(filter).sort({ createdAt: -1 }).limit(40).lean();
+      const bookingIds = bookings.map((b) => b._id);
+
+      const [items, myBids] = await Promise.all([
+        BookingItemModel.find({ bookingId: { $in: bookingIds } }).lean(),
+        supplier?._id
+          ? ScheduledBookingBidModel.find({
+              bookingId: { $in: bookingIds },
+              supplierId: supplier._id,
+            }).lean()
+          : [],
+      ]);
+
+      const itemsByBooking = new Map<string, typeof items>();
+      for (const it of items) {
+        const k = String(it.bookingId);
+        const arr = itemsByBooking.get(k) ?? [];
+        arr.push(it);
+        itemsByBooking.set(k, arr);
+      }
+      const myBidMap = new Map(myBids.map((b) => [String(b.bookingId), b]));
+
+      sendSuccess(
+        res,
+        bookings.map((b) => {
+          const bid = myBidMap.get(String(b._id));
+          const bItems = itemsByBooking.get(String(b._id)) ?? [];
+          const primaryItem = bItems[0];
+          const addr = b.deliveryAddress;
+          const location = [addr?.localityName, addr?.street, addr?.societyOrBuilding]
+            .filter(Boolean)
+            .join(', ');
+          return {
+            id: String(b._id),
+            bookingCode: b.bookingCode,
+            waterCategory: b.waterCategory,
+            scheduledDate: b.scheduledDate,
+            scheduledSlotLabel: b.scheduledSlotLabel,
+            location: location || addr?.houseOrFlat || 'City Area',
+            capacityLiters: primaryItem?.capacityLiters ?? 10000,
+            tankersCount: Math.max(1, bItems.length),
+            expectedRateMinor: b.totalAmountMinor || primaryItem?.pricing?.totalMinor || 150000,
+            status: b.status,
+            myBid: bid
+              ? {
+                  id: String(bid._id),
+                  proposedRateMinor: bid.proposedRateMinor,
+                  status: bid.status,
+                  notes: bid.notes,
+                }
+              : null,
+          };
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+bookingRouter.post(
+  '/supplier/scheduled-opportunities/:bookingId/bid',
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(
+    z.object({
+      proposedRateMinor: z.number().int().min(100),
+      tankerCount: z.number().int().min(1).optional(),
+      tankerAvailability: z.string().trim().max(120).optional(),
+      deliveryCommitment: z.string().trim().max(120).optional(),
+      notes: z.string().trim().max(300).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.actor?.supplierId) throw new NotFoundError('SupplierProfile');
+      const booking = await BookingModel.findById(req.params.bookingId).lean();
+      if (!booking) throw new NotFoundError('Booking');
+
+      const bid = await ScheduledBookingBidModel.findOneAndUpdate(
+        { bookingId: booking._id, supplierId: req.actor.supplierId },
+        {
+          $set: {
+            cityId: booking.cityId,
+            proposedRateMinor: req.body.proposedRateMinor,
+            tankerCount: req.body.tankerCount ?? 1,
+            tankerAvailability: req.body.tankerAvailability,
+            deliveryCommitment: req.body.deliveryCommitment,
+            notes: req.body.notes,
+            status: 'PENDING',
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      sendSuccess(
+        res,
+        {
+          id: String(bid._id),
+          bookingId: String(booking._id),
+          bookingCode: booking.bookingCode,
+          proposedRateMinor: bid.proposedRateMinor,
+          status: bid.status,
+        },
+        'Bid submitted for scheduled booking',
+        201
+      );
     } catch (err) {
       next(err);
     }

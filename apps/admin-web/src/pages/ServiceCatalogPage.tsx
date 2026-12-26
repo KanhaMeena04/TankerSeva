@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LayoutGrid, Sparkles } from 'lucide-react';
+import { PageHeader, StatusPill } from '../components/AdminUi';
 import { adminHttpClient } from '../services/api';
 
 interface SubcategoryRow {
@@ -40,12 +42,14 @@ export function ServiceCatalogPage() {
 
   const { data: categories = [], isLoading: loadingCats } = useQuery({
     queryKey: ['admin-service-categories'],
-    queryFn: async () => (await adminHttpClient.get<CategoryRow[]>('/services/admin/categories')).data,
+    queryFn: async () =>
+      (await adminHttpClient.get<CategoryRow[]>('/services/admin/categories')).data,
   });
 
   const { data: bookings = [], isLoading: loadingBookings } = useQuery({
     queryKey: ['admin-service-bookings'],
-    queryFn: async () => (await adminHttpClient.get<ServiceBookingRow[]>('/services/admin/bookings')).data,
+    queryFn: async () =>
+      (await adminHttpClient.get<ServiceBookingRow[]>('/services/admin/bookings')).data,
   });
 
   const toggleMutation = useMutation({
@@ -66,36 +70,44 @@ export function ServiceCatalogPage() {
   });
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#123456]">Service Catalog &amp; Multi-Service Bookings</h1>
-          <p className="text-sm text-[#64748B]">
-            Manage Water Tanker, Tank Cleaning, RO Service &amp; AMC, Pump &amp; Plumbing, and Cook &amp; Cleaning.
-          </p>
-        </div>
-        <button
-          onClick={() => seedMutation.mutate()}
-          disabled={seedMutation.isPending}
-          className="rounded-lg bg-[#0878C9] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0663A8]"
-        >
-          {seedMutation.isPending ? 'Seeding...' : 'Seed Default Categories'}
-        </button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Service Catalog"
+        subtitle="Manage Water Tanker, Tank Cleaning, RO Service & AMC, Pump & Plumbing, and Cook & Cleaning."
+        icon={LayoutGrid}
+        breadcrumb="Service Catalog"
+        actions={
+          <button
+            type="button"
+            onClick={() => seedMutation.mutate()}
+            disabled={seedMutation.isPending}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#053E2F]"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {seedMutation.isPending ? 'Seeding...' : 'Seed Default Categories'}
+          </button>
+        }
+      />
 
-      <div className="flex gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap gap-2">
         <button
+          type="button"
           onClick={() => setTab('categories')}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-            tab === 'categories' ? 'bg-[#0878C9] text-white' : 'bg-slate-100 text-slate-700'
+          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            tab === 'categories'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
           Categories ({categories.length})
         </button>
         <button
+          type="button"
           onClick={() => setTab('bookings')}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-            tab === 'bookings' ? 'bg-[#0878C9] text-white' : 'bg-slate-100 text-slate-700'
+          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            tab === 'bookings'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
           Service Bookings ({bookings.length})
@@ -104,36 +116,43 @@ export function ServiceCatalogPage() {
 
       {tab === 'categories' ? (
         loadingCats ? (
-          <p className="text-sm text-slate-500">Loading service categories...</p>
+          <div className="rounded-2xl border border-[#E2EAE6] bg-white p-8 text-center text-sm text-slate-400">
+            Loading service categories...
+          </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {categories.map((cat) => (
-              <div key={cat._id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
+              <div
+                key={cat._id}
+                className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card"
+              >
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold text-[#123456]">{cat.name}</h2>
-                    <p className="text-xs text-slate-500">{cat.description}</p>
+                    <h2 className="text-base font-extrabold text-[#0F172A]">{cat.name}</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">{cat.description}</p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => toggleMutation.mutate({ id: cat._id, isActive: !cat.isActive })}
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${
-                      cat.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
-                    }`}
+                    className="focus:outline-none"
                   >
-                    {cat.isActive ? 'Active' : 'Disabled'}
+                    <StatusPill
+                      label={cat.isActive ? 'Active' : 'Disabled'}
+                      tone={cat.isActive ? 'green' : 'slate'}
+                    />
                   </button>
                 </div>
-                <div className="mt-3 space-y-2">
+                <div className="mt-4 space-y-2">
                   {cat.subcategories.map((sub) => (
                     <div
                       key={sub.slug}
-                      className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl bg-[#F4F8F6] px-3.5 py-2.5 text-xs"
                     >
                       <div>
-                        <span className="font-semibold text-[#123456]">{sub.title}</span>
+                        <span className="font-bold text-[#0F172A]">{sub.title}</span>
                         <span className="ml-2 text-slate-500">({sub.bookingMode})</span>
                       </div>
-                      <span className="font-bold text-[#0878C9]">
+                      <span className="font-extrabold text-[#059669]">
                         ₹{Math.round((sub.startingPriceMinor || 0) / 100)}
                       </span>
                     </div>
@@ -144,28 +163,29 @@ export function ServiceCatalogPage() {
           </div>
         )
       ) : loadingBookings ? (
-        <p className="text-sm text-slate-500">Loading service bookings...</p>
+        <div className="rounded-2xl border border-[#E2EAE6] bg-white p-8 text-center text-sm text-slate-400">
+          Loading service bookings...
+        </div>
       ) : (
         <div className="space-y-3">
           {bookings.map((b) => (
             <div
               key={b._id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2EAE6] bg-white p-4 shadow-card"
             >
               <div>
-                <p className="font-bold text-[#123456]">{b.serviceTitle}</p>
-                <p className="text-xs text-slate-600">
+                <p className="text-sm font-bold text-[#0F172A]">{b.serviceTitle}</p>
+                <p className="text-xs text-slate-500">
                   {b.address} · {b.contactPhone} · {b.preferredDate} ({b.preferredSlot})
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
-                  {b.status}
-                </span>
+                <StatusPill label={b.status} tone={b.status === 'PENDING' ? 'amber' : 'green'} />
                 {b.status === 'PENDING' && (
                   <button
+                    type="button"
                     onClick={() => statusMutation.mutate({ id: b._id, status: 'ASSIGNED' })}
-                    className="rounded-lg bg-[#0878C9] px-3 py-1.5 text-xs font-semibold text-white"
+                    className="rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#053E2F]"
                   >
                     Mark Assigned
                   </button>

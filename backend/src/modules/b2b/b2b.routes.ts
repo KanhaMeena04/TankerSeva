@@ -19,6 +19,8 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
+import { env } from '../../config/env.js';
+import { createSignedFileToken } from '../../services/storage.service.js';
 import { generateCode } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
@@ -127,6 +129,9 @@ b2bRouter.post(
           startDate,
           endDate,
           status: B2B_CONTRACT_STATUSES.ACTIVE,
+          agreementPdfFileKey: quotation.agreementPdfFileKey,
+          agreementPdfUrl: quotation.agreementPdfUrl,
+          agreementPdfName: quotation.agreementPdfName,
         });
 
         sendSuccess(
@@ -288,8 +293,17 @@ b2bRouter.post(
       const enquiry = await B2BEnquiryModel.findById(req.body.enquiryId);
       if (!enquiry) throw new NotFoundError('B2BEnquiry');
 
+      let resolvedPdfUrl: string | undefined = req.body.agreementPdfUrl;
+      if (!resolvedPdfUrl && req.body.agreementPdfFileKey) {
+        const key = String(req.body.agreementPdfFileKey).trim();
+        resolvedPdfUrl = /^https?:\/\//i.test(key)
+          ? key
+          : `/api/${env.API_VERSION}/uploads/file/${createSignedFileToken(key)}`;
+      }
+
       const quotation = await B2BQuotationModel.create({
         ...req.body,
+        agreementPdfUrl: resolvedPdfUrl,
         quotationCode: generateCode('QTN'),
         customerId: enquiry.customerId,
         validUntil: new Date(req.body.validUntil),

@@ -9,6 +9,7 @@ import {
 import { geoPointSchema, mobileSchema, objectIdSchema } from './auth.js';
 
 export const supplierOnboardingSchema = z.object({
+  supplierType: z.enum(['INDIVIDUAL_OWNER', 'MULTIPLE_TANKER_OWNER']).optional(),
   ownerName: z.string().trim().min(2).max(100),
   mobile: mobileSchema,
   email: z.string().trim().email().optional(),
@@ -20,6 +21,7 @@ export const supplierOnboardingSchema = z.object({
   zoneIds: z.array(objectIdSchema).min(1),
   serviceLocation: geoPointSchema,
   panNumber: z.string().trim().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN format'),
+  aadhaarNumber: z.string().trim().min(6).max(30).optional(),
   gstNumber: z.string().trim().max(20).optional(),
   loginPin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits').optional(),
   bankDetails: z.object({
@@ -120,10 +122,18 @@ export const createCitySchema = z.object({
 
 export const createZoneSchema = z.object({
   cityId: objectIdSchema,
-  name: z.string().trim().min(2).max(80),
-  code: z.string().trim().min(2).max(16).toUpperCase(),
+  name: z.string().trim().min(2).max(120),
+  code: z.string().trim().min(2).max(24).toUpperCase(),
+  state: z.string().trim().max(80).optional(),
+  district: z.string().trim().max(80).optional(),
+  village: z.string().trim().max(200).optional(),
+  pincode: z.string().trim().max(12).optional(),
+  baseFeeMinor: z.number().int().min(0).optional(),
+  minOrderMinor: z.number().int().min(0).optional(),
+  peakSurgeMinor: z.number().int().min(0).optional(),
+  isActive: z.boolean().optional(),
   center: geoPointSchema,
-  radiusKm: z.number().min(1).max(100).default(10),
+  radiusKm: z.number().min(1).max(150).default(25),
   maxBookingsPerSlot: z.number().int().min(1).max(5000).default(50),
   geofencePolygon: z
     .object({

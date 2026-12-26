@@ -197,8 +197,24 @@ export async function loginWithPassword(params: {
   identifier: string;
   password: string;
 }): Promise<{ user: UserDTO; tokens: AuthTokens }> {
+  const identifier = params.identifier.trim();
+  const email = identifier.toLowerCase();
+  const digits = identifier.replace(/\D/g, '');
+  const mobileCandidates = [identifier];
+
+  if (/^\d{10}$/.test(digits)) {
+    mobileCandidates.push(`+91${digits}`);
+  } else if (/^91\d{10}$/.test(digits)) {
+    mobileCandidates.push(`+${digits}`);
+  } else if (/^\+91\d{10}$/.test(identifier)) {
+    mobileCandidates.push(digits);
+  }
+
   const user = await UserModel.findOne({
-    $or: [{ mobile: params.identifier }, { email: params.identifier.toLowerCase() }],
+    $or: [
+      { mobile: { $in: [...new Set(mobileCandidates)] } },
+      ...(identifier.includes('@') ? [{ email }] : []),
+    ],
     isDeleted: false,
   }).select('+passwordHash');
 

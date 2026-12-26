@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #0878C9;
-  --color-aqua: #25BCEB;
-  --color-navy: #123456;
-  --color-teal: #009F9A;
-  --color-background: #F2FAFD;
-  --color-mint: #D8F5F0;
+  --color-sidebar: #02261C;
+  --color-primary: #064E3B;
+  --color-emerald: #10A37F;
+  --color-emerald-bright: #16A34A;
+  --color-background: #F4F8F6;
+  --color-mint: #E8F6EE;
   --color-surface: #FFFFFF;
-  --color-border: #D9E8EF;
-  --color-text: #123456;
+  --color-border: #E2EAE6;
+  --color-text: #0F172A;
   --color-secondary-text: #64748B;
 }
 
@@ -26,8 +26,23 @@
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,
   textarea {
-    @apply rounded-xl border-[#D9E8EF] bg-white text-[#123456] transition-colors focus:border-[#0878C9] focus:outline-none focus:ring-2 focus:ring-[#25BCEB]/25;
+    @apply rounded-xl border border-[#DCE6E2] bg-white text-[#0F172A] transition-colors focus:border-[#0A6E4E] focus:outline-none focus:ring-2 focus:ring-[#10A37F]/20;
   }
+}
+
+/* Full grid borders (rows + columns) on every table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table th,
+table td {
+  border: 1px solid #cbd8d2;
+}
+
+table thead th {
+  border-color: #b4cabf;
 }
 
 /* Subtle custom scrollbar for fixed sidebar & tables */
@@ -41,10 +56,14 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d9e8ef;
+  background: #cbd8d2;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0878c9;
+  background: #0a6e4e;
+}
+
+aside ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
 }

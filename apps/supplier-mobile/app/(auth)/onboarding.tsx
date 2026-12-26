@@ -357,9 +357,11 @@ export default function SupplierOnboardingScreen() {
         : [];
 
       const regRes = await supplierApi.suppliers.register({
+        supplierType: accountType === 'MULTIPLE' ? 'MULTIPLE_TANKER_OWNER' : 'INDIVIDUAL_OWNER',
         ownerName: ownerName.trim(),
         mobile: normalizeMobile(mobile),
         email: email.trim() || undefined,
+        residentialAddress: businessAddress.trim(),
         businessName: effectiveBusinessName,
         businessType: accountType === 'MULTIPLE' ? 'FLEET' : 'PROPRIETORSHIP',
         businessAddress: businessAddress.trim(),
@@ -367,6 +369,7 @@ export default function SupplierOnboardingScreen() {
         zoneIds: effectiveZoneIds,
         serviceLocation: selectedCity.center,
         panNumber: panNumber.trim().toUpperCase(),
+        aadhaarNumber: aadhaarOrDl.trim() || undefined,
         bankDetails: {
           accountHolderName: ownerName.trim(),
           bankName: bankName.trim() || 'Bank',
