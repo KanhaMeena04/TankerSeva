@@ -1,8 +1,9 @@
-import type { ComponentProps } from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
+import { Tabs } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { QuickBidSheet } from '../../src/components/QuickBidSheet';
 import { COLORS } from '../../src/theme/colors';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -130,27 +131,30 @@ function SupplierTabBar({
 
 export default function SupplierTabsLayout() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const [bidSheetOpen, setBidSheetOpen] = useState(false);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-      }}
-      tabBar={(props) => (
-        <SupplierTabBar
-          {...props}
-          bottomInset={insets.bottom}
-          onOpenIncome={() => router.push('/bids')}
-        />
-      )}
-    >
-      <Tabs.Screen name="dashboard" options={{ title: 'Home' }} />
-      <Tabs.Screen name="bookings" options={{ title: 'Bookings' }} />
-      <Tabs.Screen name="fleet" options={{ title: 'Tankers' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      <Tabs.Screen name="wallet" options={{ href: null }} />
-    </Tabs>
+    <>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+        }}
+        tabBar={(props) => (
+          <SupplierTabBar
+            {...props}
+            bottomInset={insets.bottom}
+            onOpenIncome={() => setBidSheetOpen(true)}
+          />
+        )}
+      >
+        <Tabs.Screen name="dashboard" options={{ title: 'Home' }} />
+        <Tabs.Screen name="bookings" options={{ title: 'Bookings' }} />
+        <Tabs.Screen name="fleet" options={{ title: 'Tankers' }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+        <Tabs.Screen name="wallet" options={{ href: null }} />
+      </Tabs>
+      <QuickBidSheet visible={bidSheetOpen} onClose={() => setBidSheetOpen(false)} />
+    </>
   );
 }
 
