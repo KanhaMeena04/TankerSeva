@@ -18,6 +18,7 @@ import { validateBody } from '../../middlewares/validate.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
+import { CustomerReviewModel } from '../bookings/customerReview.model.js';
 import { DriverModel } from '../drivers/driver.model.js';
 import { SettlementModel } from '../settlements/settlement.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
@@ -85,6 +86,46 @@ supplierRouter.patch(
       );
       if (!updated) throw new NotFoundError('Supplier profile');
       sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Availability updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.post(
+  '/suppliers/bookings/:bookingItemId/rate-customer',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF, USER_ROLES.DRIVER),
+  validateBody(
+    z.object({
+      rating: z.number().int().min(1).max(5),
+      comment: z.string().trim().max(500).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const item = await BookingItemModel.findById(req.params.bookingItemId);
+      if (!item) throw new NotFoundError('Booking item');
+
+      const doc = await CustomerReviewModel.findOneAndUpdate(
+        { bookingItemId: item._id, createdByUserId: req.actor!.userId },
+        {
+          $set: {
+            bookingId: item.bookingId,
+            supplierId: item.assignedSupplierId ?? req.actor!.supplierId,
+            rating: req.body.rating,
+            comment: req.body.comment || undefined,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      sendSuccess(
+        res,
+        { id: String(doc._id), rating: doc.rating, comment: doc.comment },
+        'Customer review saved',
+        201
+      );
     } catch (err) {
       next(err);
     }

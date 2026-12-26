@@ -20,6 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { TANKER_STATUSES } from '@tankerseva/shared-constants';
 import type { TankerDTO } from '@tankerseva/shared-types';
 import { supplierApi } from '../../src/services/api';
+import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { COLORS } from '../../src/theme/colors';
 
 type FleetFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
@@ -59,6 +60,7 @@ export default function SupplierFleetScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FleetFilter>('ALL');
+  const [notifOpen, setNotifOpen] = useState(false);
   const [menuTanker, setMenuTanker] = useState<TankerDTO | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -154,11 +156,11 @@ export default function SupplierFleetScreen() {
 
               <View style={styles.headerIcons}>
                 <Pressable
-                  accessibilityLabel="Bookings"
+                  accessibilityLabel="Notifications"
                   style={styles.iconGlass}
-                  onPress={() => router.push('/(tabs)/bookings')}
+                  onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications-outline" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
                 </Pressable>
                 <Pressable
                   accessibilityLabel="Drivers"
@@ -460,6 +462,7 @@ export default function SupplierFleetScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }
@@ -476,7 +479,7 @@ const SOFT_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 32 },
   pressed: { opacity: 0.92, transform: [{ scale: 0.988 }] },

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supplierApi } from '../../src/services/api';
+import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import {
   maskAccountNumber,
   useWalletLocalStore,
@@ -32,6 +33,7 @@ import {
 export default function SupplierWalletScreen() {
   const router = useRouter();
   const [period, setPeriod] = useState<WalletPeriodKey>('THIS_MONTH');
+  const [notifOpen, setNotifOpen] = useState(false);
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -146,19 +148,12 @@ export default function SupplierWalletScreen() {
 
               <View style={styles.headerIcons}>
                 <Pressable
-                  accessibilityLabel="Wallet Transactions"
+                  accessibilityLabel="Notifications"
                   style={styles.iconGlass}
-                  onPress={() => router.push('/wallet/transactions')}
+                  onPress={() => setNotifOpen(true)}
                 >
-                  <Ionicons name="notifications-outline" size={20} color={COLORS.surface} />
+                  <Ionicons name="notifications" size={20} color={COLORS.surface} />
                   {localRequests.length > 0 && <View style={styles.notifDot} />}
-                </Pressable>
-                <Pressable
-                  accessibilityLabel="Support"
-                  style={styles.iconGlass}
-                  onPress={() => router.push('/(tabs)/profile')}
-                >
-                  <Ionicons name="headset-outline" size={20} color={COLORS.surface} />
                 </Pressable>
               </View>
             </View>
@@ -439,6 +434,7 @@ export default function SupplierWalletScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }
@@ -466,7 +462,7 @@ const HERO_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 36 },
   pressed: { opacity: 0.93, transform: [{ scale: 0.988 }] },

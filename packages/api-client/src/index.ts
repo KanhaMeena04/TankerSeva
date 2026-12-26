@@ -194,6 +194,11 @@ export function createTankerSevaApi(client: HttpClient) {
         }>('/suppliers/dashboard'),
       updateAvailability: (availability: string) =>
         client.patch<SupplierProfileDTO>('/suppliers/availability', { availability }),
+      rateCustomer: (bookingItemId: string, body: { rating: number; comment?: string }) =>
+        client.post<{ id: string; rating: number; comment?: string }>(
+          `/suppliers/bookings/${bookingItemId}/rate-customer`,
+          body
+        ),
       listTankers: () => client.get<TankerDTO[]>('/tankers'),
       createTanker: (body: unknown) => client.post<TankerDTO>('/tankers', body),
       updateTankerStatus: (tankerId: string, status: string) =>

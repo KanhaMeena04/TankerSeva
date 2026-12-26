@@ -22,6 +22,7 @@ import {
 } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { supplierApi } from '../../src/services/api';
+import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -76,6 +77,7 @@ export default function SupplierProfileScreen() {
   const logout = useSupplierAuthStore((s) => s.logout);
 
   const [copiedId, setCopiedId] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -318,11 +320,11 @@ export default function SupplierProfileScreen() {
               </View>
 
               <Pressable
-                accessibilityLabel="Support Portal"
+                accessibilityLabel="Notifications"
                 style={styles.iconGlass}
-                onPress={() => void openUrl(LEGAL_URLS.support)}
+                onPress={() => setNotifOpen(true)}
               >
-                <Ionicons name="headset-outline" size={20} color={COLORS.surface} />
+                <Ionicons name="notifications" size={20} color={COLORS.surface} />
               </Pressable>
             </View>
 
@@ -536,6 +538,7 @@ export default function SupplierProfileScreen() {
           <Text style={styles.versionText}>TankerSeva Supplier Partner · v1.0.0</Text>
         </View>
       </ScrollView>
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }

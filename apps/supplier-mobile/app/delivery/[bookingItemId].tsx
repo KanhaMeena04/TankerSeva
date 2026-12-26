@@ -173,6 +173,23 @@ export default function DeliveryExecutionScreen() {
     },
   });
 
+  const rateCustomerMutation = useMutation({
+    mutationFn: () =>
+      supplierApi.suppliers.rateCustomer(String(bookingItemId), {
+        rating,
+        comment: reviewText.trim() || undefined,
+      }),
+    onSuccess: () => {
+      setReviewSubmitted(true);
+    },
+    onError: (err) => {
+      Alert.alert(
+        'Could not save review',
+        err instanceof ApiClientError ? err.message : 'Please try again.'
+      );
+    },
+  });
+
   const assignDriverMutation = useMutation({
     mutationFn: (driverId: string) =>
       supplierApi.suppliers.assignDriver(String(bookingItemId), driverId),
@@ -733,10 +750,16 @@ export default function DeliveryExecutionScreen() {
                       </View>
                     ) : (
                       <TouchableOpacity
-                        style={styles.primaryBtn}
-                        onPress={() => setReviewSubmitted(true)}
+                        style={[
+                          styles.primaryBtn,
+                          rateCustomerMutation.isPending && { opacity: 0.6 },
+                        ]}
+                        disabled={rateCustomerMutation.isPending}
+                        onPress={() => rateCustomerMutation.mutate()}
                       >
-                        <Text style={styles.primaryBtnText}>Submit Review</Text>
+                        <Text style={styles.primaryBtnText}>
+                          {rateCustomerMutation.isPending ? 'Saving...' : 'Submit Review'}
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </View>

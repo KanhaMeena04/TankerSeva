@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supplierApi } from '../../src/services/api';
+import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
 import { COLORS } from '../../src/theme/colors';
 import {
@@ -80,6 +81,7 @@ export default function SupplierBookingsScreen() {
   const [activeBucket, setActiveBucket] = useState<BookingBucket>('ALL');
   const [dateRange, setDateRange] = useState<DateRangeKey>('ALL_TIME');
   const [searchQuery, setSearchQuery] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
   const [waterFilter, setWaterFilter] = useState<WaterFilterKey>('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('NEWEST');
   const [dateModalOpen, setDateModalOpen] = useState(false);
@@ -246,19 +248,12 @@ export default function SupplierBookingsScreen() {
 
               <View style={styles.headerIcons}>
                 <Pressable
-                  accessibilityLabel="Incoming Booking Alerts"
+                  accessibilityLabel="Notifications"
                   style={styles.iconGlass}
-                  onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+                  onPress={() => setNotifOpen(true)}
                 >
                   <Ionicons name="notifications" size={20} color={COLORS.surface} />
                   {offers.length > 0 && <View style={styles.notifDot} />}
-                </Pressable>
-                <Pressable
-                  accessibilityLabel="Support"
-                  style={styles.iconGlass}
-                  onPress={() => router.push('/(tabs)/profile')}
-                >
-                  <Ionicons name="headset-outline" size={20} color={COLORS.surface} />
                 </Pressable>
               </View>
             </View>
@@ -783,6 +778,7 @@ export default function SupplierBookingsScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }
@@ -803,7 +799,7 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 28 },
 

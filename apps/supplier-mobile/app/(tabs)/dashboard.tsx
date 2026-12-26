@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import {
   Alert,
   Image,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -22,6 +21,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SUPPLIER_AVAILABILITY, SUPPLIER_VERIFICATION_STATUSES } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { ActionButton, Card } from '../../src/components/Ui';
+import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { supplierApi } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
@@ -300,13 +300,6 @@ export default function SupplierDashboardScreen() {
                   {(newRequestsCount > 0 || (dash && !isApproved)) && (
                     <View style={styles.notifDot} />
                   )}
-                </Pressable>
-                <Pressable
-                  accessibilityLabel="Support"
-                  style={styles.iconGlass}
-                  onPress={() => router.push('/(tabs)/profile')}
-                >
-                  <Ionicons name="headset-outline" size={20} color={COLORS.surface} />
                 </Pressable>
               </View>
             </View>
@@ -692,144 +685,8 @@ export default function SupplierDashboardScreen() {
         </View>
       </ScrollView>
 
-      {/* Notifications Bottom Popup Sheet */}
-      <Modal
-        visible={notifOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setNotifOpen(false)}
-      >
-        <Pressable
-          style={styles.notifOverlay}
-          onPress={() => setNotifOpen(false)}
-        >
-          <Pressable style={styles.notifSheet} onPress={() => {}}>
-            <View style={styles.notifHandle} />
-            <View style={styles.notifHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.notifTitle}>Notifications</Text>
-                <Text style={styles.notifSub} numberOfLines={1}>
-                  Updates for {ownerName}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setNotifOpen(false)}
-                hitSlop={10}
-                style={styles.notifCloseBtn}
-              >
-                <Ionicons name="close" size={20} color={COLORS.navy} />
-              </Pressable>
-            </View>
-
-            <ScrollView style={styles.notifList} showsVerticalScrollIndicator={false}>
-              {dash && !isApproved ? (
-                <Pressable
-                  style={styles.notifItem}
-                  onPress={() => {
-                    setNotifOpen(false);
-                    router.push('/(auth)/onboarding');
-                  }}
-                >
-                  <View style={[styles.notifIconCircle, { backgroundColor: '#EDF6FD' }]}>
-                    <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.notifItemTitle}>KYC Verification Pending</Text>
-                    <Text style={styles.notifItemDesc}>
-                      Status: {formatVerificationLabel(dash.profile.verificationStatus)}. You will receive bookings once approved.
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
-                </Pressable>
-              ) : null}
-
-              {newRequestsCount > 0 ? (
-                <Pressable
-                  style={[styles.notifItem, { borderColor: COLORS.primary, backgroundColor: '#EDF6FD' }]}
-                  onPress={() => {
-                    setNotifOpen(false);
-                    router.push('/(tabs)/bookings');
-                  }}
-                >
-                  <View style={[styles.notifIconCircle, { backgroundColor: COLORS.primary }]}>
-                    <Ionicons name="flash" size={18} color="#FFFFFF" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.notifItemTitle}>
-                      {newRequestsCount} New Booking Request{newRequestsCount > 1 ? 's' : ''}
-                    </Text>
-                    <Text style={styles.notifItemDesc}>
-                      Open Bookings tab to review and accept.
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
-                </Pressable>
-              ) : null}
-
-              {(dash?.metrics.activeTrips ?? 0) > 0 ? (
-                <Pressable
-                  style={styles.notifItem}
-                  onPress={() => {
-                    setNotifOpen(false);
-                    router.push('/(tabs)/bookings');
-                  }}
-                >
-                  <View style={[styles.notifIconCircle, { backgroundColor: '#E6F8F6' }]}>
-                    <MaterialCommunityIcons name="truck-fast-outline" size={20} color={COLORS.teal} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.notifItemTitle}>
-                      {dash?.metrics.activeTrips} Active Trip{(dash?.metrics.activeTrips ?? 0) > 1 ? 's' : ''}
-                    </Text>
-                    <Text style={styles.notifItemDesc}>
-                      Track ongoing water tanker deliveries.
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
-                </Pressable>
-              ) : null}
-
-              {(dash?.metrics.scheduledBookings ?? 0) > 0 ? (
-                <Pressable
-                  style={styles.notifItem}
-                  onPress={() => {
-                    setNotifOpen(false);
-                    router.push('/(tabs)/fleet');
-                  }}
-                >
-                  <View style={[styles.notifIconCircle, { backgroundColor: '#EDF6FD' }]}>
-                    <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.notifItemTitle}>
-                      {dash?.metrics.scheduledBookings} Scheduled Booking{(dash?.metrics.scheduledBookings ?? 0) > 1 ? 's' : ''}
-                    </Text>
-                    <Text style={styles.notifItemDesc}>
-                      Check your fleet availability and schedule.
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
-                </Pressable>
-              ) : null}
-
-              {(!dash || isApproved) &&
-              newRequestsCount === 0 &&
-              (dash?.metrics.activeTrips ?? 0) === 0 &&
-              (dash?.metrics.scheduledBookings ?? 0) === 0 ? (
-                <View style={styles.notifEmpty}>
-                  <View style={[styles.notifIconCircle, { backgroundColor: '#E6F8F6', width: 52, height: 52, borderRadius: 26 }]}>
-                    <Ionicons name="checkmark-done" size={24} color={COLORS.teal} />
-                  </View>
-                  <Text style={styles.notifEmptyTitle}>You&apos;re all caught up!</Text>
-                  <Text style={styles.notifEmptyDesc}>
-                    New booking requests and account alerts will appear here.
-                  </Text>
-                </View>
-              ) : null}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Shared Notifications Bottom Popup Sheet */}
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }
