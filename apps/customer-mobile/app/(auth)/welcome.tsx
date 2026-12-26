@@ -25,6 +25,10 @@ import { useCustomerAuthStore } from '../../src/store/authStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
+const HERO_FADE_BANDS = Array.from({ length: 28 }, (_, i) =>
+  Number(Math.pow(i / 27, 1.55) * 0.96).toFixed(3)
+).map(Number);
+
 interface OnboardingSlide {
   id: number;
   layout: 'TEXT_TOP' | 'IMAGE_TOP';
@@ -289,94 +293,102 @@ export default function CustomerWelcomeScreen() {
   });
 
   return (
-    <View style={styles.root}>
-      {isLastSlide && (
-        <>
-          <Image
-            source={require('../../assets/rjwda.jpg')}
-            style={styles.fullBgImg}
-            resizeMode="cover"
-            blurRadius={Platform.OS === 'web' ? 5 : 4}
-          />
-          <View style={styles.fullBgScrim} pointerEvents="none" />
-        </>
-      )}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView
+      style={styles.root}
+      edges={isLastSlide ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}
+    >
+      <Animated.View style={[styles.container, { opacity: screenSwitchOpacity }]}>
+        {/* Large Centered Logo at Top (slides 0-1 only; last slide embeds logo in top curved hero) */}
+        {!isLastSlide && (
+          <View style={styles.logoHeader}>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.topLogo}
+              resizeMode="contain"
+            />
+          </View>
+        )}
+
+        {/* Animated Slide Body */}
         <Animated.View
           style={[
-            styles.container,
-            isLastSlide && styles.containerTransparent,
-            { opacity: screenSwitchOpacity },
+            styles.slideBody,
+            {
+              opacity: slideFadeAnim,
+              transform: [{ translateX: slideOffsetAnim }],
+            },
           ]}
         >
-          {/* Large Centered Logo at Top */}
-          <View style={styles.logoHeader}>
-            <View style={isLastSlide ? styles.logoPillOverlay : undefined}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={styles.topLogo}
-                resizeMode="contain"
-              />
-            </View>
-          </View>
-
-          {/* Animated Slide Body */}
-          <Animated.View
-            style={[
-              styles.slideBody,
-              {
-                opacity: slideFadeAnim,
-                transform: [{ translateX: slideOffsetAnim }],
-              },
-            ]}
-          >
-            {isLastSlide ? (
-              <ScrollView
-                contentContainerStyle={styles.doorstepScroll}
-                showsVerticalScrollIndicator={false}
-              >
-                <View style={styles.doorstepHead}>
-                  <Text style={styles.doorstepTitle}>
-                    Reliable Water Supply{'\n'}at Your{' '}
-                    <Text style={styles.doorstepTitleAccent}>Doorstep</Text>
-                  </Text>
-                  <View style={styles.doorstepUnderline} />
-                  <Text style={styles.doorstepSub}>
-                    Book a water tanker, track in real-time, and enjoy timely &amp; hassle-free water
-                    delivery for your home, society or business.
-                  </Text>
-                </View>
-
-                <View style={styles.tankerCenterWrap}>
+          {isLastSlide ? (
+            <ScrollView
+              contentContainerStyle={styles.doorstepScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Top Curved Hero Image with Bottom Fade & Embedded Logo (Waseeny-style) */}
+              <View style={styles.rjwdaHeroOuter}>
+                <View style={styles.rjwdaHeroWrap}>
                   <Image
-                    source={require('../../assets/tanker.png')}
-                    style={styles.tankerHeroImg}
-                    resizeMode="contain"
+                    source={require('../../assets/rjwda.jpg')}
+                    style={styles.rjwdaImg}
+                    resizeMode="cover"
                   />
+                  <View style={styles.rjwdaBottomFade} pointerEvents="none">
+                    {HERO_FADE_BANDS.map((alpha, idx) => (
+                      <View
+                        key={idx}
+                        style={[
+                          styles.rjwdaTopFadeBand,
+                          { backgroundColor: `rgba(255, 255, 255, ${alpha})` },
+                        ]}
+                      />
+                    ))}
+                  </View>
+                  <View style={styles.heroLogoWrap}>
+                    <Image
+                      source={require('../../assets/logo.png')}
+                      style={styles.heroLogoImg}
+                      resizeMode="contain"
+                    />
+                  </View>
                 </View>
+              </View>
 
-                <View style={styles.featuresStrip}>
-                  <View style={styles.featureCol}>
-                    <View style={styles.featureIconBox}>
-                      <Ionicons name="calendar-outline" size={20} color="#4ADE80" />
-                    </View>
-                    <Text style={styles.featureLabel}>Easy{'\n'}Booking</Text>
+              <View style={styles.doorstepHead}>
+                <Text style={styles.doorstepTitle}>
+                  Reliable Water Supply{'\n'}at Your{' '}
+                  <Text style={styles.doorstepTitleAccent}>Doorstep</Text>
+                </Text>
+                <View style={styles.doorstepUnderline} />
+                <Text style={styles.doorstepSub}>
+                  Book a water tanker, track in real-time, and enjoy timely &amp; hassle-free water
+                  delivery for your home, society or business.
+                </Text>
+              </View>
+
+              <View style={styles.featuresStrip}>
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="calendar-outline" size={20} color="#0F7B45" />
                   </View>
-                  <View style={styles.featureCol}>
-                    <View style={styles.featureIconBox}>
-                      <Ionicons name="location-outline" size={20} color="#4ADE80" />
-                    </View>
-                    <Text style={styles.featureLabel}>Live{'\n'}Tracking</Text>
-                  </View>
-                  <View style={styles.featureCol}>
-                    <View style={styles.featureIconBox}>
-                      <Ionicons name="flash-outline" size={20} color="#4ADE80" />
-                    </View>
-                    <Text style={styles.featureLabel}>Fast &amp;{'\n'}On-time Delivery</Text>
-                  </View>
+                  <Text style={styles.featureLabel}>Easy{'\n'}Booking</Text>
                 </View>
-              </ScrollView>
-            ) : current.layout === 'TEXT_TOP' ? (
+                <View style={styles.featureDivider} />
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="location-outline" size={20} color="#0F7B45" />
+                  </View>
+                  <Text style={styles.featureLabel}>Live{'\n'}Tracking</Text>
+                </View>
+                <View style={styles.featureDivider} />
+                <View style={styles.featureCol}>
+                  <View style={styles.featureIconBox}>
+                    <Ionicons name="flash-outline" size={20} color="#0F7B45" />
+                  </View>
+                  <Text style={styles.featureLabel}>Fast &amp;{'\n'}On-time Delivery</Text>
+                </View>
+              </View>
+            </ScrollView>
+          ) : current.layout === 'TEXT_TOP' ? (
             <>
               <View style={styles.textBlockTop}>
                 <Text style={styles.heading}>
@@ -413,23 +425,15 @@ export default function CustomerWelcomeScreen() {
 
         {/* Bottom Aqua Wave Accent + Dots + Controls */}
         <View style={styles.bottomSection}>
-          {!isLastSlide && (
-            <View style={styles.waveBandWrap} pointerEvents="none">
-              <View style={styles.waveGlowLeft} />
-              <View style={styles.waveGlowRight} />
-            </View>
-          )}
+          <View style={styles.waveBandWrap} pointerEvents="none">
+            <View style={styles.waveGlowLeft} />
+            <View style={styles.waveGlowRight} />
+          </View>
 
           <View style={styles.dotsRow}>
             {SLIDES.map((s, idx) => (
               <Pressable key={s.id} onPress={() => goToStep(idx)} hitSlop={8}>
-                <View
-                  style={[
-                    styles.dot,
-                    isLastSlide && styles.dotOnPhoto,
-                    idx === step && (isLastSlide ? styles.dotActiveOnPhoto : styles.dotActive),
-                  ]}
-                />
+                <View style={[styles.dot, idx === step && styles.dotActive]} />
               </Pressable>
             ))}
           </View>
@@ -665,8 +669,7 @@ export default function CustomerWelcomeScreen() {
           </KeyboardAvoidingView>
         </View>
       </Modal>
-      </SafeAreaView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -675,123 +678,111 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  safeArea: {
-    flex: 1,
-  },
-  fullBgImg: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-  },
-  fullBgScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(6, 26, 20, 0.56)',
-  },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
     justifyContent: 'space-between',
   },
-  containerTransparent: {
-    backgroundColor: 'transparent',
-  },
-  logoPillOverlay: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 4,
-  },
   doorstepScroll: {
     flexGrow: 1,
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    paddingBottom: 10,
+  },
+  rjwdaHeroOuter: {
+    width: '100%',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  rjwdaHeroWrap: {
+    width: SCREEN_WIDTH + 32,
+    height: Math.min(330, Math.round(SCREEN_WIDTH * 0.86)),
+    borderBottomLeftRadius: Math.round((SCREEN_WIDTH + 32) * 0.5),
+    borderBottomRightRadius: Math.round((SCREEN_WIDTH + 32) * 0.5),
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#F1F5F9',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  rjwdaImg: {
+    width: '100%',
+    height: '100%',
+  },
+  rjwdaBottomFade: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '62%',
+    flexDirection: 'column',
+  },
+  rjwdaTopFadeBand: {
+    flex: 1,
+    width: '100%',
+  },
+  heroLogoWrap: {
+    position: 'absolute',
+    bottom: 24,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroLogoImg: {
+    width: 215,
+    height: 92,
   },
   doorstepHead: {
     paddingHorizontal: 22,
-    paddingTop: 10,
+    paddingTop: 14,
     alignItems: 'center',
   },
   doorstepTitle: {
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 33,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#0A2E26',
     textAlign: 'center',
     letterSpacing: -0.4,
-    textShadowColor: 'rgba(0, 0, 0, 0.45)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
   },
   doorstepTitleAccent: {
-    color: '#4ADE80',
+    color: '#084D38',
   },
   doorstepUnderline: {
-    width: 118,
+    width: 112,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#4ADE80',
-    marginTop: 6,
-    marginBottom: 12,
+    backgroundColor: '#16A34A',
+    marginTop: 4,
+    marginBottom: 10,
     transform: [{ rotate: '-1deg' }],
   },
   doorstepSub: {
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 19,
     fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.92)',
+    color: '#334155',
     textAlign: 'center',
-    maxWidth: 326,
-    textShadowColor: 'rgba(0, 0, 0, 0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  tankerCenterWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 10,
-  },
-  tankerHeroImg: {
-    width: Math.min(310, Math.round(SCREEN_WIDTH * 0.82)),
-    height: 175,
+    maxWidth: 320,
   },
   featuresStrip: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    gap: 10,
-    paddingBottom: 6,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 4,
   },
   featureCol: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
+    gap: 6,
   },
   featureIconBox: {
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: '#E8F7EE',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -799,21 +790,26 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#0F172A',
     textAlign: 'center',
+  },
+  featureDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#E2E8F0',
   },
   doorstepStartBtn: {
     width: '100%',
     height: 54,
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#064E3B',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#064E3B',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.25,
     shadowRadius: 12,
-    elevation: 5,
+    elevation: 4,
   },
   logoHeader: {
     alignItems: 'center',
@@ -928,20 +924,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#CBD5E1',
   },
-  dotOnPhoto: {
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
-  },
   dotActive: {
     width: 10,
     height: 10,
     borderRadius: 5,
     backgroundColor: '#0878C9',
-  },
-  dotActiveOnPhoto: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#4ADE80',
   },
   footerNavRow: {
     flexDirection: 'row',
