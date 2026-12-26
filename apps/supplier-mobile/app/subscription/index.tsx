@@ -268,7 +268,7 @@ export default function SubscriptionPlansScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scroll: { flex: 1 },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xxxl + 8, gap: SPACING.lg },
 

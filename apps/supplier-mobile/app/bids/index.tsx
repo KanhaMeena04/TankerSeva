@@ -138,7 +138,7 @@ const SOFT_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   content: { padding: 16, paddingBottom: 32, gap: 14 },
   pressed: { opacity: 0.92, transform: [{ scale: 0.988 }] },
 

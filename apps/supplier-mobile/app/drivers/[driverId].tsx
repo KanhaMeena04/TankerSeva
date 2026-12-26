@@ -337,7 +337,7 @@ const SOFT_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scrollContent: { padding: 16, paddingBottom: 32, gap: 14 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   missingTitle: { fontSize: 17, fontWeight: '800', color: COLORS.navy },

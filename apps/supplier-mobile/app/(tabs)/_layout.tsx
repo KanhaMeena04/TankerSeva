@@ -117,7 +117,7 @@ function SupplierTabBar({
         >
           <View style={styles.plusHalo}>
             <View style={styles.plusBtn}>
-              <Ionicons name="add" size={30} color={COLORS.navy} />
+              <Ionicons name="add" size={30} color={"#FFFFFF"} />
             </View>
           </View>
           <Text style={styles.centerLabel}>Income</Text>
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#E8C65B',
+    backgroundColor: '#123456',
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
