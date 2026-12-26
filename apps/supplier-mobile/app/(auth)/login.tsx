@@ -177,22 +177,11 @@ export default function PartnerLoginScreen() {
             >
               {/* Top White Brand Header */}
               <View style={styles.topBrandWrap}>
-                <View style={styles.logoRow}>
-                  <Image
-                    source={require('../../assets/partner-drop-mark.png')}
-                    style={styles.logoMark}
-                    resizeMode="contain"
-                  />
-                  <View style={styles.logoTextCol}>
-                    <Text style={styles.logoWordmark}>
-                      <Text style={styles.logoTanker}>Tanker</Text>
-                      <Text style={styles.logoSeva}>Seva</Text>
-                    </Text>
-                    <View style={styles.partnerPill}>
-                      <Text style={styles.partnerPillText}>Partner</Text>
-                    </View>
-                  </View>
-                </View>
+                <Image
+                  source={require('../../assets/tsparter.png')}
+                  style={{ width: 170, height: 48 }}
+                  resizeMode="contain"
+                />
               </View>
 
               {/* Hero Banner: Water tower + blue water splash + TankerSeva tanker */}
