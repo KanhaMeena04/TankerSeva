@@ -29,6 +29,7 @@ export const supplierOnboardingSchema = z.object({
   aadhaarNumber: z.string().trim().min(6).max(30).optional(),
   gstNumber: z.string().trim().max(20).optional(),
   loginPin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits').optional(),
+  referralCode: z.string().trim().max(32).optional(),
   bankDetails: z.object({
     accountHolderName: z.string().trim().min(2).max(120),
     bankName: z.string().trim().min(2).max(120),

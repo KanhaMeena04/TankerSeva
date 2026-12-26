@@ -58,6 +58,11 @@ export interface ISupplierProfile extends Document {
   totalCompletedDeliveries: number;
   customCommissionPercent?: number;
   onboardingMode: 'SELF' | 'ADMIN';
+  referralCode?: string;
+  referredBySupplierId?: mongoose.Types.ObjectId;
+  referredByCode?: string;
+  referralCount: number;
+  referralEarningsMinor: number;
   isActive: boolean;
   isDeleted: boolean;
   createdAt: Date;
@@ -128,6 +133,11 @@ const supplierProfileSchema = new Schema<ISupplierProfile>(
     totalOffersReceived: { type: Number, default: 0 },
     totalOffersAccepted: { type: Number, default: 0 },
     totalCompletedDeliveries: { type: Number, default: 0 },
+    referralCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true, index: true },
+    referredBySupplierId: { type: Schema.Types.ObjectId, ref: 'SupplierProfile', index: true },
+    referredByCode: { type: String, trim: true, uppercase: true },
+    referralCount: { type: Number, default: 0 },
+    referralEarningsMinor: { type: Number, default: 0 },
     customCommissionPercent: { type: Number, min: 0, max: 50 },
     onboardingMode: { type: String, enum: ['SELF', 'ADMIN'], default: 'SELF' },
     isActive: { type: Boolean, default: true },

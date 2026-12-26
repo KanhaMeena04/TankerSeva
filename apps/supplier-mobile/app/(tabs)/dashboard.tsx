@@ -22,6 +22,7 @@ import { SUPPLIER_AVAILABILITY, SUPPLIER_VERIFICATION_STATUSES } from '@tankerse
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { ActionButton, Card } from '../../src/components/Ui';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
+import { ReferAndEarnSheet } from '../../src/components/ReferAndEarnSheet';
 import { supplierApi } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
@@ -78,6 +79,7 @@ export default function SupplierDashboardScreen() {
   const user = useSupplierAuthStore((s) => s.user);
   const [modalDismissed, setModalDismissed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [referOpen, setReferOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [bannerWidth, setBannerWidth] = useState(0);
@@ -671,11 +673,26 @@ export default function SupplierDashboardScreen() {
               </View>
             ))}
           </View>
+          {/* Refer & Win Banner (Screenshot 1 centered gift card above navbar) */}
+          <Pressable
+            style={({ pressed }) => [styles.referBannerWrap, pressed && styles.cardPressed]}
+            onPress={() => setReferOpen(true)}
+          >
+            <View style={styles.referGiftBadge}>
+              <Ionicons name="gift" size={28} color="#E11D48" />
+            </View>
+            <View style={styles.referPillCard}>
+              <Text style={styles.referTitle}>Refer &amp; Win</Text>
+              <Text style={styles.referSub}>Assured ₹500 Cashback →</Text>
+            </View>
+          </Pressable>
         </View>
       </ScrollView>
 
       {/* Shared Notifications Bottom Popup Sheet */}
       <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
+      {/* Refer & Win Bottom Popup Sheet */}
+      <ReferAndEarnSheet visible={referOpen} onClose={() => setReferOpen(false)} />
     </View>
   );
 }
@@ -1332,6 +1349,39 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     textAlign: 'center',
   },
+
+  /* Refer & Win Banner */
+  referBannerWrap: {
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  referGiftBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: -16,
+    zIndex: 2,
+  },
+  referPillCard: {
+    width: '78%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#D0DCE7',
+    paddingTop: 22,
+    paddingBottom: 14,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    ...cardShadow,
+  },
+  referTitle: { fontSize: 16.5, fontWeight: '900', color: COLORS.navy },
+  referSub: { fontSize: 12.5, fontWeight: '600', color: COLORS.muted, marginTop: 2 },
 
   /* Live New Order Card */
   newOrderCard: {

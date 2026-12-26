@@ -30,6 +30,7 @@ import { SupplierDocumentModel } from './supplierDocument.model.js';
 import { SupplierProfileModel } from './supplierProfile.model.js';
 import {
   createDriverAccount,
+  generateUniqueReferralCode,
   getSupplierDashboardMetrics,
   onboardSupplier,
 } from './supplier.service.js';
@@ -132,6 +133,51 @@ supplierRouter.patch(
         { bankDetails: updated.bankDetails },
         'Bank details updated successfully'
       );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/suppliers/referral-summary',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const profile = await SupplierProfileModel.findById(req.actor!.supplierId);
+      if (!profile) throw new NotFoundError('Supplier profile');
+
+      if (!profile.referralCode) {
+        profile.referralCode = await generateUniqueReferralCode();
+        await profile.save();
+      }
+
+      const referred = await SupplierProfileModel.find({
+        referredBySupplierId: profile._id,
+        isDeleted: false,
+      })
+        .select('ownerName businessName verificationStatus createdAt')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+
+      sendSuccess(res, {
+        referralCode: profile.referralCode,
+        referralCount: profile.referralCount ?? referred.length,
+        referralEarningsMinor: profile.referralEarningsMinor ?? 0,
+        referrerRewardMinor: 50000,
+        refereeRewardMinor: 25000,
+        playStoreUrl:
+          'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.partner',
+        referrals: referred.map((r) => ({
+          id: String(r._id),
+          ownerName: r.ownerName,
+          businessName: r.businessName,
+          verificationStatus: r.verificationStatus,
+          createdAt: r.createdAt,
+        })),
+      });
     } catch (err) {
       next(err);
     }

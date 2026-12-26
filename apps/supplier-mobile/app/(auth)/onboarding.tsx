@@ -120,6 +120,7 @@ export default function SupplierOnboardingScreen() {
   const [useWhatsapp, setUseWhatsapp] = useState(true);
   const [loginPin, setLoginPin] = useState('');
   const [showLoginPin, setShowLoginPin] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [cityId, setCityId] = useState('');
@@ -710,6 +711,7 @@ export default function SupplierOnboardingScreen() {
         panNumber: effectivePan || undefined,
         aadhaarNumber: docType === 'AADHAAR' ? documentNumber.trim() : undefined,
         loginPin: loginPin.trim() || undefined,
+        referralCode: referralCode.trim().toUpperCase() || undefined,
         bankDetails: {
           accountHolderName: ownerName,
           bankName: bankName.trim() || 'Bank',
@@ -1371,6 +1373,21 @@ export default function SupplierOnboardingScreen() {
                           />
                         </View>
                       </View>
+
+                      <Text style={styles.label}>
+                        Referral Code <Text style={styles.optLabel}>(Optional)</Text>
+                      </Text>
+                      <TextInput
+                        style={styles.input}
+                        value={referralCode}
+                        onChangeText={(t) =>
+                          setReferralCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))
+                        }
+                        autoCapitalize="characters"
+                        maxLength={12}
+                        placeholder="Enter friend's referral code"
+                        placeholderTextColor={SHEET_COLORS.placeholder}
+                      />
                     </>
                   )}
 

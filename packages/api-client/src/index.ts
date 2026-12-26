@@ -215,6 +215,22 @@ export function createTankerSevaApi(client: HttpClient) {
           `/suppliers/bookings/${bookingItemId}/rate-customer`,
           body
         ),
+      getReferralSummary: () =>
+        client.get<{
+          referralCode: string;
+          referralCount: number;
+          referralEarningsMinor: number;
+          referrerRewardMinor: number;
+          refereeRewardMinor: number;
+          playStoreUrl: string;
+          referrals: Array<{
+            id: string;
+            ownerName: string;
+            businessName: string;
+            verificationStatus: string;
+            createdAt: string;
+          }>;
+        }>('/suppliers/referral-summary'),
       listTankers: () => client.get<TankerDTO[]>('/tankers'),
       createTanker: (body: unknown) => client.post<TankerDTO>('/tankers', body),
       updateTankerStatus: (tankerId: string, status: string) =>

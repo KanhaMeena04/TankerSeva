@@ -80,6 +80,10 @@ interface SupplierDetailResponse {
     activeBookingLoad?: number;
     totalOffersReceived?: number;
     totalOffersAccepted?: number;
+    referralCode?: string;
+    referredByCode?: string;
+    referralCount?: number;
+    referralEarningsMinor?: number;
     totalCompletedDeliveries?: number;
     customCommissionPercent?: number;
     onboardingMode?: string;
@@ -560,6 +564,16 @@ export function SupplierDetailDrawer({
                           highlight
                         />
                         <Row label="GST Number" value={sup.gstNumber} mono />
+                        <Row label="Referral Code" value={sup.referralCode || '—'} mono highlight />
+                        <Row
+                          label="Total Referrals"
+                          value={`${sup.referralCount ?? 0} partners`}
+                        />
+                        <Row
+                          label="Referral Earnings"
+                          value={`₹${Math.round((sup.referralEarningsMinor ?? 0) / 100).toLocaleString('en-IN')}`}
+                        />
+                        <Row label="Referred By" value={sup.referredByCode || '—'} mono />
                         <Row
                           label="Verified By"
                           value={sup.verifiedByName || sup.verifiedByEmail || '—'}

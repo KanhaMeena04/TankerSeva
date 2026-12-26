@@ -13,7 +13,22 @@ import { DriverModel } from '../drivers/driver.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { UserModel } from '../users/user.model.js';
 import { WalletAccountModel } from '../wallets/walletAccount.model.js';
+import { WalletTransactionModel } from '../wallets/walletTransaction.model.js';
 import { SupplierProfileModel } from './supplierProfile.model.js';
+
+export async function generateUniqueReferralCode(): Promise<string> {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    let suffix = '';
+    for (let i = 0; i < 6; i += 1) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const candidate = `TS${suffix}`;
+    const exists = await SupplierProfileModel.exists({ referralCode: candidate });
+    if (!exists) return candidate;
+  }
+  return `TS${Date.now().toString(36).toUpperCase().slice(-6)}`;
+}
 
 function maskPan(pan: string): string {
   return `${pan.slice(0, 2)}XXXXX${pan.slice(-3)}`;
@@ -55,6 +70,7 @@ export async function onboardSupplier(params: {
   };
   temporaryPassword?: string;
   loginPin?: string;
+  referralCode?: string;
   autoApproved?: boolean;
 }) {
   let user = params.userId
@@ -110,8 +126,21 @@ export async function onboardSupplier(params: {
     initialStatus = SUPPLIER_VERIFICATION_STATUSES.APPROVED;
   }
 
+  const newReferralCode = await generateUniqueReferralCode();
+  const inputReferralCode = params.referralCode?.trim().toUpperCase();
+  const referrerProfile = inputReferralCode
+    ? await SupplierProfileModel.findOne({ referralCode: inputReferralCode, isDeleted: false })
+    : null;
+
   const profile = await SupplierProfileModel.create({
     userId: user._id,
+    referralCode: newReferralCode,
+    ...(referrerProfile
+      ? {
+          referredBySupplierId: referrerProfile._id,
+          referredByCode: inputReferralCode,
+        }
+      : {}),
     supplierType:
       params.supplierType ??
       (params.businessType === 'FLEET' ? 'MULTIPLE_TANKER_OWNER' : 'INDIVIDUAL_OWNER'),
@@ -168,7 +197,60 @@ export async function onboardSupplier(params: {
   if (params.email) user.email = params.email;
   await user.save();
 
-  await WalletAccountModel.create({ supplierId: profile._id });
+  const newWallet = await WalletAccountModel.create({ supplierId: profile._id });
+
+  // Dynamic referral reward credit to both referrer and new supplier
+  if (referrerProfile) {
+    const cfgAny = config as unknown as {
+      referralReferrerRewardMinor?: number;
+      referralRefereeRewardMinor?: number;
+    };
+    const referrerRewardMinor = cfgAny.referralReferrerRewardMinor ?? 50000; // default ₹500
+    const refereeRewardMinor = cfgAny.referralRefereeRewardMinor ?? 25000; // default ₹250
+
+    if (refereeRewardMinor > 0) {
+      newWallet.availableBalanceMinor += refereeRewardMinor;
+      await newWallet.save();
+      await WalletTransactionModel.create({
+        walletId: newWallet._id,
+        supplierId: profile._id,
+        type: 'CREDIT',
+        category: 'REFERRAL_BONUS',
+        amountMinor: refereeRewardMinor,
+        balanceAfterMinor: newWallet.availableBalanceMinor,
+        description: `Referral welcome bonus (used code ${inputReferralCode})`,
+      }).catch(() => {});
+    }
+
+    if (referrerRewardMinor > 0) {
+      const refWallet = await WalletAccountModel.findOneAndUpdate(
+        { supplierId: referrerProfile._id },
+        {
+          $inc: {
+            availableBalanceMinor: referrerRewardMinor,
+          },
+        },
+        { new: true, upsert: true }
+      );
+      if (refWallet) {
+        await WalletTransactionModel.create({
+          walletId: refWallet._id,
+          supplierId: referrerProfile._id,
+          type: 'CREDIT',
+          category: 'REFERRAL_BONUS',
+          amountMinor: referrerRewardMinor,
+          balanceAfterMinor: refWallet.availableBalanceMinor,
+          description: `Referral bonus: ${params.businessName} joined using your code`,
+        }).catch(() => {});
+      }
+      await SupplierProfileModel.findByIdAndUpdate(referrerProfile._id, {
+        $inc: {
+          referralCount: 1,
+          referralEarningsMinor: referrerRewardMinor,
+        },
+      });
+    }
+  }
 
   return { profile, userId: String(user._id) };
 }
