@@ -25,6 +25,10 @@ import { useCustomerAuthStore } from '../../src/store/authStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
+const TOP_FADE_BANDS = Array.from({ length: 28 }, (_, i) =>
+  Number(Math.pow(1 - i / 27, 1.65).toFixed(3))
+);
+
 interface OnboardingSlide {
   id: number;
   layout: 'TEXT_TOP' | 'IMAGE_TOP';
@@ -333,6 +337,17 @@ export default function CustomerWelcomeScreen() {
                   style={styles.rjwdaImg}
                   resizeMode="cover"
                 />
+                <View style={styles.rjwdaTopFade} pointerEvents="none">
+                  {TOP_FADE_BANDS.map((alpha, idx) => (
+                    <View
+                      key={idx}
+                      style={[
+                        styles.rjwdaTopFadeBand,
+                        { backgroundColor: `rgba(255, 255, 255, ${alpha})` },
+                      ]}
+                    />
+                  ))}
+                </View>
                 <View style={styles.rjwdaBottomCurve} />
                 <Image
                   source={require('../../assets/tanker.png')}
@@ -699,25 +714,37 @@ const styles = StyleSheet.create({
   },
   rjwdaHeroWrap: {
     width: '100%',
-    height: Math.min(285, Math.round(SCREEN_WIDTH * 0.72)),
-    marginTop: 12,
+    height: Math.min(340, Math.round(SCREEN_WIDTH * 0.84)),
+    marginTop: 4,
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: '#E2F1EA',
+    backgroundColor: '#FFFFFF',
   },
   rjwdaImg: {
     width: '100%',
     height: '100%',
   },
+  rjwdaTopFade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 105,
+    flexDirection: 'column',
+  },
+  rjwdaTopFadeBand: {
+    flex: 1,
+    width: '100%',
+  },
   rjwdaBottomCurve: {
     position: 'absolute',
-    bottom: -20,
-    left: -30,
-    right: -30,
-    height: 36,
+    bottom: -22,
+    left: -40,
+    right: -40,
+    height: 44,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 360,
-    borderTopRightRadius: 360,
+    borderTopLeftRadius: 500,
+    borderTopRightRadius: 500,
     borderTopWidth: 4,
     borderTopColor: '#16A34A',
   },
