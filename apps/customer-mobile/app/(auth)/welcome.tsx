@@ -23,11 +23,15 @@ import { ApiClientError } from '@tankerseva/api-client';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-const HERO_FADE_BANDS = Array.from({ length: 28 }, (_, i) =>
-  Number(Math.pow(i / 27, 1.55) * 0.96).toFixed(3)
-).map(Number);
+const HERO_FADE_BANDS = Array.from({ length: 32 }, (_, i) => {
+  const t = i / 31;
+  // Smoothly ramp from transparent (0) to pure white (1) by 72% of the fade height
+  // so the centered logo blends seamlessly with zero visible box edge.
+  const eased = Math.min(1, Math.pow(t / 0.72, 1.5));
+  return Number(eased.toFixed(3));
+});
 
 interface OnboardingSlide {
   id: number;
@@ -694,13 +698,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   rjwdaHeroWrap: {
-    width: SCREEN_WIDTH + 32,
-    height: Math.min(330, Math.round(SCREEN_WIDTH * 0.86)),
-    borderBottomLeftRadius: Math.round((SCREEN_WIDTH + 32) * 0.5),
-    borderBottomRightRadius: Math.round((SCREEN_WIDTH + 32) * 0.5),
+    width: SCREEN_WIDTH + 60,
+    height: Math.max(360, Math.round(SCREEN_HEIGHT * 0.48)),
+    borderBottomLeftRadius: Math.round((SCREEN_WIDTH + 60) * 0.5),
+    borderBottomRightRadius: Math.round((SCREEN_WIDTH + 60) * 0.5),
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
@@ -713,7 +717,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: '62%',
+    height: '58%',
     flexDirection: 'column',
   },
   rjwdaTopFadeBand: {
@@ -722,19 +726,19 @@ const styles = StyleSheet.create({
   },
   heroLogoWrap: {
     position: 'absolute',
-    bottom: 24,
+    bottom: 18,
     left: 0,
     right: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroLogoImg: {
-    width: 215,
-    height: 92,
+    width: 210,
+    height: 84,
   },
   doorstepHead: {
     paddingHorizontal: 22,
-    paddingTop: 14,
+    paddingTop: 8,
     alignItems: 'center',
   },
   doorstepTitle: {
