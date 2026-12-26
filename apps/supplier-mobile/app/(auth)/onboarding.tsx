@@ -23,7 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ApiClientError } from '@tankerseva/api-client';
 import { ITEM_WATER_CATEGORIES, TANKER_CAPACITY_LITERS } from '@tankerseva/shared-constants';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, supplierTokenStorage } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import {
   BottomPopupSheet,
@@ -113,7 +113,9 @@ export default function SupplierOnboardingScreen() {
   const [profilePhotoUri, setProfilePhotoUri] = useState<string | null>(null);
   const [firstName, setFirstName] = useState(initialName.first);
   const [lastName, setLastName] = useState(initialName.last);
-  const [mobile] = useState(user?.mobile ?? '+91');
+  const [mobile, setMobile] = useState(
+    user?.mobile ? user.mobile.replace(/\D/g, '').slice(-10) : ''
+  );
   const [email, setEmail] = useState('');
   const [useWhatsapp, setUseWhatsapp] = useState(true);
   const [loginPin, setLoginPin] = useState('');
@@ -380,10 +382,12 @@ export default function SupplierOnboardingScreen() {
       ? customZone.trim().length >= 2
       : Boolean(selectedZone && zoneId);
 
+  const isMobileValid = mobile.replace(/\D/g, '').slice(-10).length === 10;
   const isLoginPinValid = /^\d{4}$/.test(loginPin.trim());
 
   const isPersonalComplete =
     firstName.trim().length >= 2 &&
+    isMobileValid &&
     isLoginPinValid &&
     businessName.trim().length >= 2 &&
     businessAddress.trim().length >= 5 &&
@@ -426,6 +430,10 @@ export default function SupplierOnboardingScreen() {
     setPersonalError(null);
     if (firstName.trim().length < 2) {
       setPersonalError('Please enter your first name.');
+      return false;
+    }
+    if (!isMobileValid) {
+      setPersonalError('Please enter a valid 10-digit mobile number.');
       return false;
     }
     if (!isLoginPinValid) {
@@ -650,10 +658,46 @@ export default function SupplierOnboardingScreen() {
         .filter(Boolean)
         .join(', ');
 
+      const normalizedMobile = normalizeMobile(mobile);
+      const authState = useSupplierAuthStore.getState();
+
+      // If coming from "New to TankerSeva?" without an active session, create/login account first.
+      const existingToken = await supplierTokenStorage.getAccessToken();
+      if (!existingToken) {
+        try {
+          const authRes = await supplierApi.auth.supplierRegister({
+            name: ownerName.trim(),
+            mobile: normalizedMobile,
+            pin: loginPin.trim(),
+            email: email.trim() || undefined,
+          });
+          await authState.setSession(
+            authRes.data.user,
+            authRes.data.tokens.accessToken,
+            authRes.data.tokens.refreshToken
+          );
+        } catch (authErr) {
+          if (authErr instanceof ApiClientError && authErr.statusCode === 409) {
+            const loginRes = await supplierApi.auth.pinLogin({
+              mobile: normalizedMobile,
+              pin: loginPin.trim(),
+              role: 'SUPPLIER_OWNER',
+            });
+            await authState.setSession(
+              loginRes.data.user,
+              loginRes.data.tokens.accessToken,
+              loginRes.data.tokens.refreshToken
+            );
+          } else {
+            throw authErr;
+          }
+        }
+      }
+
       const regRes = await supplierApi.suppliers.register({
         supplierType: accountType === 'MULTIPLE' ? 'MULTIPLE_TANKER_OWNER' : 'INDIVIDUAL_OWNER',
         ownerName: ownerName.trim(),
-        mobile: normalizeMobile(mobile),
+        mobile: normalizedMobile,
         email: email.trim() || undefined,
         residentialAddress: businessAddress.trim(),
         businessName: effectiveBusinessName,
@@ -1076,12 +1120,49 @@ export default function SupplierOnboardingScreen() {
                         placeholderTextColor={SHEET_COLORS.placeholder}
                       />
 
+                      <Text style={styles.label}>
+                        Mobile Number <Text style={styles.reqStar}>*</Text>
+                      </Text>
+                      <View
+                        style={[
+                          styles.inputWithIcon,
+                          mobile.length > 0 &&
+                            (isMobileValid
+                              ? styles.inputBorderSuccess
+                              : styles.inputBorderError),
+                          { marginBottom: 14 },
+                        ]}
+                      >
+                        <Text style={{ fontSize: 13.5, fontWeight: '700', color: SHEET_COLORS.title }}>
+                          +91
+                        </Text>
+                        <TextInput
+                          style={styles.inputInnerFlex}
+                          value={mobile}
+                          editable={!user?.mobile}
+                          onChangeText={(t) =>
+                            setMobile(t.replace(/\D/g, '').slice(0, 10))
+                          }
+                          keyboardType="number-pad"
+                          maxLength={10}
+                          placeholder="Enter 10-digit mobile number"
+                          placeholderTextColor={SHEET_COLORS.placeholder}
+                        />
+                        {isMobileValid ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={19}
+                            color={SHEET_COLORS.success}
+                          />
+                        ) : null}
+                      </View>
+
                       <View style={styles.whatsappCard}>
                         <View style={styles.flex}>
                           <Text style={styles.whatsappTitle}>Use as WhatsApp Number</Text>
                           <Text style={styles.whatsappSub}>
                             Get important alerts via WhatsApp
-                            {mobile && mobile.length > 4 ? ` (${mobile})` : ''}
+                            {isMobileValid ? ` (+91${mobile})` : ''}
                           </Text>
                         </View>
                         <Switch
