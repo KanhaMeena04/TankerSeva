@@ -858,7 +858,7 @@ export default function SupplierOnboardingScreen() {
         <View
           style={[
             styles.screenWelcome,
-            { width: pageWidth, backgroundColor: '#F5F7FA' },
+            { width: pageWidth, backgroundColor: '#FFFFFF' },
           ]}
         >
           <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
@@ -905,7 +905,7 @@ export default function SupplierOnboardingScreen() {
                     <MaterialCommunityIcons
                       name="account-group-outline"
                       size={22}
-                      color="#0878C9"
+                      color="#D4AF37"
                     />
                   </View>
                   <View style={styles.flex}>
@@ -938,7 +938,7 @@ export default function SupplierOnboardingScreen() {
                       <View style={styles.accountVisualBox}>
                         {opt.key === 'INDIVIDUAL' ? (
                           <View style={styles.driverAvatarBadge}>
-                            <Ionicons name="person" size={30} color="#0878C9" />
+                            <Ionicons name="person" size={30} color="#D4AF37" />
                             <View style={styles.driverCapDot}>
                               <Ionicons name="water" size={10} color="#FFFFFF" />
                             </View>
@@ -962,7 +962,7 @@ export default function SupplierOnboardingScreen() {
                       <View
                         style={[
                           styles.accountVerticalDivider,
-                          active && { backgroundColor: '#BBDDF5' },
+                          active && { backgroundColor: '#E9D99B' },
                         ]}
                       />
 
@@ -2157,7 +2157,7 @@ export default function SupplierOnboardingScreen() {
 
                       {/* Info Notification Box */}
                       <View style={styles.reviewInfoBox}>
-                        <Ionicons name="information-circle-outline" size={19} color="#0878C9" />
+                        <Ionicons name="information-circle-outline" size={19} color="#D4AF37" />
                         <Text style={styles.reviewInfoText}>
                           You will be notified via email and SMS once your account is approved. You cannot accept bookings until verification is complete.
                         </Text>
@@ -2251,7 +2251,7 @@ export default function SupplierOnboardingScreen() {
                               <Ionicons
                                 name={flow.done ? 'checkmark-circle-outline' : 'time-outline'}
                                 size={22}
-                                color={flow.done ? '#009F9A' : '#0878C9'}
+                                color={flow.done ? '#B8911F' : '#D4AF37'}
                               />
                               <View style={styles.flex}>
                                 <Text style={styles.flowTitle}>{flow.title}</Text>
@@ -2260,7 +2260,7 @@ export default function SupplierOnboardingScreen() {
                               <Text
                                 style={[
                                   styles.flowBadgeText,
-                                  { color: flow.done ? '#009F9A' : '#0878C9' },
+                                  { color: flow.done ? '#B8911F' : '#D4AF37' },
                                 ]}
                               >
                                 {flow.status}
@@ -2377,14 +2377,14 @@ const styles = StyleSheet.create({
   welcomeTitleGreen: {
     fontSize: 23,
     fontWeight: '900',
-    color: '#0878C9',
+    color: '#D4AF37',
     lineHeight: 28,
     letterSpacing: -0.4,
   },
   greenUnderlineBar: {
     height: 3.5,
     borderRadius: 999,
-    backgroundColor: '#009F9A',
+    backgroundColor: '#B8911F',
     marginTop: 1,
     transform: [{ rotate: '-2deg' }],
     opacity: 0.9,
@@ -2408,12 +2408,12 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     marginHorizontal: 10,
     paddingHorizontal: 16,
     paddingTop: 20,
     paddingBottom: 20,
-    shadowColor: '#0878C9',
+    shadowColor: '#D4AF37',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
@@ -2429,9 +2429,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2455,13 +2455,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 18,
     borderWidth: 1.4,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     backgroundColor: '#FFFFFF',
     marginBottom: 14,
   },
   accountCardActive: {
-    borderColor: '#0878C9',
-    backgroundColor: '#EDF6FD',
+    borderColor: '#D4AF37',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1.8,
   },
   accountVisualBox: {
@@ -2486,7 +2486,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#009F9A',
+    backgroundColor: '#B8911F',
     borderWidth: 2,
     borderColor: '#FFFFFF',
     alignItems: 'center',
@@ -2538,14 +2538,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOuterActiveGreen: {
-    borderColor: '#0878C9',
+    borderColor: '#D4AF37',
     borderWidth: 2,
   },
   radioInnerGreen: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#D4AF37',
   },
   checkboxBox: {
     width: 20,
@@ -2574,7 +2574,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   alreadyAccountLink: {
-    color: '#0878C9',
+    color: '#D4AF37',
     fontWeight: '800',
   },
   welcomeFooterWrap: {
@@ -2598,12 +2598,12 @@ const styles = StyleSheet.create({
   welcomeContinueBtn: {
     height: 54,
     borderRadius: 999,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#D4AF37',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    shadowColor: '#0878C9',
+    shadowColor: '#D4AF37',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
@@ -2633,7 +2633,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
   },
   gradientHeaderTitle: {
     flex: 1,
@@ -2643,9 +2643,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   headerStepPill: {
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -2987,7 +2987,7 @@ const styles = StyleSheet.create({
   /* Application Under Review (Screenshot 2 design) */
   reviewHeroCard: {
     borderRadius: 20,
-    backgroundColor: '#123456',
+    backgroundColor: '#2B2618',
     paddingHorizontal: 18,
     paddingVertical: 22,
     alignItems: 'center',
@@ -3031,7 +3031,7 @@ const styles = StyleSheet.create({
   stepperLineDone: {
     flex: 1,
     height: 2,
-    backgroundColor: '#009F9A',
+    backgroundColor: '#B8911F',
     marginTop: 12,
   },
   stepperLinePending: {
@@ -3044,7 +3044,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#009F9A',
+    backgroundColor: '#B8911F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3101,9 +3101,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     borderRadius: 14,
     paddingHorizontal: 13,
     paddingVertical: 12,
@@ -3112,13 +3112,13 @@ const styles = StyleSheet.create({
   reviewInfoText: {
     flex: 1,
     fontSize: 12.5,
-    color: '#123456',
+    color: '#2B2618',
     lineHeight: 18,
     fontWeight: '500',
   },
   detailCardBox: {
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
@@ -3129,7 +3129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#E6F0F7',
+    borderBottomColor: '#F3ECD0',
   },
   detailCardHeadText: {
     fontSize: 11,
@@ -3158,7 +3158,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '700',
-    color: '#123456',
+    color: '#2B2618',
     textAlign: 'right',
   },
   flowRow: {
@@ -3172,7 +3172,7 @@ const styles = StyleSheet.create({
   flowTitle: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#123456',
+    color: '#2B2618',
   },
   flowSub: {
     fontSize: 11.5,

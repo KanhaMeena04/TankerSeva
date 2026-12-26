@@ -201,7 +201,7 @@ export default function SupplierWalletScreen() {
             <View style={styles.gridRowUnified}>
               <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: '#E6F8F6' }]}>
+                  <View style={[styles.statIconWrap, { backgroundColor: '#FBF5DE' }]}>
                     <Ionicons name="wallet-outline" size={18} color={COLORS.teal} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
@@ -218,7 +218,7 @@ export default function SupplierWalletScreen() {
 
               <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: '#E6F8F6' }]}>
+                  <View style={[styles.statIconWrap, { backgroundColor: '#FBF5DE' }]}>
                     <Ionicons name="cash-outline" size={18} color={COLORS.teal} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
@@ -237,7 +237,7 @@ export default function SupplierWalletScreen() {
             <View style={styles.gridRowUnified}>
               <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: '#EDF6FD' }]}>
+                  <View style={[styles.statIconWrap, { backgroundColor: '#FBF5DE' }]}>
                     <Ionicons name="hourglass-outline" size={18} color={COLORS.warning} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
@@ -254,7 +254,7 @@ export default function SupplierWalletScreen() {
 
               <View style={styles.statCellUnified}>
                 <View style={styles.statTopRow}>
-                  <View style={[styles.statIconWrap, { backgroundColor: '#EDF6FD' }]}>
+                  <View style={[styles.statIconWrap, { backgroundColor: '#FBF5DE' }]}>
                     <MaterialCommunityIcons name="bank-outline" size={18} color={COLORS.primary} />
                   </View>
                   <Text style={styles.statLabel} numberOfLines={1}>
@@ -459,7 +459,7 @@ const HERO_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F5F7FA' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 36 },
   pressed: { opacity: 0.93, transform: [{ scale: 0.988 }] },
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     overflow: 'hidden',
     ...SOFT_SHADOW,
   },
@@ -673,11 +673,11 @@ const styles = StyleSheet.create({
   },
   walletVDivider: {
     width: 1,
-    backgroundColor: '#E6F0F7',
+    backgroundColor: '#F3ECD0',
   },
   walletHDivider: {
     height: 1,
-    backgroundColor: '#E6F0F7',
+    backgroundColor: '#F3ECD0',
   },
   gridWrap: { gap: 12 },
   gridRow: { flexDirection: 'row', gap: 12 },

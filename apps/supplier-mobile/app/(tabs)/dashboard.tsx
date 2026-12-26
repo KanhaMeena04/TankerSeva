@@ -504,7 +504,7 @@ export default function SupplierDashboardScreen() {
                 style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/wallet')}
               >
-                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons name="wallet-outline" size={20} color={COLORS.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -523,7 +523,7 @@ export default function SupplierDashboardScreen() {
                 style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={[styles.metricIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <MaterialCommunityIcons name="truck-outline" size={22} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -542,7 +542,7 @@ export default function SupplierDashboardScreen() {
                 style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons name="checkmark-circle-outline" size={21} color={COLORS.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -578,7 +578,7 @@ export default function SupplierDashboardScreen() {
                 style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={[styles.metricIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons name="flash-outline" size={20} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -595,7 +595,7 @@ export default function SupplierDashboardScreen() {
                 style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/fleet')}
               >
-                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons name="calendar-outline" size={20} color={COLORS.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -700,7 +700,7 @@ const cardShadow = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F5F7FA' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 42 },
   cardPressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
@@ -1278,13 +1278,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     overflow: 'hidden',
     ...cardShadow,
   },
   quickVDivider: {
     width: 1,
-    backgroundColor: '#E6F0F7',
+    backgroundColor: '#F3ECD0',
     marginVertical: 14,
   },
   quickItemUnified: {
@@ -1306,7 +1306,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     gap: 7,
     ...cardShadow,
   },
@@ -1342,7 +1342,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderRadius: 16,
     borderWidth: 1.5,
     borderColor: COLORS.primary,
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     overflow: 'hidden',
     ...cardShadow,
   },
@@ -1428,11 +1428,11 @@ const styles = StyleSheet.create({
   },
   metricVDivider: {
     width: 1,
-    backgroundColor: '#E6F0F7',
+    backgroundColor: '#F3ECD0',
   },
   metricHDivider: {
     height: 1,
-    backgroundColor: '#E6F0F7',
+    backgroundColor: '#F3ECD0',
   },
 
   /* Notifications Bottom Popup */
@@ -1447,7 +1447,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     maxHeight: '65%',
     paddingBottom: 24,
   },
@@ -1467,7 +1467,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E6F0F7',
+    borderBottomColor: '#F3ECD0',
   },
   notifTitle: {
     fontSize: 17,
@@ -1483,9 +1483,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1498,7 +1498,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     borderRadius: 14,
     padding: 13,
     backgroundColor: '#FFFFFF',

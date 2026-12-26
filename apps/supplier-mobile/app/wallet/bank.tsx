@@ -166,7 +166,7 @@ export default function BankDetailsScreen() {
         {step === 1 && serverBank?.bankName ? (
           <View
             style={{
-              backgroundColor: '#EDF6FD',
+              backgroundColor: '#FBF5DE',
               borderWidth: 1.5,
               borderColor: COLORS.primary,
               borderRadius: 16,
@@ -196,7 +196,7 @@ export default function BankDetailsScreen() {
                 </Text>
                 <View
                   style={{
-                    backgroundColor: '#E6F8F6',
+                    backgroundColor: '#FBF5DE',
                     borderRadius: 999,
                     paddingHorizontal: 8,
                     paddingVertical: 2,

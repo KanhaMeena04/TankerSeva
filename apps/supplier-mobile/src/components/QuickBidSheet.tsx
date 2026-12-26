@@ -89,7 +89,7 @@ export function QuickBidSheet({ visible, onClose }: QuickBidSheetProps) {
                 )
               }
             >
-              <View style={[styles.optIconWrap, { backgroundColor: '#E6F8F6' }]}>
+              <View style={[styles.optIconWrap, { backgroundColor: '#FBF5DE' }]}>
                 <MaterialCommunityIcons name="handshake-outline" size={25} color={COLORS.teal} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -118,7 +118,7 @@ export function QuickBidSheet({ visible, onClose }: QuickBidSheetProps) {
                 )
               }
             >
-              <View style={[styles.optIconWrap, { backgroundColor: '#EDF6FD' }]}>
+              <View style={[styles.optIconWrap, { backgroundColor: '#FBF5DE' }]}>
                 <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     maxHeight: '82%',
     paddingBottom: 24,
   },
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E6F0F7',
+    borderBottomColor: '#F3ECD0',
     gap: 10,
   },
   headerTitle: { fontSize: 18, fontWeight: '900', color: COLORS.navy },
@@ -201,9 +201,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -211,10 +211,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
 
   heroCard: {
-    backgroundColor: '#F5F7FA',
+    backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     paddingHorizontal: 16,
     paddingVertical: 16,
     alignItems: 'center',
@@ -224,9 +224,9 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     padding: 14,
   },
   optIconWrap: {
@@ -254,12 +254,12 @@ const styles = StyleSheet.create({
   optTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optTitle: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
   countBadge: {
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
   },
   countBadgeText: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
   optTag: { fontSize: 11.5, fontWeight: '800', color: COLORS.teal },
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },

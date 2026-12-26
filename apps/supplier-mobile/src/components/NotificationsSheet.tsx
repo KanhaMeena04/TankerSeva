@@ -80,7 +80,7 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
                   router.push('/(auth)/onboarding');
                 }}
               >
-                <View style={[styles.iconCircle, { backgroundColor: '#EDF6FD' }]}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons
                     name="shield-checkmark-outline"
                     size={20}
@@ -102,7 +102,7 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
               <Pressable
                 style={[
                   styles.item,
-                  { borderColor: COLORS.primary, backgroundColor: '#EDF6FD' },
+                  { borderColor: COLORS.primary, backgroundColor: '#FBF5DE' },
                 ]}
                 onPress={() => {
                   onClose();
@@ -132,7 +132,7 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
                   router.push('/(tabs)/bookings');
                 }}
               >
-                <View style={[styles.iconCircle, { backgroundColor: '#E6F8F6' }]}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <MaterialCommunityIcons
                     name="truck-fast-outline"
                     size={20}
@@ -159,7 +159,7 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
                   router.push('/(tabs)/fleet');
                 }}
               >
-                <View style={[styles.iconCircle, { backgroundColor: '#EDF6FD' }]}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FBF5DE' }]}>
                   <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -182,7 +182,7 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
                 <View
                   style={[
                     styles.iconCircle,
-                    { backgroundColor: '#E6F8F6', width: 52, height: 52, borderRadius: 26 },
+                    { backgroundColor: '#FBF5DE', width: 52, height: 52, borderRadius: 26 },
                   ]}
                 >
                   <Ionicons name="checkmark-done" size={24} color={COLORS.teal} />
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: '#C2DDF0',
+    borderColor: '#E8D89E',
     maxHeight: '65%',
     paddingBottom: 24,
   },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E6F0F7',
+    borderBottomColor: '#F3ECD0',
   },
   title: { fontSize: 17, fontWeight: '800', color: COLORS.navy },
   sub: { fontSize: 12, color: COLORS.muted, marginTop: 1 },
@@ -240,9 +240,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#EDF6FD',
+    backgroundColor: '#FBF5DE',
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#C9DFEE',
+    borderColor: '#ECE1B8',
     borderRadius: 14,
     padding: 13,
     backgroundColor: '#FFFFFF',

@@ -45,7 +45,7 @@ export const SHADOWS: Record<'none' | 'card' | 'elevated' | 'cta' | 'floating', 
       shadowRadius: 10,
     },
     android: { elevation: 2 },
-    default: { boxShadow: '0px 3px 14px rgba(18, 52, 86, 0.06)' } as ViewStyle,
+    default: { boxShadow: '0px 3px 14px rgba(43, 38, 24, 0.06)' } as ViewStyle,
   })!,
   elevated: Platform.select<ViewStyle>({
     ios: {
@@ -55,7 +55,7 @@ export const SHADOWS: Record<'none' | 'card' | 'elevated' | 'cta' | 'floating', 
       shadowRadius: 16,
     },
     android: { elevation: 5 },
-    default: { boxShadow: '0px 6px 22px rgba(18, 52, 86, 0.10)' } as ViewStyle,
+    default: { boxShadow: '0px 6px 22px rgba(43, 38, 24, 0.10)' } as ViewStyle,
   })!,
   cta: Platform.select<ViewStyle>({
     ios: {
@@ -65,7 +65,7 @@ export const SHADOWS: Record<'none' | 'card' | 'elevated' | 'cta' | 'floating', 
       shadowRadius: 14,
     },
     android: { elevation: 5 },
-    default: { boxShadow: '0px 6px 18px rgba(8, 120, 201, 0.28)' } as ViewStyle,
+    default: { boxShadow: '0px 6px 18px rgba(212, 175, 55, 0.30)' } as ViewStyle,
   })!,
   floating: Platform.select<ViewStyle>({
     ios: {
@@ -75,7 +75,7 @@ export const SHADOWS: Record<'none' | 'card' | 'elevated' | 'cta' | 'floating', 
       shadowRadius: 14,
     },
     android: { elevation: 12 },
-    default: { boxShadow: '0px -4px 20px rgba(18, 52, 86, 0.08)' } as ViewStyle,
+    default: { boxShadow: '0px -4px 20px rgba(43, 38, 24, 0.08)' } as ViewStyle,
   })!,
 };
 
