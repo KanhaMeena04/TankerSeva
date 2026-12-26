@@ -178,8 +178,8 @@ export default function PartnerLoginScreen() {
               {/* Top White Brand Header */}
               <View style={styles.topBrandWrap}>
                 <Image
-                  source={require('../../assets/tsparter.png')}
-                  style={{ width: 170, height: 48 }}
+                  source={require('../../assets/logo.png')}
+                  style={{ width: 190, height: 64 }}
                   resizeMode="contain"
                 />
               </View>

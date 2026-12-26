@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useRootNavigationState, useRouter } from 'expo-router';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { USER_ROLES, SUPPLIER_VERIFICATION_STATUSES } from '@tankerseva/shared-constants';
 import { supplierApi } from '../src/services/api';
 import { useSupplierAuthStore } from '../src/store/authStore';
@@ -17,7 +18,33 @@ export default function SupplierIndexScreen() {
     navigatedRef.current = true;
 
     if (!user) {
-      router.replace('/(auth)/welcome');
+      void (async () => {
+        try {
+          const key = 'ts_supplier_seen_onboarding';
+          const webStorage = (globalThis as any)?.localStorage;
+          const seen =
+            Platform.OS === 'web'
+              ? Boolean(webStorage && webStorage.getItem(key) === '1')
+              : (await SecureStore.getItemAsync(key)) === '1';
+
+          if (!seen) {
+            if (Platform.OS === 'web') {
+              try {
+                webStorage?.setItem(key, '1');
+              } catch {
+                // ignore
+              }
+            } else {
+              await SecureStore.setItemAsync(key, '1');
+            }
+            router.replace('/(auth)/onboarding');
+            return;
+          }
+        } catch {
+          // ignore storage errors
+        }
+        router.replace('/(auth)/login');
+      })();
       return;
     }
 

@@ -128,19 +128,10 @@ export default function SupplierDashboardScreen() {
           {/* Brand Lockup */}
           <View style={styles.onboardBrandRow}>
             <Image
-              source={require('../../assets/partner-drop-mark.png')}
-              style={styles.onboardLogoMark}
+              source={require('../../assets/logo.png')}
+              style={{ width: 190, height: 64 }}
               resizeMode="contain"
             />
-            <View style={{ alignItems: 'center' }}>
-              <Text style={styles.onboardWordmark}>
-                <Text style={{ color: COLORS.primary }}>Tanker</Text>
-                <Text style={{ color: COLORS.teal }}>Seva</Text>
-              </Text>
-              <View style={styles.onboardPartnerPill}>
-                <Text style={styles.onboardPartnerText}>Partner</Text>
-              </View>
-            </View>
           </View>
 
           {/* Hero Illustration */}
@@ -282,22 +273,19 @@ export default function SupplierDashboardScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <View style={styles.brandRow}>
-                <View style={styles.logoRing}>
-                  <Image
-                    source={require('../../assets/partner-drop-mark.png')}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                </View>
-                <View style={styles.brandTextBlock}>
-                  <Text style={styles.brandTitle}>
-                    Tanker<Text style={styles.brandTitleAccent}>Seva</Text>
-                  </Text>
-                  <View style={styles.partnerBadge}>
-                    <Text style={styles.partnerBadgeText}>Supplier Partner</Text>
-                  </View>
-                </View>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 12,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                }}
+              >
+                <Image
+                  source={require('../../assets/logo.png')}
+                  style={{ width: 128, height: 38 }}
+                  resizeMode="contain"
+                />
               </View>
 
               <View style={styles.headerIcons}>

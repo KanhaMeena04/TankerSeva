@@ -257,21 +257,10 @@ export default function WelcomeScreen() {
           <View style={styles.header}>
             <View style={styles.brandRow}>
               <Image
-                source={require('../../assets/partner-drop-mark.png')}
-                style={styles.logoMark}
+                source={require('../../assets/logo.png')}
+                style={{ width: 164, height: 54 }}
                 resizeMode="contain"
               />
-              <View style={styles.brandTextBlock}>
-                <Text style={styles.brandWordmark}>
-                  <Text style={{ color: currentSlide.tankerWordColor }}>
-                    Tanker
-                  </Text>
-                  <Text style={styles.brandSeva}>Seva</Text>
-                </Text>
-                <View style={styles.partnerPill}>
-                  <Text style={styles.partnerPillText}>Partner</Text>
-                </View>
-              </View>
             </View>
 
             <TouchableOpacity

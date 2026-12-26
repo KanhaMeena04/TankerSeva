@@ -302,22 +302,19 @@ export default function SupplierProfileScreen() {
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']} style={styles.headerInner}>
             <View style={styles.headerTopRow}>
-              <View style={styles.brandRow}>
-                <View style={styles.logoRing}>
-                  <Image
-                    source={require('../../assets/partner-drop-mark.png')}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                </View>
-                <View style={styles.brandTextBlock}>
-                  <Text style={styles.brandTitle}>
-                    Tanker<Text style={styles.brandTitleAccent}>Seva</Text>
-                  </Text>
-                  <View style={styles.partnerBadge}>
-                    <Text style={styles.partnerBadgeText}>Supplier Partner</Text>
-                  </View>
-                </View>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 12,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                }}
+              >
+                <Image
+                  source={require('../../assets/logo.png')}
+                  style={{ width: 128, height: 38 }}
+                  resizeMode="contain"
+                />
               </View>
 
               <Pressable

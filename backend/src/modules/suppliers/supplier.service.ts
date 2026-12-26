@@ -43,7 +43,7 @@ export async function onboardSupplier(params: {
   cityId: string;
   zoneIds: string[];
   serviceLocation: { type: 'Point'; coordinates: [number, number] };
-  panNumber: string;
+  panNumber?: string;
   aadhaarNumber?: string;
   gstNumber?: string;
   bankDetails: {
@@ -116,8 +116,12 @@ export async function onboardSupplier(params: {
     cityId: new mongoose.Types.ObjectId(params.cityId),
     zoneIds: params.zoneIds.map((id) => new mongoose.Types.ObjectId(id)),
     serviceLocation: params.serviceLocation,
-    panEncrypted: encryptSensitiveField(params.panNumber.toUpperCase()),
-    panMasked: maskPan(params.panNumber.toUpperCase()),
+    ...(params.panNumber?.trim()
+      ? {
+          panEncrypted: encryptSensitiveField(params.panNumber.trim().toUpperCase()),
+          panMasked: maskPan(params.panNumber.trim().toUpperCase()),
+        }
+      : {}),
     ...(params.aadhaarNumber?.trim()
       ? {
           aadhaarEncrypted: encryptSensitiveField(params.aadhaarNumber.trim()),

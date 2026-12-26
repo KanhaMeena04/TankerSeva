@@ -18,9 +18,14 @@ export const supplierOnboardingSchema = z.object({
   businessType: z.string().trim().min(2).max(60).default('PROPRIETORSHIP'),
   businessAddress: z.string().trim().min(5).max(300),
   cityId: objectIdSchema,
-  zoneIds: z.array(objectIdSchema).min(1),
+  zoneIds: z.array(objectIdSchema).default([]),
+  customZoneName: z.string().trim().max(120).optional(),
   serviceLocation: geoPointSchema,
-  panNumber: z.string().trim().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN format'),
+  panNumber: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN format')
+    .optional(),
   aadhaarNumber: z.string().trim().min(6).max(30).optional(),
   gstNumber: z.string().trim().max(20).optional(),
   loginPin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits').optional(),
