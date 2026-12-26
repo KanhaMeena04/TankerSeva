@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import {
   Alert,
   Image,
+  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -76,6 +77,7 @@ export default function SupplierDashboardScreen() {
   const queryClient = useQueryClient();
   const user = useSupplierAuthStore((s) => s.user);
   const [modalDismissed, setModalDismissed] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [bannerWidth, setBannerWidth] = useState(0);
@@ -292,7 +294,7 @@ export default function SupplierDashboardScreen() {
                 <Pressable
                   accessibilityLabel="Notifications"
                   style={styles.iconGlass}
-                  onPress={() => router.push('/(tabs)/bookings')}
+                  onPress={() => setNotifOpen(true)}
                 >
                   <Ionicons name="notifications" size={20} color={COLORS.surface} />
                   {(newRequestsCount > 0 || (dash && !isApproved)) && (
@@ -310,11 +312,29 @@ export default function SupplierDashboardScreen() {
             </View>
 
             <View style={styles.partnerRow}>
-              <View style={styles.avatarRing}>
+              <Pressable
+                accessibilityLabel="Open Profile"
+                onPress={() => router.push('/(tabs)/profile')}
+                style={styles.avatarRing}
+              >
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{initials || 'P'}</Text>
+                  {((dash?.profile as unknown as { profilePhotoUrl?: string })?.profilePhotoUrl ||
+                    (user as unknown as { avatarUrl?: string })?.avatarUrl) ? (
+                    <Image
+                      source={{
+                        uri:
+                          (dash?.profile as unknown as { profilePhotoUrl?: string })
+                            ?.profilePhotoUrl ||
+                          (user as unknown as { avatarUrl?: string })?.avatarUrl,
+                      }}
+                      style={{ width: '100%', height: '100%', borderRadius: 999 }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.avatarText}>{initials || 'P'}</Text>
+                  )}
                 </View>
-              </View>
+              </Pressable>
 
               <View style={styles.partnerMeta}>
                 <Text style={styles.partnerName} numberOfLines={1}>
@@ -469,114 +489,139 @@ export default function SupplierDashboardScreen() {
             </View>
           </View>
 
-          {/* 4-Card KPI Grid (2x2 pastel tinted) */}
-          <View style={styles.kpiRows}>
-            <View style={styles.kpiRow}>
+          {/* Live New Booking Request Alert Card */}
+          {newRequestsCount > 0 && (
+            <Pressable
+              style={({ pressed }) => [styles.newOrderCard, pressed && styles.cardPressed]}
+              onPress={() => router.push('/(tabs)/bookings')}
+            >
+              <View style={styles.newOrderIconWrap}>
+                <Ionicons name="flash" size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.newOrderTitle}>
+                  {newRequestsCount} New Booking Request{newRequestsCount > 1 ? 's' : ''}!
+                </Text>
+                <Text style={styles.newOrderSub}>
+                  Tap to review order details and accept trip.
+                </Text>
+              </View>
+              <View style={styles.newOrderCta}>
+                <Text style={styles.newOrderCtaText}>View</Text>
+                <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
+              </View>
+            </Pressable>
+          )}
+
+          {/* Unified 6-Card Metric Container (3x2 grid inside single white card with thin brand border) */}
+          <View style={styles.unifiedMetricsCard}>
+            <View style={styles.metricGridRow}>
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/wallet')}
               >
-                <View style={styles.kpiIconBox}>
-                  <Ionicons name="wallet-outline" size={26} color={COLORS.teal} />
+                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                  <Ionicons name="wallet-outline" size={20} color={COLORS.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+                  <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
                     {formatCurrencyMinor(dash?.metrics.totalEarningsMinor ?? 0)}
                   </Text>
-                  <Text style={styles.kpiLabel} numberOfLines={1}>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
                     Total Earnings
                   </Text>
                 </View>
               </Pressable>
 
+              <View style={styles.metricVDivider} />
+
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={styles.kpiIconBox}>
-                  <MaterialCommunityIcons name="truck-outline" size={28} color={COLORS.primary} />
+                <View style={[styles.metricIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                  <MaterialCommunityIcons name="truck-outline" size={22} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kpiValue}>{dash?.metrics.activeTrips ?? 0}</Text>
-                  <Text style={styles.kpiLabel} numberOfLines={1}>
+                  <Text style={styles.metricValue}>{dash?.metrics.activeTrips ?? 0}</Text>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
                     Active Trips
                   </Text>
                 </View>
               </Pressable>
             </View>
 
-            <View style={styles.kpiRow}>
+            <View style={styles.metricHDivider} />
+
+            <View style={styles.metricGridRow}>
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: COLORS.background, borderColor: COLORS.border }]}
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={styles.kpiIconBox}>
-                  <Ionicons name="checkmark-circle-outline" size={27} color={COLORS.primary} />
+                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                  <Ionicons name="checkmark-circle-outline" size={21} color={COLORS.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kpiValue}>{dash?.metrics.completedBookings ?? 0}</Text>
-                  <Text style={styles.kpiLabel} numberOfLines={1}>
+                  <Text style={styles.metricValue}>{dash?.metrics.completedBookings ?? 0}</Text>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
                     Completed Trips
                   </Text>
                 </View>
               </Pressable>
 
+              <View style={styles.metricVDivider} />
+
               <Pressable
-                style={[styles.kpiCard, { backgroundColor: COLORS.surface, borderColor: COLORS.border }]}
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
                 onPress={() => router.push('/(tabs)/bookings')}
               >
-                <View style={styles.kpiIconBox}>
-                  <MaterialCommunityIcons name="calendar-check-outline" size={26} color={COLORS.danger} />
+                <View style={[styles.metricIconCircle, { backgroundColor: '#FEF2F2' }]}>
+                  <MaterialCommunityIcons name="calendar-check-outline" size={20} color={COLORS.danger} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kpiValue}>{dash?.metrics.todayBookings ?? 0}</Text>
-                  <Text style={styles.kpiLabel} numberOfLines={1}>
+                  <Text style={styles.metricValue}>{dash?.metrics.todayBookings ?? 0}</Text>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
                     Today&apos;s Bookings
                   </Text>
                 </View>
               </Pressable>
             </View>
-          </View>
 
-          {/* Active Trips & Scheduled Split Action Cards */}
-          <View style={styles.splitRow}>
-            <Pressable
-              style={({ pressed }) => [styles.splitCard, pressed && styles.cardPressed]}
-              onPress={() => router.push('/(tabs)/bookings')}
-            >
-              <View style={[styles.splitIconCircle, { backgroundColor: COLORS.background }]}>
-                <Ionicons name="flash" size={20} color={COLORS.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.splitTitle}>Active Trips</Text>
-                <Text style={styles.splitValue}>{dash?.metrics.activeTrips ?? 0}</Text>
-                <View style={styles.splitHintRow}>
-                  <Text style={styles.splitHint} numberOfLines={1}>
-                    New Requests: {newRequestsCount}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={12} color={COLORS.muted} />
-                </View>
-              </View>
-            </Pressable>
+            <View style={styles.metricHDivider} />
 
-            <Pressable
-              style={({ pressed }) => [styles.splitCard, pressed && styles.cardPressed]}
-              onPress={() => router.push('/(tabs)/fleet')}
-            >
-              <View style={[styles.splitIconCircle, { backgroundColor: COLORS.background }]}>
-                <Ionicons name="calendar-outline" size={20} color={COLORS.teal} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.splitTitle}>Scheduled</Text>
-                <Text style={styles.splitValue}>{dash?.metrics.scheduledBookings ?? 0}</Text>
-                <View style={styles.splitHintRow}>
-                  <Text style={styles.splitHint} numberOfLines={1}>
-                    Manage fleet
-                  </Text>
-                  <Ionicons name="chevron-forward" size={12} color={COLORS.muted} />
+            <View style={styles.metricGridRow}>
+              <Pressable
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
+                onPress={() => router.push('/(tabs)/bookings')}
+              >
+                <View style={[styles.metricIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                  <Ionicons name="flash-outline" size={20} color={COLORS.primary} />
                 </View>
-              </View>
-            </Pressable>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.metricValue}>{newRequestsCount}</Text>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
+                    New Requests
+                  </Text>
+                </View>
+              </Pressable>
+
+              <View style={styles.metricVDivider} />
+
+              <Pressable
+                style={({ pressed }) => [styles.metricCell, pressed && styles.metricCellPressed]}
+                onPress={() => router.push('/(tabs)/fleet')}
+              >
+                <View style={[styles.metricIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                  <Ionicons name="calendar-outline" size={20} color={COLORS.teal} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.metricValue}>{dash?.metrics.scheduledBookings ?? 0}</Text>
+                  <Text style={styles.metricLabel} numberOfLines={1}>
+                    Scheduled
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
           </View>
 
           {/* Supplier Wallet Card */}
@@ -646,6 +691,145 @@ export default function SupplierDashboardScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Notifications Bottom Popup Sheet */}
+      <Modal
+        visible={notifOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setNotifOpen(false)}
+      >
+        <Pressable
+          style={styles.notifOverlay}
+          onPress={() => setNotifOpen(false)}
+        >
+          <Pressable style={styles.notifSheet} onPress={() => {}}>
+            <View style={styles.notifHandle} />
+            <View style={styles.notifHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.notifTitle}>Notifications</Text>
+                <Text style={styles.notifSub} numberOfLines={1}>
+                  Updates for {ownerName}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setNotifOpen(false)}
+                hitSlop={10}
+                style={styles.notifCloseBtn}
+              >
+                <Ionicons name="close" size={20} color={COLORS.navy} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.notifList} showsVerticalScrollIndicator={false}>
+              {dash && !isApproved ? (
+                <Pressable
+                  style={styles.notifItem}
+                  onPress={() => {
+                    setNotifOpen(false);
+                    router.push('/(auth)/onboarding');
+                  }}
+                >
+                  <View style={[styles.notifIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                    <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>KYC Verification Pending</Text>
+                    <Text style={styles.notifItemDesc}>
+                      Status: {formatVerificationLabel(dash.profile.verificationStatus)}. You will receive bookings once approved.
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
+                </Pressable>
+              ) : null}
+
+              {newRequestsCount > 0 ? (
+                <Pressable
+                  style={[styles.notifItem, { borderColor: COLORS.primary, backgroundColor: '#EDF6FD' }]}
+                  onPress={() => {
+                    setNotifOpen(false);
+                    router.push('/(tabs)/bookings');
+                  }}
+                >
+                  <View style={[styles.notifIconCircle, { backgroundColor: COLORS.primary }]}>
+                    <Ionicons name="flash" size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>
+                      {newRequestsCount} New Booking Request{newRequestsCount > 1 ? 's' : ''}
+                    </Text>
+                    <Text style={styles.notifItemDesc}>
+                      Open Bookings tab to review and accept.
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+                </Pressable>
+              ) : null}
+
+              {(dash?.metrics.activeTrips ?? 0) > 0 ? (
+                <Pressable
+                  style={styles.notifItem}
+                  onPress={() => {
+                    setNotifOpen(false);
+                    router.push('/(tabs)/bookings');
+                  }}
+                >
+                  <View style={[styles.notifIconCircle, { backgroundColor: '#E6F8F6' }]}>
+                    <MaterialCommunityIcons name="truck-fast-outline" size={20} color={COLORS.teal} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>
+                      {dash?.metrics.activeTrips} Active Trip{(dash?.metrics.activeTrips ?? 0) > 1 ? 's' : ''}
+                    </Text>
+                    <Text style={styles.notifItemDesc}>
+                      Track ongoing water tanker deliveries.
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
+                </Pressable>
+              ) : null}
+
+              {(dash?.metrics.scheduledBookings ?? 0) > 0 ? (
+                <Pressable
+                  style={styles.notifItem}
+                  onPress={() => {
+                    setNotifOpen(false);
+                    router.push('/(tabs)/fleet');
+                  }}
+                >
+                  <View style={[styles.notifIconCircle, { backgroundColor: '#EDF6FD' }]}>
+                    <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>
+                      {dash?.metrics.scheduledBookings} Scheduled Booking{(dash?.metrics.scheduledBookings ?? 0) > 1 ? 's' : ''}
+                    </Text>
+                    <Text style={styles.notifItemDesc}>
+                      Check your fleet availability and schedule.
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
+                </Pressable>
+              ) : null}
+
+              {(!dash || isApproved) &&
+              newRequestsCount === 0 &&
+              (dash?.metrics.activeTrips ?? 0) === 0 &&
+              (dash?.metrics.scheduledBookings ?? 0) === 0 ? (
+                <View style={styles.notifEmpty}>
+                  <View style={[styles.notifIconCircle, { backgroundColor: '#E6F8F6', width: 52, height: 52, borderRadius: 26 }]}>
+                    <Ionicons name="checkmark-done" size={24} color={COLORS.teal} />
+                  </View>
+                  <Text style={styles.notifEmptyTitle}>You&apos;re all caught up!</Text>
+                  <Text style={styles.notifEmptyDesc}>
+                    New booking requests and account alerts will appear here.
+                  </Text>
+                </View>
+              ) : null}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -666,7 +850,7 @@ const cardShadow = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1, backgroundColor: '#F5F7FA' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 42 },
   cardPressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
@@ -1247,11 +1431,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.surface,
     borderRadius: 16,
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 4,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#C9DFEE',
     gap: 7,
     ...cardShadow,
   },
@@ -1280,6 +1464,209 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.navy,
     textAlign: 'center',
+  },
+
+  /* Live New Order Card */
+  newOrderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#EDF6FD',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    ...cardShadow,
+  },
+  newOrderIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newOrderTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  newOrderSub: {
+    fontSize: 11.5,
+    color: COLORS.muted,
+    marginTop: 1,
+  },
+  newOrderCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  newOrderCtaText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+
+  /* Unified 6-Card Metric Container */
+  unifiedMetricsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#C2DDF0',
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  metricGridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  metricCell: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 14,
+  },
+  metricCellPressed: {
+    backgroundColor: '#F6FAFE',
+  },
+  metricIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricValue: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: COLORS.navy,
+    letterSpacing: -0.3,
+  },
+  metricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.muted,
+    marginTop: 1,
+  },
+  metricVDivider: {
+    width: 1,
+    backgroundColor: '#E6F0F7',
+  },
+  metricHDivider: {
+    height: 1,
+    backgroundColor: '#E6F0F7',
+  },
+
+  /* Notifications Bottom Popup */
+  notifOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(18, 52, 86, 0.42)',
+    justifyContent: 'flex-end',
+  },
+  notifSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: '#C2DDF0',
+    maxHeight: '65%',
+    paddingBottom: 24,
+  },
+  notifHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: '#CBD5E1',
+    alignSelf: 'center',
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  notifHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6F0F7',
+  },
+  notifTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  notifSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 1,
+  },
+  notifCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#EDF6FD',
+    borderWidth: 1,
+    borderColor: '#C9DFEE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifList: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  notifItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#C9DFEE',
+    borderRadius: 14,
+    padding: 13,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 10,
+  },
+  notifIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifItemTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  notifItemDesc: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  notifEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 30,
+    gap: 8,
+  },
+  notifEmptyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  notifEmptyDesc: {
+    fontSize: 12.5,
+    color: COLORS.muted,
+    textAlign: 'center',
+    maxWidth: 260,
   },
 });
 
