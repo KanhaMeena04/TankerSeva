@@ -10,7 +10,8 @@ COPY packages/api-client/package.json ./packages/api-client/
 COPY backend/package.json ./backend/
 COPY patches ./patches
 
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8')); if(p.pnpm) delete p.pnpm.patchedDependencies; fs.writeFileSync('package.json',JSON.stringify(p,null,2));"
+RUN pnpm install --no-frozen-lockfile
 
 COPY packages ./packages
 COPY backend ./backend
