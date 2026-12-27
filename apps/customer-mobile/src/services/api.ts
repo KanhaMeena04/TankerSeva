@@ -4,6 +4,22 @@ import { createTankerSevaApi, HttpClient, type TokenStorageAdapter } from '@tank
 
 const ACCESS_KEY = 'ts_cust_mobile_access';
 const REFRESH_KEY = 'ts_cust_mobile_refresh';
+const ONBOARDING_SEEN_KEY = 'ts_cust_onboarding_seen';
+
+export async function markOnboardingSeen(): Promise<void> {
+  if (Platform.OS === 'web') {
+    getWebStorage()?.setItem(ONBOARDING_SEEN_KEY, '1');
+    return;
+  }
+  await SecureStore.setItemAsync(ONBOARDING_SEEN_KEY, '1');
+}
+
+export async function hasSeenOnboarding(): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return getWebStorage()?.getItem(ONBOARDING_SEEN_KEY) === '1';
+  }
+  return (await SecureStore.getItemAsync(ONBOARDING_SEEN_KEY)) === '1';
+}
 
 interface WebStorage {
   getItem(key: string): string | null;

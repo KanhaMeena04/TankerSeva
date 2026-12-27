@@ -1387,7 +1387,13 @@ export default function NewMobileBookingScreen() {
               </Pressable>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets
+              contentContainerStyle={{ paddingBottom: 24 }}
+              style={{ maxHeight: 540 }}
+            >
               <View style={styles.infoBannerYellow}>
                 <Ionicons name="information-circle-outline" size={16} color="#92400E" />
                 <Text style={styles.infoBannerText}>
@@ -1400,7 +1406,8 @@ export default function NewMobileBookingScreen() {
                 value={draftHouseOrFlat}
                 onChangeText={setDraftHouseOrFlat}
                 placeholder="e.g., 100 Sourabh Apartment / Plot 12"
-                style={styles.formInput}
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
               />
 
               <Text style={styles.formFieldLabel}>Area / Sector / Locality</Text>
@@ -1409,8 +1416,9 @@ export default function NewMobileBookingScreen() {
                   value={draftLocalityLine}
                   onChangeText={setDraftLocalityLine}
                   placeholder="Area, Road, Locality, Pincode"
+                  placeholderTextColor="#94A3B8"
                   multiline
-                  style={[styles.formInput, { flex: 1, marginBottom: 0, borderWidth: 0, padding: 0 }]}
+                  style={[styles.formInput, { flex: 1, marginBottom: 0, borderWidth: 0, padding: 0, color: '#0F172A' }]}
                 />
                 <Pressable
                   style={styles.smallChangeBtn}

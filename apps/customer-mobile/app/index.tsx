@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Redirect } from 'expo-router';
 import { Animated, Image, StyleSheet, View } from 'react-native';
+import { hasSeenOnboarding } from '../src/services/api';
 import { useCustomerAuthStore } from '../src/store/authStore';
 
 export default function IndexScreen() {
   const { user, isLoading } = useCustomerAuthStore();
   const [minDelayDone, setMinDelayDone] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [onboardingSeen, setOnboardingSeen] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.92)).current;
 
   useEffect(() => {
+    hasSeenOnboarding()
+      .then((seen) => setOnboardingSeen(seen))
+      .catch(() => {})
+      .finally(() => setOnboardingChecked(true));
+
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -28,7 +36,7 @@ export default function IndexScreen() {
     return () => clearTimeout(timer);
   }, [fadeAnim, scaleAnim]);
 
-  if (isLoading || !minDelayDone) {
+  if (isLoading || !minDelayDone || !onboardingChecked) {
     return (
       <View style={styles.splash}>
         <Animated.View style={{ opacity: fadeAnim, transform: [{ scale: scaleAnim }] }}>
@@ -42,7 +50,7 @@ export default function IndexScreen() {
     );
   }
 
-  if (!user) {
+  if (!user && !onboardingSeen) {
     return <Redirect href="/(auth)/welcome?step=2" />;
   }
 

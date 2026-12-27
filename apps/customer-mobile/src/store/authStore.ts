@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { UserDTO } from '@tankerseva/shared-types';
-import { customerApi, mobileTokenStorage, setUnauthorizedHandler } from '../services/api';
+import { customerApi, markOnboardingSeen, mobileTokenStorage, setUnauthorizedHandler } from '../services/api';
 
 interface CustomerAuthState {
   user: UserDTO | null;
@@ -29,6 +29,7 @@ export const useCustomerAuthStore = create<CustomerAuthState>((set) => ({
   },
   setSession: async (user, access, refresh) => {
     await mobileTokenStorage.setTokens(access, refresh);
+    await markOnboardingSeen().catch(() => {});
     set({ user, isLoading: false });
   },
   logout: async () => {

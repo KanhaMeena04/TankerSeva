@@ -225,6 +225,20 @@ export default function MobileBookingDetailScreen() {
         await customerApi.payments.verifyCashfree(orderData.transaction.id);
         return;
       }
+
+      // Native Android / iOS: open Cashfree hosted checkout in device browser
+      const baseCheckout =
+        orderData.gatewayOrder.cashfreeEnv === 'sandbox'
+          ? 'https://payments-test.cashfree.com/order/#'
+          : 'https://payments.cashfree.com/order/#';
+      const checkoutUrl = `${baseCheckout}${encodeURIComponent(orderData.gatewayOrder.paymentSessionId)}`;
+      await Linking.openURL(checkoutUrl);
+      try {
+        await customerApi.payments.verifyCashfree(orderData.transaction.id);
+        return;
+      } catch {
+        // If user is still completing payment in external browser/UPI app, fallback or re-verify on return
+      }
     }
     await customerApi.payments.sandboxComplete(orderData.transaction.id);
   };

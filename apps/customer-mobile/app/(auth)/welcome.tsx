@@ -20,7 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiClientError } from '@tankerseva/api-client';
-import { customerApi } from '../../src/services/api';
+import { customerApi, markOnboardingSeen } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -172,6 +172,7 @@ export default function CustomerWelcomeScreen() {
   };
 
   const handleGetStarted = () => {
+    void markOnboardingSeen().catch(() => {});
     Animated.timing(screenSwitchOpacity, {
       toValue: 0,
       duration: 240,

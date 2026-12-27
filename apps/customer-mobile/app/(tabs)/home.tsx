@@ -145,7 +145,7 @@ export default function CustomerHomeScreen() {
   const serviceabilityCheckedRef = useRef(false);
 
   const requireAuth = (action: () => void) => {
-    if (user) {
+    if (user || useCustomerAuthStore.getState().user) {
       action();
       return;
     }
