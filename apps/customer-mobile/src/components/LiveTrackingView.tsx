@@ -66,12 +66,16 @@ function getFriendlyStatusLabel(status?: string): string {
 
 interface LiveTrackingViewProps {
   booking: BookingDTO;
+  activeBookings?: BookingDTO[];
+  onSelectBooking?: (bookingId: string) => void;
   showBackButton?: boolean;
   onRefresh?: () => void;
 }
 
 export function LiveTrackingView({
   booking,
+  activeBookings = [],
+  onSelectBooking,
   showBackButton = false,
   onRefresh,
 }: LiveTrackingViewProps) {
@@ -198,9 +202,46 @@ export function LiveTrackingView({
           )}
           <View style={{ flex: 1 }}>
             <Text style={styles.heading}>Live Tracking</Text>
-            <Text style={styles.sub}>Track your current water tanker booking in real-time</Text>
+            <Text style={styles.sub}>Track your active &amp; scheduled tankers in real-time</Text>
           </View>
         </View>
+
+        {/* Active & Scheduled Bookings Switcher */}
+        {activeBookings.length > 1 && onSelectBooking && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingBottom: 10 }}
+          >
+            {activeBookings.map((ab) => {
+              const selected = ab.id === booking.id;
+              return (
+                <Pressable
+                  key={ab.id}
+                  onPress={() => onSelectBooking(ab.id)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    borderWidth: 1.5,
+                    borderColor: selected ? '#123456' : '#CBD5E1',
+                    backgroundColor: selected ? '#123456' : '#FFFFFF',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: '800',
+                      color: selected ? '#FFFFFF' : '#123456',
+                    }}
+                  >
+                    #{ab.bookingCode} · {ab.bookingType === 'SCHEDULED' ? 'Scheduled' : 'Instant'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {/* Map Card with Floating Green ETA Pill */}
         <View style={styles.mapBox}>
@@ -354,107 +395,109 @@ export function LiveTrackingView({
           </View>
         </View>
 
-        {/* Two Column Grid: Delivery OTP + Payable Amount */}
-        <View style={styles.twoCol}>
-          <View style={[styles.card, styles.otpCardTint, { flex: 1.05 }]}>
-            <View style={styles.cardMiniHeader}>
-              <Ionicons name="shield-checkmark" size={16} color="#123456" />
-              <Text style={styles.smallCardTitle}>Delivery OTP</Text>
+        {/* Unified Container: Delivery OTP + Payable Amount + Supplier + Actions */}
+        <View style={styles.unifiedTrackingBox}>
+          <View style={styles.twoCol}>
+            <View style={[styles.card, styles.otpCardTint, { flex: 1.05, marginBottom: 0 }]}>
+              <View style={styles.cardMiniHeader}>
+                <Ionicons name="shield-checkmark" size={16} color="#123456" />
+                <Text style={styles.smallCardTitle}>Delivery OTP</Text>
+              </View>
+
+              <View style={styles.otpRow}>
+                {pinDigits.map((d, i) => (
+                  <View key={i} style={styles.otpBox}>
+                    <Text style={styles.otpDigit}>{d}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={styles.smallHint}>Share this code with the supplier on delivery</Text>
             </View>
 
-            <View style={styles.otpRow}>
-              {pinDigits.map((d, i) => (
-                <View key={i} style={styles.otpBox}>
-                  <Text style={styles.otpDigit}>{d}</Text>
+            <View style={[styles.card, { flex: 0.95, marginBottom: 0 }]}>
+              <View style={styles.cardMiniHeader}>
+                <Ionicons name="cash-outline" size={16} color="#123456" />
+                <Text style={styles.smallCardTitle}>Payable Amount</Text>
+              </View>
+
+              <Text style={styles.payableBig}>
+                {remainingDueMinor > 0 ? formatCurrencyMinor(remainingDueMinor) : '₹0 (Paid)'}
+              </Text>
+
+              <Pressable
+                style={styles.payDeliveryPill}
+                onPress={() => router.push(`/booking/${booking.id}`)}
+              >
+                <Ionicons name="wallet-outline" size={14} color={COLORS.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.payDeliveryText}>
+                    {remainingDueMinor > 0 ? 'Pay on Delivery' : 'Payment Settled'}
+                  </Text>
+                  <Text style={styles.payDeliverySub}>
+                    {remainingDueMinor > 0 ? '(Cash / UPI)' : 'View Invoice'}
+                  </Text>
                 </View>
-              ))}
+              </Pressable>
             </View>
-            <Text style={styles.smallHint}>Share this code with the supplier on delivery</Text>
           </View>
 
-          <View style={[styles.card, { flex: 0.95 }]}>
-            <View style={styles.cardMiniHeader}>
-              <Ionicons name="cash-outline" size={16} color="#123456" />
-              <Text style={styles.smallCardTitle}>Payable Amount</Text>
-            </View>
+          {/* Supplier / Driver Card */}
+          <View style={[styles.card, { marginBottom: 0 }]}>
+            <View style={styles.driverRow}>
+              <View style={styles.driverAvatar}>
+                <Ionicons name="person" size={22} color={COLORS.primary} />
+              </View>
 
-            <Text style={styles.payableBig}>
-              {remainingDueMinor > 0 ? formatCurrencyMinor(remainingDueMinor) : '₹0 (Paid)'}
-            </Text>
-
-            <Pressable
-              style={styles.payDeliveryPill}
-              onPress={() => router.push(`/booking/${booking.id}`)}
-            >
-              <Ionicons name="wallet-outline" size={14} color={COLORS.primary} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.payDeliveryText}>
-                  {remainingDueMinor > 0 ? 'Pay on Delivery' : 'Payment Settled'}
+                <Text style={styles.driverTiny}>Supplier / Driver</Text>
+                <Text style={styles.driverName} numberOfLines={1}>
+                  {supplier?.driverName ||
+                    supplier?.ownerName ||
+                    supplier?.businessName ||
+                    'Assigning verified supplier...'}
                 </Text>
-                <Text style={styles.payDeliverySub}>
-                  {remainingDueMinor > 0 ? '(Cash / UPI)' : 'View Invoice'}
+                <Text style={styles.driverMeta} numberOfLines={1}>
+                  {supplier?.vehicleNumber
+                    ? `Vehicle: ${supplier.vehicleNumber}`
+                    : booking.status === 'PAYMENT_PENDING'
+                      ? `Order #${booking.bookingCode} · Awaiting advance payment`
+                      : `Order #${booking.bookingCode} · Searching nearby suppliers`}
                 </Text>
               </View>
-            </Pressable>
-          </View>
-        </View>
 
-        {/* Supplier / Driver Card */}
-        <View style={styles.card}>
-          <View style={styles.driverRow}>
-            <View style={styles.driverAvatar}>
-              <Ionicons name="person" size={22} color={COLORS.primary} />
-            </View>
+              {(supplier?.driverMobile || supplier?.mobile) && (
+                <Pressable
+                  style={styles.callCircleBtn}
+                  onPress={() => Linking.openURL(`tel:${supplier.driverMobile || supplier.mobile}`)}
+                >
+                  <Ionicons name="call-outline" size={18} color={COLORS.primary} />
+                </Pressable>
+              )}
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.driverTiny}>Supplier / Driver</Text>
-              <Text style={styles.driverName} numberOfLines={1}>
-                {supplier?.driverName ||
-                  supplier?.ownerName ||
-                  supplier?.businessName ||
-                  'Assigning verified supplier...'}
-              </Text>
-              <Text style={styles.driverMeta} numberOfLines={1}>
-                {supplier?.vehicleNumber
-                  ? `Vehicle: ${supplier.vehicleNumber}`
-                  : booking.status === 'PAYMENT_PENDING'
-                    ? `Order #${booking.bookingCode} · Awaiting advance payment`
-                    : `Order #${booking.bookingCode} · Searching nearby suppliers`}
-              </Text>
-            </View>
-
-            {(supplier?.driverMobile || supplier?.mobile) && (
               <Pressable
                 style={styles.callCircleBtn}
-                onPress={() => Linking.openURL(`tel:${supplier.driverMobile || supplier.mobile}`)}
+                onPress={() => router.push(`/booking/${booking.id}`)}
               >
-                <Ionicons name="call-outline" size={18} color={COLORS.primary} />
+                <Ionicons name="chatbubble-ellipses-outline" size={18} color={COLORS.primary} />
               </Pressable>
-            )}
+            </View>
+          </View>
 
+          {/* Bottom Dual Action Row */}
+          <View style={styles.twoCol}>
             <Pressable
-              style={styles.callCircleBtn}
+              style={styles.detailsOutlineBtn}
               onPress={() => router.push(`/booking/${booking.id}`)}
             >
-              <Ionicons name="chatbubble-ellipses-outline" size={18} color={COLORS.primary} />
+              <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
+              <Text style={styles.detailsOutlineText}>Booking Details</Text>
+            </Pressable>
+
+            <Pressable style={styles.helpAmberBtn} onPress={() => router.push('/support-chat' as never)}>
+              <Ionicons name="headset-outline" size={16} color="#FFFFFF" />
+              <Text style={styles.helpAmberText}>Need Help?</Text>
             </Pressable>
           </View>
-        </View>
-
-        {/* Bottom Dual Action Row */}
-        <View style={styles.twoCol}>
-          <Pressable
-            style={styles.detailsOutlineBtn}
-            onPress={() => router.push(`/booking/${booking.id}`)}
-          >
-            <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.detailsOutlineText}>Booking Details</Text>
-          </Pressable>
-
-          <Pressable style={styles.helpAmberBtn} onPress={() => router.push('/profile/support')}>
-            <Ionicons name="headset-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.helpAmberText}>Need Help?</Text>
-          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -463,6 +506,15 @@ export function LiveTrackingView({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7F6' },
+  unifiedTrackingBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#123456',
+    padding: 10,
+    gap: 10,
+    marginBottom: 14,
+  },
   page: { flex: 1, backgroundColor: '#F5F7F6' },
   content: { padding: 14, paddingBottom: 100, gap: 12 },
 

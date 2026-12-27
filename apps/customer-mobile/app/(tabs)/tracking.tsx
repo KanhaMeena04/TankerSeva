@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -11,18 +12,21 @@ import { COLORS } from '../../src/theme/colors';
 export default function TrackingTabScreen() {
   const router = useRouter();
   const user = useCustomerAuthStore((s) => s.user);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { data: bookingsRes, refetch } = useQuery({
     queryKey: ['mobile-tracking-tab-bookings'],
-    queryFn: () => customerApi.bookings.listMine({ page: 1, limit: 10 }),
+    queryFn: () => customerApi.bookings.listMine({ page: 1, limit: 25 }),
     enabled: Boolean(user),
-    refetchInterval: 15_000,
+    refetchInterval: 8_000,
   });
 
   const bookings = bookingsRes?.data.items ?? [];
+  const activeBookings = bookings.filter(
+    (b) => !['DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'REFUNDED'].includes(b.status)
+  );
   const activeBooking =
-    bookings.find((b) => !['DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED'].includes(b.status)) ??
-    bookings[0];
+    activeBookings.find((b) => b.id === selectedId) ?? activeBookings[0];
 
   if (!activeBooking) {
     return (
@@ -61,6 +65,8 @@ export default function TrackingTabScreen() {
   return (
     <LiveTrackingView
       booking={activeBooking}
+      activeBookings={activeBookings}
+      onSelectBooking={(id) => setSelectedId(id)}
       onRefresh={() => {
         void refetch();
       }}
