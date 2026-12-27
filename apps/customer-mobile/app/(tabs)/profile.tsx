@@ -1342,9 +1342,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 34,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    paddingBottom: 18,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   topBrandRow: {
     flexDirection: 'row',
@@ -1416,7 +1416,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  bodyPad: { paddingHorizontal: 14, marginTop: -20, gap: 12 },
+  bodyPad: { paddingHorizontal: 14, marginTop: 12, gap: 12 },
 
   summaryCard: {
     backgroundColor: '#FFFFFF',
