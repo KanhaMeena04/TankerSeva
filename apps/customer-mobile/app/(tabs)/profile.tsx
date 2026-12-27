@@ -704,16 +704,17 @@ export default function CustomerProfileScreen() {
                 <View style={{ gap: 10 }}>
                   <Pressable
                     style={styles.addToggleBtn}
-                    onPress={() => setShowAddAddrForm((v) => !v)}
+                    onPress={() => {
+                      setActiveSheet(null);
+                      router.push('/booking/new?openAddAddress=1' as never);
+                    }}
                   >
                     <Ionicons
-                      name={showAddAddrForm ? 'remove-circle-outline' : 'add-circle-outline'}
+                      name="add-circle-outline"
                       size={18}
                       color={COLORS.primary}
                     />
-                    <Text style={styles.addToggleTxt}>
-                      {showAddAddrForm ? 'Hide Add Form' : 'Add New Address'}
-                    </Text>
+                    <Text style={styles.addToggleTxt}>Add New Address (Map Pin)</Text>
                   </Pressable>
 
                   {showAddAddrForm && (

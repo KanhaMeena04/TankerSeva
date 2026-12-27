@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
@@ -69,6 +69,8 @@ export default function NewMobileBookingScreen() {
     type?: string;
     capacity?: string;
     cityId?: string;
+    openAddAddress?: string;
+    editAddressId?: string;
   }>();
   const user = useCustomerAuthStore((s) => s.user);
   const [loginPopupOpen, setLoginPopupOpen] = useState(false);
@@ -150,6 +152,40 @@ export default function NewMobileBookingScreen() {
     enabled: Boolean(user),
   });
   const savedAddresses = addressesRes?.data ?? [];
+
+  // Auto-open Map Picker or Edit Form if navigated with openAddAddress / editAddressId
+  const handledDeepLinkRef = useRef(false);
+  useEffect(() => {
+    if (handledDeepLinkRef.current) return;
+    if (params.openAddAddress === '1') {
+      handledDeepLinkRef.current = true;
+      setEditingAddressId(null);
+      setMapPickerOpen(true);
+      return;
+    }
+    if (params.editAddressId && savedAddresses.length > 0) {
+      const target = savedAddresses.find((a) => a.id === params.editAddressId);
+      if (target) {
+        handledDeepLinkRef.current = true;
+        setEditingAddressId(target.id);
+        setDraftHouseOrFlat(target.houseOrFlat || '');
+        setDraftLocalityLine(
+          [target.localityName, target.pincode].filter(Boolean).join(', ')
+        );
+        setDraftPincode(target.pincode || '');
+        setDraftContactName(target.contactName || '');
+        setDraftContactMobile(target.contactMobile.replace(/^\+91/, ''));
+        setDraftAltMobile(target.landmark?.replace(/^Alt:\s*/i, '') ?? '');
+        setDraftInstructions(target.deliveryInstructions ?? '');
+        setDraftLabel((target.label as 'Home' | 'Work' | 'Other') || 'Home');
+        setDraftIsDefault(Boolean(target.isDefault));
+        if (target.location?.coordinates?.length === 2) {
+          setDraftCoords(target.location.coordinates);
+        }
+        setAddressFormOpen(true);
+      }
+    }
+  }, [params.openAddAddress, params.editAddressId, savedAddresses]);
 
   // Auto-select default saved address on load
   useEffect(() => {

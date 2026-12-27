@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { Platform, StyleSheet } from 'react-native';
+import MapView, { Marker, UrlTile } from 'react-native-maps';
 
 interface AddressLocationMapProps {
   latitude: number;
@@ -31,7 +31,7 @@ export function AddressLocationMap({
   return (
     <MapView
       ref={mapRef}
-      provider={PROVIDER_GOOGLE}
+      mapType={Platform.OS === 'android' ? 'none' : 'standard'}
       style={StyleSheet.absoluteFill}
       initialRegion={{
         latitude,
@@ -46,6 +46,11 @@ export function AddressLocationMap({
         onChangeCoordinates([lng, lat]);
       }}
     >
+      <UrlTile
+        urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maximumZ={19}
+        flipY={false}
+      />
       <Marker
         draggable
         coordinate={{ latitude, longitude }}

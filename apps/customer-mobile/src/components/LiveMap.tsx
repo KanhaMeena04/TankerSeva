@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Constants from 'expo-constants';
-import { Ionicons } from '@expo/vector-icons';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { COLORS } from '../theme/colors';
+import { Platform, StyleSheet } from 'react-native';
+import MapView, { Marker, UrlTile } from 'react-native-maps';
 
 interface LiveMapProps {
   latitude: number;
@@ -11,21 +8,11 @@ interface LiveMapProps {
   title?: string;
 }
 
-function hasAndroidGoogleMapsConfig(): boolean {
-  const androidCfg = Constants.expoConfig?.android as
-    | { config?: { googleMaps?: { apiKey?: string } } }
-    | undefined;
-  return Boolean(
-    androidCfg?.config?.googleMaps?.apiKey || process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY
-  );
-}
-
 export function LiveMap({ latitude, longitude, title = 'Water Tanker' }: LiveMapProps) {
   const mapRef = useRef<MapView | null>(null);
-  const canRenderNativeMap = hasAndroidGoogleMapsConfig();
 
   useEffect(() => {
-    if (!canRenderNativeMap || !mapRef.current) return;
+    if (!mapRef.current) return;
     mapRef.current.animateToRegion(
       {
         latitude,
@@ -35,24 +22,12 @@ export function LiveMap({ latitude, longitude, title = 'Water Tanker' }: LiveMap
       },
       300
     );
-  }, [latitude, longitude, canRenderNativeMap]);
-
-  if (!canRenderNativeMap) {
-    return (
-      <View style={styles.fallback}>
-        <Ionicons name="navigate-circle" size={38} color={COLORS.primary} />
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.coords}>
-          Live GPS: {latitude.toFixed(5)}, {longitude.toFixed(5)}
-        </Text>
-      </View>
-    );
-  }
+  }, [latitude, longitude]);
 
   return (
     <MapView
       ref={mapRef}
-      provider={PROVIDER_GOOGLE}
+      mapType={Platform.OS === 'android' ? 'none' : 'standard'}
       style={StyleSheet.absoluteFill}
       initialRegion={{
         latitude,
@@ -61,19 +36,12 @@ export function LiveMap({ latitude, longitude, title = 'Water Tanker' }: LiveMap
         longitudeDelta: 0.03,
       }}
     >
+      <UrlTile
+        urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maximumZ={19}
+        flipY={false}
+      />
       <Marker coordinate={{ latitude, longitude }} title={title} />
     </MapView>
   );
 }
-
-const styles = StyleSheet.create({
-  fallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EAF6FC',
-    padding: 16,
-  },
-  title: { marginTop: 6, fontSize: 14, fontWeight: '800', color: '#123456' },
-  coords: { marginTop: 4, fontSize: 12, fontWeight: '700', color: COLORS.primary },
-});

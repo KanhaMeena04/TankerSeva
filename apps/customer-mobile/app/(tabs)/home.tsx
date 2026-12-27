@@ -920,63 +920,87 @@ export default function CustomerHomeScreen() {
               </Pressable>
             </View>
 
-            <Pressable
-              style={styles.gpsActionRow}
-              onPress={async () => {
-                try {
-                  const { status } = await Location.requestForegroundPermissionsAsync();
-                  if (status !== 'granted') return;
-                  const pos = await Location.getCurrentPositionAsync({
-                    accuracy: Location.Accuracy.Balanced,
-                  });
-                  const place = await reverseGeocodePlace(pos.coords.longitude, pos.coords.latitude);
-                  if (place) {
-                    const label = [place.title, place.city].filter(Boolean).join(', ');
-                    if (label) setDeviceAreaLabel(label);
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable
+                style={[styles.gpsActionRow, { flex: 1, marginBottom: 0, justifyContent: 'center' }]}
+                onPress={async () => {
+                  try {
+                    const { status } = await Location.requestForegroundPermissionsAsync();
+                    if (status !== 'granted') return;
+                    const pos = await Location.getCurrentPositionAsync({
+                      accuracy: Location.Accuracy.Balanced,
+                    });
+                    const place = await reverseGeocodePlace(pos.coords.longitude, pos.coords.latitude);
+                    if (place) {
+                      const label = [place.title, place.city].filter(Boolean).join(', ');
+                      if (label) setDeviceAreaLabel(label);
+                    }
+                    setLocationModalOpen(false);
+                  } catch {
+                    // Ignore GPS error
                   }
-                  setLocationModalOpen(false);
-                } catch {
-                  // Ignore GPS error
-                }
-              }}
-            >
-              <Ionicons name="locate" size={18} color={COLORS.primary} />
-              <Text style={styles.gpsActionTxt}>Use Current Device Location</Text>
-            </Pressable>
+                }}
+              >
+                <Ionicons name="locate" size={16} color={COLORS.primary} />
+                <Text style={[styles.gpsActionTxt, { fontSize: 12 }]} numberOfLines={1}>
+                  Current Location
+                </Text>
+              </Pressable>
 
-            <Pressable
-              style={styles.addAddrRowBtn}
-              onPress={() => {
-                setLocationModalOpen(false);
-                router.push('/booking/new');
-              }}
-            >
-              <Ionicons name="add-circle-outline" size={18} color={COLORS.primary} />
-              <Text style={styles.gpsActionTxt}>Add New Delivery Address</Text>
-            </Pressable>
+              <Pressable
+                style={[styles.addAddrRowBtn, { flex: 1, marginBottom: 0, justifyContent: 'center' }]}
+                onPress={() => {
+                  setLocationModalOpen(false);
+                  router.push('/booking/new?openAddAddress=1' as never);
+                }}
+              >
+                <Ionicons name="add-circle-outline" size={16} color={COLORS.primary} />
+                <Text style={[styles.gpsActionTxt, { fontSize: 12 }]} numberOfLines={1}>
+                  Add New
+                </Text>
+              </Pressable>
+            </View>
 
             <ScrollView style={{ maxHeight: 280, marginTop: 10 }}>
               {savedAddresses.map((addr) => (
-                <Pressable
-                  key={addr.id}
-                  style={styles.savedAddrRow}
-                  onPress={async () => {
-                    await customerApi.customers.setDefaultAddress(addr.id);
-                    setDeviceAreaLabel(null);
-                    void refetchAddresses();
-                    setLocationModalOpen(false);
-                  }}
-                >
-                  <Ionicons name="home-outline" size={18} color={COLORS.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.notifTitle}>
-                      {addr.contactName} ({addr.label}) {addr.isDefault ? '· Default' : ''}
-                    </Text>
-                    <Text style={styles.notifBody} numberOfLines={2}>
-                      {[addr.houseOrFlat, addr.localityName, addr.pincode].filter(Boolean).join(', ')}
-                    </Text>
-                  </View>
-                </Pressable>
+                <View key={addr.id} style={styles.savedAddrRow}>
+                  <Pressable
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                    onPress={async () => {
+                      await customerApi.customers.setDefaultAddress(addr.id);
+                      setDeviceAreaLabel(null);
+                      void refetchAddresses();
+                      setLocationModalOpen(false);
+                    }}
+                  >
+                    <Ionicons name="home-outline" size={18} color={COLORS.primary} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.notifTitle}>
+                        {addr.contactName} ({addr.label}) {addr.isDefault ? '· Default' : ''}
+                      </Text>
+                      <Text style={styles.notifBody} numberOfLines={2}>
+                        {[addr.houseOrFlat, addr.localityName, addr.pincode].filter(Boolean).join(', ')}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    hitSlop={8}
+                    onPress={() => {
+                      setLocationModalOpen(false);
+                      router.push(`/booking/new?editAddressId=${addr.id}` as never);
+                    }}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 10,
+                      backgroundColor: '#EAF4FF',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="create-outline" size={16} color={COLORS.primary} />
+                  </Pressable>
+                </View>
               ))}
             </ScrollView>
           </View>

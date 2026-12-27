@@ -323,8 +323,8 @@ export async function verifyGatewayPayment(params: {
   await dispatchNotification({
     userId: String(tx.userId),
     event: NOTIFICATION_EVENTS.PAYMENT_RECEIVED,
-    title: 'Payment Verified',
-    body: `Payment of INR ${(tx.amountMinor / 100).toFixed(2)} received successfully.`,
+    title: 'Booking Payment Confirmed',
+    body: `Your payment of ₹${(tx.amountMinor / 100).toFixed(2)} is confirmed. Finding your verified water tanker.`,
     data: { transactionId: String(tx._id), bookingId: tx.bookingId ? String(tx.bookingId) : undefined },
   });
 
