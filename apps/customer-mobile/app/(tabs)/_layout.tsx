@@ -46,7 +46,7 @@ function RichBottomTabBar({ state, navigation }: TabBarProps) {
 
   const renderTab = (tab: TabMeta) => {
     const focused = currentRoute === tab.routeName;
-    const iconColor = focused ? '#FFFFFF' : '#475569';
+    const iconColor = focused ? COLORS.navy : '#64748B';
     return (
       <Pressable
         key={tab.routeName}
@@ -55,8 +55,13 @@ function RichBottomTabBar({ state, navigation }: TabBarProps) {
         onPress={() => navigation.navigate(tab.routeName)}
         style={styles.tabBtn}
       >
-        {focused && <View style={styles.activeTopLine} />}
-        <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+        <View
+          style={[
+            styles.iconPill,
+            focused && styles.iconPillActive,
+            { borderRadius: 999, overflow: 'hidden' },
+          ]}
+        >
           <Ionicons
             name={focused ? tab.activeIcon : tab.inactiveIcon}
             size={21}
@@ -169,15 +174,15 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   iconPill: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 999,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconPillActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#D4AF37',
     borderRadius: 999,
   },
   tabLabel: {
@@ -187,7 +192,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   tabLabelActive: {
-    color: COLORS.primary,
+    color: COLORS.navy,
     fontWeight: '800',
   },
   centerSlot: {
@@ -200,43 +205,43 @@ const styles = StyleSheet.create({
   centerTouchArea: {
     position: 'absolute',
     top: -26,
-    width: 68,
-    height: 68,
+    width: 64,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerOuterHalo: {
     position: 'absolute',
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: 'rgba(8, 120, 201, 0.14)',
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   diamondBtn: {
     width: 52,
     height: 52,
-    borderRadius: 18,
+    borderRadius: 26,
     backgroundColor: '#123456',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,
     borderColor: '#FFFFFF',
-    transform: [{ rotate: '45deg' }],
     ...Platform.select({
       ios: {
         shadowColor: '#123456',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.36,
+        shadowOpacity: 0.3,
         shadowRadius: 10,
       },
       android: { elevation: 10 },
       web: {
-        boxShadow: '0 8px 18px rgba(234, 125, 26, 0.36)',
+        boxShadow: '0 8px 18px rgba(18, 52, 86, 0.3)',
       },
     }),
   },
   diamondInnerReset: {
-    transform: [{ rotate: '-45deg' }],
     alignItems: 'center',
     justifyContent: 'center',
   },

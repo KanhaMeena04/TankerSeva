@@ -384,58 +384,65 @@ export default function CustomerProfileScreen() {
   const customerCode = pProfileExtra?.customerCode ?? '';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.safe}>
       <View style={styles.framedWhiteCard}>
-        {/* Fixed Top Brand & Customer Header */}
+        {/* Fixed Top Curved Gold Header (Matches Supplier App) */}
         <View style={styles.heroHeader}>
-          <View style={styles.topBrandRow}>
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: '#FFFFFF',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="arrow-back" size={19} color={COLORS.primary} />
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            <View style={styles.topRightIcons}>
+          <View style={styles.headerGlowLeft} />
+          <View style={styles.headerGlowRight} />
+          <SafeAreaView edges={['top']}>
+            <View style={styles.topBrandRow}>
               <Pressable
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  backgroundColor: '#FFFFFF',
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(255,255,255,0.7)',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
-                onPress={() => {
-                  setActiveSheet('NOTIFICATIONS');
-                  void refetchNotifications();
-                }}
               >
-                <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
-                <View style={styles.notifDot} />
+                <Ionicons name="arrow-back" size={19} color={COLORS.navy} />
               </Pressable>
-              <Pressable
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  backgroundColor: '#FFFFFF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                onPress={() => (user ? setActiveSheet('EDIT_PROFILE') : setLoginModalOpen(true))}
-              >
-                <Ionicons name="settings-outline" size={20} color={COLORS.primary} />
-              </Pressable>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 158, height: 44 }}
+                resizeMode="contain"
+              />
+              <View style={styles.topRightIcons}>
+                <Pressable
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(255,255,255,0.7)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={() => {
+                    setActiveSheet('NOTIFICATIONS');
+                    void refetchNotifications();
+                  }}
+                >
+                  <Ionicons name="notifications-outline" size={20} color={COLORS.navy} />
+                  <View style={styles.notifDot} />
+                </Pressable>
+                <Pressable
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(255,255,255,0.7)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={() => (user ? setActiveSheet('EDIT_PROFILE') : setLoginModalOpen(true))}
+                >
+                  <Ionicons name="settings-outline" size={20} color={COLORS.navy} />
+                </Pressable>
+              </View>
             </View>
-          </View>
 
           <View style={styles.profileRow}>
             <Pressable style={styles.avatarWrap} onPress={() => void handlePickAvatar()}>
@@ -493,6 +500,7 @@ export default function CustomerProfileScreen() {
               />
             </View>
           </View>
+          </SafeAreaView>
         </View>
 
         <ScrollView
@@ -1237,23 +1245,43 @@ export default function CustomerProfileScreen() {
         invoicePath={inAppInvoiceUrl}
         onClose={() => setInAppInvoiceUrl(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
-  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  framedWhiteCard: { flex: 1, backgroundColor: COLORS.background },
+  page: { flex: 1, backgroundColor: COLORS.background },
   content: { paddingBottom: 130 },
 
   heroHeader: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#E8C65B',
     paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 18,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingBottom: 24,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  headerGlowLeft: {
+    position: 'absolute',
+    top: -40,
+    left: -30,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  headerGlowRight: {
+    position: 'absolute',
+    bottom: -60,
+    right: -20,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
   topBrandRow: {
     flexDirection: 'row',
@@ -1302,8 +1330,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
-  mobile: { fontSize: 12, color: COLORS.sand, marginTop: 2 },
+  name: { fontSize: 19, fontWeight: '900', color: COLORS.navy },
+  mobile: { fontSize: 12.5, fontWeight: '700', color: '#1E293B', marginTop: 2 },
   verifiedPill: {
     flexDirection: 'row',
     alignItems: 'center',

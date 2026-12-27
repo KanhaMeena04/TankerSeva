@@ -314,83 +314,94 @@ export default function CustomerHomeScreen() {
   const latestBooking = bookingsRes?.data.items?.[0];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.safe}>
       <View style={styles.framedWhiteCard}>
-        {/* Fixed Top Header + Banner Carousel */}
+        {/* Fixed Top Curved Gold Header (Matches Supplier App Theme) */}
         <View style={styles.mergedHeader}>
-          <View style={styles.topBar}>
-            <Pressable style={{ flex: 1, paddingRight: 8 }} onPress={() => setLocationModalOpen(true)}>
-              <View style={styles.locLabelRow}>
-                <Ionicons name="location" size={12} color="#FFFFFF" />
-                <Text style={styles.locSmallLabel}>Location</Text>
-              </View>
-              <View style={styles.locInline}>
-                <Text style={styles.locPillText} numberOfLines={1}>
-                  {deviceAreaLabel ||
-                    (defaultAddress?.localityName
-                      ? `${defaultAddress.localityName}, ${activeCity?.name ?? ''}`
-                      : activeCity
-                        ? `${activeCity.name}, ${activeCity.state}`
-                        : 'Select Location')}
-                </Text>
-                <Ionicons name="chevron-down" size={14} color={COLORS.sand} />
-              </View>
-            </Pressable>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Pressable
-                style={styles.bellWhiteBtn}
-                onPress={() => {
-                  setNotifModalOpen(true);
-                  void refetchNotifs();
-                }}
-              >
-                <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
-                {unreadNotifCount > 0 && <View style={styles.notifDot} />}
-              </Pressable>
-              <Pressable style={styles.avatarWhite} onPress={() => router.push('/(tabs)/profile')}>
-                {homeAvatarUrl ? (
-                  <Image
-                    source={{ uri: homeAvatarUrl }}
-                    style={{ width: 34, height: 34, borderRadius: 17 }}
-                  />
-                ) : (
-                  <Ionicons name="person" size={18} color={COLORS.primary} />
-                )}
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Search Pill + White Circle Filter Button */}
-          <View style={styles.searchRow}>
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color={COLORS.muted} />
-              <TextInput
-                style={styles.searchInput}
-                value={searchText}
-                onChangeText={setSearchText}
-                onSubmitEditing={() => {
-                  const q = searchText.trim();
-                  router.push(
-                    q ? (`/booking/available?q=${encodeURIComponent(q)}` as never) : '/booking/available'
-                  );
-                }}
-                placeholder="Search tankers, 3 KL, 6 KL, 10 KL..."
-                placeholderTextColor={COLORS.muted}
-                returnKeyType="search"
+          <View style={styles.headerGlowLeft} />
+          <View style={styles.headerGlowRight} />
+          <SafeAreaView edges={['top']} style={{ gap: 12 }}>
+            <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 162, height: 44 }}
+                resizeMode="contain"
               />
             </View>
-            <Pressable
-              style={styles.filterBtnWhite}
-              onPress={() => setFilterModalOpen(true)}
-            >
-              <Ionicons name="options-outline" size={20} color={COLORS.primary} />
-              {(filterCapacity !== null ||
-                filterDeliveryTime !== 'ALL' ||
-                sortOrder !== 'DEFAULT' ||
-                freeDeliveryOnly) && <View style={styles.filterActiveDotRed} />}
-            </Pressable>
-          </View>
+            <View style={styles.topBar}>
+              <Pressable style={{ flex: 1, paddingRight: 8 }} onPress={() => setLocationModalOpen(true)}>
+                <View style={styles.locLabelRow}>
+                  <Ionicons name="location" size={12} color={COLORS.navy} />
+                  <Text style={styles.locSmallLabel}>Location</Text>
+                </View>
+                <View style={styles.locInline}>
+                  <Text style={styles.locPillText} numberOfLines={1}>
+                    {deviceAreaLabel ||
+                      (defaultAddress?.localityName
+                        ? `${defaultAddress.localityName}, ${activeCity?.name ?? ''}`
+                        : activeCity
+                          ? `${activeCity.name}, ${activeCity.state}`
+                          : 'Select Location')}
+                  </Text>
+                  <Ionicons name="chevron-down" size={14} color={COLORS.navy} />
+                </View>
+              </Pressable>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Pressable
+                  style={styles.bellWhiteBtn}
+                  onPress={() => {
+                    setNotifModalOpen(true);
+                    void refetchNotifs();
+                  }}
+                >
+                  <Ionicons name="notifications-outline" size={20} color={COLORS.navy} />
+                  {unreadNotifCount > 0 && <View style={styles.notifDot} />}
+                </Pressable>
+                <Pressable style={styles.avatarWhite} onPress={() => router.push('/(tabs)/profile')}>
+                  {homeAvatarUrl ? (
+                    <Image
+                      source={{ uri: homeAvatarUrl }}
+                      style={{ width: 34, height: 34, borderRadius: 17 }}
+                    />
+                  ) : (
+                    <Ionicons name="person" size={18} color={COLORS.navy} />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Search Pill + White Circle Filter Button */}
+            <View style={styles.searchRow}>
+              <View style={styles.searchBox}>
+                <Ionicons name="search" size={18} color={COLORS.muted} />
+                <TextInput
+                  style={styles.searchInput}
+                  value={searchText}
+                  onChangeText={setSearchText}
+                  onSubmitEditing={() => {
+                    const q = searchText.trim();
+                    router.push(
+                      q ? (`/booking/available?q=${encodeURIComponent(q)}` as never) : '/booking/available'
+                    );
+                  }}
+                  placeholder="Search tankers, 3 KL, 6 KL, 10 KL..."
+                  placeholderTextColor={COLORS.muted}
+                  returnKeyType="search"
+                />
+              </View>
+              <Pressable
+                style={styles.filterBtnWhite}
+                onPress={() => setFilterModalOpen(true)}
+              >
+                <Ionicons name="options-outline" size={20} color={COLORS.navy} />
+                {(filterCapacity !== null ||
+                  filterDeliveryTime !== 'ALL' ||
+                  sortOrder !== 'DEFAULT' ||
+                  freeDeliveryOnly) && <View style={styles.filterActiveDotRed} />}
+              </Pressable>
+            </View>
+          </SafeAreaView>
         </View>
 
         <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -1171,7 +1182,7 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -1203,42 +1214,60 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 14,
   },
-  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 6 },
-  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  framedWhiteCard: { flex: 1, backgroundColor: COLORS.background },
+  page: { flex: 1, backgroundColor: COLORS.background },
   content: { paddingBottom: 100 },
   mainWhiteSheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: COLORS.background,
     paddingTop: 16,
     paddingBottom: 20,
     marginTop: 4,
   },
   mergedHeader: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#E8C65B',
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 22,
+    paddingTop: 8,
+    paddingBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  bodyPad: { paddingHorizontal: 16, backgroundColor: '#FFFFFF' },
+  headerGlowLeft: {
+    position: 'absolute',
+    top: -40,
+    left: -30,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  headerGlowRight: {
+    position: 'absolute',
+    bottom: -60,
+    right: -20,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
+  },
+  bodyPad: { paddingHorizontal: 16, backgroundColor: COLORS.background },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 4,
   },
   topLeftGroup: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  locSmallLabel: { fontSize: 11, color: COLORS.sand, fontWeight: '600' },
+  locSmallLabel: { fontSize: 11, color: '#334155', fontWeight: '700' },
   locInline: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 1 },
-  locPillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', maxWidth: 185 },
+  locPillText: { color: COLORS.navy, fontSize: 13.5, fontWeight: '900', maxWidth: 195 },
   bellWhiteBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 13,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1264,15 +1293,21 @@ const styles = StyleSheet.create({
   },
   seeAllText: { fontSize: 12, fontWeight: '800', color: COLORS.secondary },
   offerCard: {
-    backgroundColor: '#F9FAF8',
-    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     padding: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
+    minHeight: 146,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
   },
   offerLeft: { flex: 1, alignItems: 'flex-start' },
   offerTagPill: {

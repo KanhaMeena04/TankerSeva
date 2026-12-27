@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -110,34 +111,46 @@ export default function CustomerBookingsTabScreen() {
   const lastBooking = bookings[0];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.safe}>
       <View style={styles.framedWhiteCard}>
+        {/* Curved Gold Header (Matches Supplier App Bookings) */}
+        <View style={styles.headerOuter}>
+          <View style={styles.headerGlowLeft} />
+          <View style={styles.headerGlowRight} />
+          <SafeAreaView edges={['top']} style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Pressable
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(255,255,255,0.7)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="arrow-back" size={18} color={COLORS.navy} />
+              </Pressable>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 158, height: 42 }}
+                resizeMode="contain"
+              />
+              <View style={{ width: 38 }} />
+            </View>
+            <View>
+              <Text style={styles.heading}>My Bookings</Text>
+              <Text style={styles.sub}>Track, manage and view all your tanker bookings.</Text>
+            </View>
+          </SafeAreaView>
+        </View>
+
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              backgroundColor: '#FFFFFF',
-              borderWidth: 1,
-              borderColor: COLORS.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="arrow-back" size={18} color={COLORS.text} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heading}>My Bookings</Text>
-            <Text style={styles.sub}>Track, manage and view all your tanker bookings.</Text>
-          </View>
-        </View>
 
         {/* Filter Pills */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>
@@ -318,19 +331,46 @@ export default function CustomerBookingsTabScreen() {
       </ScrollView>
       </View>
       <InvoiceViewerModal invoicePath={invoicePath} onClose={() => setInvoicePath(null)} />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
-  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  framedWhiteCard: { flex: 1, backgroundColor: COLORS.background },
+  headerOuter: {
+    backgroundColor: '#E8C65B',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  headerGlowLeft: {
+    position: 'absolute',
+    top: -40,
+    left: -30,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  headerGlowRight: {
+    position: 'absolute',
+    bottom: -60,
+    right: -20,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
+  },
+  page: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 14, paddingBottom: 120 },
   mainWhiteSheet: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 12,
+    backgroundColor: COLORS.background,
+    padding: 4,
   },
   cardActionRow: {
     flexDirection: 'row',
@@ -366,8 +406,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
   },
   deleteMiniTxt: { fontSize: 12, fontWeight: '800', color: COLORS.danger },
-  heading: { fontSize: 22, fontWeight: '900', color: COLORS.text },
-  sub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
+  heading: { fontSize: 22, fontWeight: '900', color: COLORS.navy },
+  sub: { fontSize: 12, color: '#334155', fontWeight: '600', marginTop: 2 },
   filterRow: { flexDirection: 'row', gap: 8 },
   filterPill: {
     paddingHorizontal: 14,
