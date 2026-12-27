@@ -290,8 +290,7 @@ export default function CustomerHomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.framedWhiteCard}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Curved Forest Green Header (Location + Bell + Profile Avatar + Search Pill) */}
+        {/* Fixed Top Header + Banner Carousel */}
         <View style={styles.mergedHeader}>
           <View style={styles.topBar}>
             <Pressable style={{ flex: 1, paddingRight: 8 }} onPress={() => setLocationModalOpen(true)}>
@@ -456,7 +455,9 @@ export default function CustomerHomeScreen() {
               <View key={i} style={[styles.dot, activeBannerIdx === i && styles.dotActive]} />
             ))}
           </View>
+        </View>
 
+        <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.mainWhiteSheet}>
         {/* Unified Quick Actions Container with Blue Border */}
         <View style={styles.quickActionsContainer}>
@@ -743,7 +744,6 @@ export default function CustomerHomeScreen() {
             <Text style={styles.activeOrderCta}>View Booking →</Text>
           </Pressable>
         )}
-        </View>
         </View>
       </ScrollView>
       </View>

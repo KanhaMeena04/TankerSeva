@@ -409,12 +409,7 @@ export default function CustomerProfileScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.framedWhiteCard}>
-      <ScrollView
-        style={styles.page}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Top Brand Header */}
+        {/* Fixed Top Brand & Customer Header */}
         <View style={styles.heroHeader}>
           <View style={styles.topBrandRow}>
             <Pressable
@@ -519,6 +514,11 @@ export default function CustomerProfileScreen() {
           </View>
         </View>
 
+        <ScrollView
+          style={styles.page}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
         <View style={styles.bodyPad}>
           {/* Gate PIN + 4-Column Booking Stats Card */}
           <View style={styles.summaryCard}>
