@@ -17,6 +17,9 @@ export interface ICity extends Document {
   supplierCommissionPercent?: number;
   platformFeePercent?: number;
   taxPercent?: number;
+  platformFeeEnabled: boolean;
+  gstEnabled: boolean;
+  distanceChargeEnabled: boolean;
   enabledWaterCategories: ItemWaterCategory[];
   enabledCapacitiesLiters: number[];
   isDeleted: boolean;
@@ -41,6 +44,9 @@ const citySchema = new Schema<ICity>(
     supplierCommissionPercent: { type: Number, min: 0, max: 50 },
     platformFeePercent: { type: Number, min: 0, max: 30 },
     taxPercent: { type: Number, min: 0, max: 30 },
+    platformFeeEnabled: { type: Boolean, default: true },
+    gstEnabled: { type: Boolean, default: true },
+    distanceChargeEnabled: { type: Boolean, default: true },
     enabledWaterCategories: {
       type: [String],
       enum: Object.values(ITEM_WATER_CATEGORIES),

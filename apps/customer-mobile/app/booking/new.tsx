@@ -1018,12 +1018,14 @@ export default function NewMobileBookingScreen() {
                 </View>
               )}
 
-              <View style={styles.priceLine}>
-                <Text style={styles.priceKey}>Platform Fee</Text>
-                <Text style={styles.priceVal}>
-                  {formatCurrencyMinor(aggregatedBreakdown.platformFeeMinor)}
-                </Text>
-              </View>
+              {aggregatedBreakdown.platformFeeMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Platform Fee</Text>
+                  <Text style={styles.priceVal}>
+                    {formatCurrencyMinor(aggregatedBreakdown.platformFeeMinor)}
+                  </Text>
+                </View>
+              )}
 
               {aggregatedBreakdown.taxMinor > 0 && (
                 <View style={styles.priceLine}>

@@ -91,6 +91,7 @@ export function CitiesPage() {
 
   // City modal
   const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [editingCity, setEditingCity] = useState<CityDTO | null>(null);
   const [cityGpsSignal, setCityGpsSignal] = useState(0);
   const [cName, setCName] = useState('');
   const [cCode, setCCode] = useState('');
@@ -101,6 +102,11 @@ export function CitiesPage() {
   const [cInstantAdv, setCInstantAdv] = useState('20');
   const [cSchedAdv, setCSchedAdv] = useState('50');
   const [cCommPct, setCCommPct] = useState('10');
+  const [cPlatformFeeEnabled, setCPlatformFeeEnabled] = useState(true);
+  const [cPlatformFeePct, setCPlatformFeePct] = useState('3');
+  const [cGstEnabled, setCGstEnabled] = useState(true);
+  const [cTaxPct, setCTaxPct] = useState('18');
+  const [cDistEnabled, setCDistEnabled] = useState(true);
 
   // Slot rules state
   const [slotCityId, setSlotCityId] = useState('');
@@ -262,6 +268,7 @@ export function CitiesPage() {
 
   // --- City Modal Helpers ---
   const openCreateCity = () => {
+    setEditingCity(null);
     setCName(INDORE_DEFAULT.city);
     setCCode('IDR');
     setCState(INDORE_DEFAULT.state);
@@ -271,6 +278,37 @@ export function CitiesPage() {
     setCInstantAdv('20');
     setCSchedAdv('50');
     setCCommPct('10');
+    setCPlatformFeeEnabled(true);
+    setCPlatformFeePct('3');
+    setCGstEnabled(true);
+    setCTaxPct('18');
+    setCDistEnabled(true);
+    setCityModalOpen(true);
+  };
+
+  const openEditCity = (city: CityDTO) => {
+    const cAny = city as unknown as {
+      platformFeeEnabled?: boolean;
+      platformFeePercent?: number;
+      gstEnabled?: boolean;
+      taxPercent?: number;
+      distanceChargeEnabled?: boolean;
+    };
+    setEditingCity(city);
+    setCName(city.name);
+    setCCode(city.code);
+    setCState(city.state);
+    setCLat(city.center?.coordinates?.[1] ?? INDORE_DEFAULT.lat);
+    setCLng(city.center?.coordinates?.[0] ?? INDORE_DEFAULT.lng);
+    setCRadiusKm(city.defaultDeliveryRadiusKm ?? 25);
+    setCInstantAdv(String(city.instantAdvancePercent ?? 20));
+    setCSchedAdv(String(city.scheduledAdvancePercent ?? 50));
+    setCCommPct(String(city.supplierCommissionPercent ?? 10));
+    setCPlatformFeeEnabled(cAny.platformFeeEnabled ?? true);
+    setCPlatformFeePct(String(cAny.platformFeePercent ?? 3));
+    setCGstEnabled(cAny.gstEnabled ?? true);
+    setCTaxPct(String(cAny.taxPercent ?? 18));
+    setCDistEnabled(cAny.distanceChargeEnabled ?? true);
     setCityModalOpen(true);
   };
 
@@ -285,20 +323,31 @@ export function CitiesPage() {
   };
 
   const createCityMutation = useMutation({
-    mutationFn: () =>
-      adminApi.admin.createCity({
+    mutationFn: () => {
+      const payload = {
         name: cName.trim(),
         code: (cCode.trim() || makeCode(cName, 'CTY').slice(0, 6)).toUpperCase(),
         state: cState.trim(),
-        center: { type: 'Point', coordinates: [Number(cLng), Number(cLat)] },
+        center: { type: 'Point' as const, coordinates: [Number(cLng), Number(cLat)] as [number, number] },
         defaultDeliveryRadiusKm: Number(cRadiusKm) || 25,
         instantAdvancePercent: Number(cInstantAdv) || 20,
         scheduledAdvancePercent: Number(cSchedAdv) || 50,
         supplierCommissionPercent: Number(cCommPct) || 10,
-      }),
+        platformFeeEnabled: cPlatformFeeEnabled,
+        platformFeePercent: Number(cPlatformFeePct) || 0,
+        gstEnabled: cGstEnabled,
+        taxPercent: Number(cTaxPct) || 0,
+        distanceChargeEnabled: cDistEnabled,
+      };
+      if (editingCity) {
+        return adminHttpClient.patch(`/admin/cities/${editingCity.id}`, payload);
+      }
+      return adminApi.admin.createCity(payload);
+    },
     onSuccess: () => {
       setCityModalOpen(false);
-      showToast('City created successfully!');
+      setEditingCity(null);
+      showToast(editingCity ? 'City billing & details updated!' : 'City created successfully!');
       void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
     },
   });
@@ -623,6 +672,14 @@ export function CitiesPage() {
                                 c.isActive ? 'translate-x-4' : 'translate-x-0.5'
                               }`}
                             />
+                          </button>
+                          <button
+                            type="button"
+                            title="Edit City & Billing Rules"
+                            onClick={() => openEditCity(c)}
+                            className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#123456] hover:bg-slate-50"
+                          >
+                            Edit
                           </button>
                           <button
                             type="button"
@@ -1178,6 +1235,61 @@ export function CitiesPage() {
                       onChange={(e) => setCCommPct(e.target.value)}
                       className="w-full rounded-xl px-3 py-2 text-xs"
                     />
+                  </div>
+                  <div className="sm:col-span-2 grid gap-3 rounded-xl border border-[#DCE6E2] bg-[#F8FAFC] p-3 sm:grid-cols-3">
+                    <div>
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                        <input
+                          type="checkbox"
+                          checked={cPlatformFeeEnabled}
+                          onChange={(e) => setCPlatformFeeEnabled(e.target.checked)}
+                        />
+                        Platform Fee ON
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={30}
+                        disabled={!cPlatformFeeEnabled}
+                        value={cPlatformFeePct}
+                        onChange={(e) => setCPlatformFeePct(e.target.value)}
+                        placeholder="Fee %"
+                        className="mt-1.5 w-full rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-50"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                        <input
+                          type="checkbox"
+                          checked={cGstEnabled}
+                          onChange={(e) => setCGstEnabled(e.target.checked)}
+                        />
+                        GST / Tax ON
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={30}
+                        disabled={!cGstEnabled}
+                        value={cTaxPct}
+                        onChange={(e) => setCTaxPct(e.target.value)}
+                        placeholder="GST %"
+                        className="mt-1.5 w-full rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-50"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                        <input
+                          type="checkbox"
+                          checked={cDistEnabled}
+                          onChange={(e) => setCDistEnabled(e.target.checked)}
+                        />
+                        Distance Charge ON
+                      </label>
+                      <p className="mt-1.5 text-[11px] text-slate-500">
+                        {cDistEnabled ? 'Per-KM distance fee active' : 'Distance fee waived (₹0)'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

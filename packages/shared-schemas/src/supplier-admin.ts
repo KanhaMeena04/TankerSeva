@@ -114,6 +114,9 @@ export const createCitySchema = z.object({
   supplierCommissionPercent: z.number().min(0).max(50).optional(),
   platformFeePercent: z.number().min(0).max(30).optional(),
   taxPercent: z.number().min(0).max(30).optional(),
+  platformFeeEnabled: z.boolean().optional(),
+  gstEnabled: z.boolean().optional(),
+  distanceChargeEnabled: z.boolean().optional(),
   enabledWaterCategories: z
     .array(
       z.enum([

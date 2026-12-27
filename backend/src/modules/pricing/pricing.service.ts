@@ -345,7 +345,10 @@ export async function calculateBookingQuote(params: {
     }
   }
 
-  const distanceKm = calculateDistanceKm(referenceCenter, params.deliveryCoordinates);
+  const distanceKm =
+    city.distanceChargeEnabled === false
+      ? 0
+      : calculateDistanceKm(referenceCenter, params.deliveryCoordinates);
   const config = await getPlatformBusinessConfig();
 
   const advancePercent =
@@ -353,8 +356,12 @@ export async function calculateBookingQuote(params: {
       ? (city.instantAdvancePercent ?? config.instantAdvancePercent)
       : (city.scheduledAdvancePercent ?? config.scheduledAdvancePercent);
 
-  const taxPercent = city.taxPercent ?? config.taxPercent;
-  const defaultPlatformFeePercent = city.platformFeePercent ?? config.platformFeePercent;
+  const taxPercent =
+    city.gstEnabled === false ? 0 : (city.taxPercent ?? config.taxPercent);
+  const defaultPlatformFeePercent =
+    city.platformFeeEnabled === false
+      ? 0
+      : (city.platformFeePercent ?? config.platformFeePercent);
   const now = new Date();
 
   const expandedItems: Array<{
