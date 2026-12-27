@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { io } from 'socket.io-client';
 import {
   Alert,
   Image,
@@ -23,7 +24,7 @@ import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { ActionButton, Card } from '../../src/components/Ui';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { ReferAndEarnSheet } from '../../src/components/ReferAndEarnSheet';
-import { supplierApi } from '../../src/services/api';
+import { SOCKET_URL, supplierApi, supplierTokenStorage } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -93,7 +94,52 @@ export default function SupplierDashboardScreen() {
   const availMutation = useMutation({
     mutationFn: (availability: string) => supplierApi.suppliers.updateAvailability(availability),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] }),
+    onError: (err) => {
+      Alert.alert(
+        'Cannot Change Duty Status',
+        err instanceof Error ? err.message : 'Unable to update availability'
+      );
+    },
   });
+
+  useEffect(() => {
+    let active = true;
+    let socket: ReturnType<typeof io> | null = null;
+
+    void (async () => {
+      const token = await Promise.resolve(supplierTokenStorage.getAccessToken());
+      if (!active || !token) return;
+      socket = io(SOCKET_URL, {
+        auth: { token },
+        transports: ['websocket'],
+      });
+      socket.on(
+        'supplier:verification_updated',
+        (payload: { verificationStatus?: string; title?: string; body?: string }) => {
+          void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+          void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+          if (payload?.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+            Alert.alert(
+              payload.title || 'Profile Approved by Admin!',
+              payload.body ||
+                'Your TankerSeva Partner profile is now approved. You can turn On Duty and accept bookings.'
+            );
+          }
+        }
+      );
+      socket.on('notification:new', (payload: { data?: { type?: string } }) => {
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        if (payload?.data?.type === 'SUPPLIER_VERIFICATION_UPDATED') {
+          void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+        }
+      });
+    })();
+
+    return () => {
+      active = false;
+      socket?.disconnect();
+    };
+  }, [queryClient]);
 
   if (isError) {
     if (modalDismissed) {
@@ -187,7 +233,7 @@ export default function SupplierDashboardScreen() {
 
   const dash = data?.data;
   const isApproved = dash?.profile.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED;
-  const isDutyOn = dash?.profile.availability === SUPPLIER_AVAILABILITY.ONLINE;
+  const isDutyOn = isApproved && dash?.profile.availability === SUPPLIER_AVAILABILITY.ONLINE;
   const ownerName = user?.name ?? dash?.profile.businessName ?? 'Partner';
   const initials = ownerName
     .split(/\s+/)
@@ -221,6 +267,13 @@ export default function SupplierDashboardScreen() {
   };
 
   const handleToggleDuty = () => {
+    if (!isApproved) {
+      Alert.alert(
+        'Pending Admin Approval',
+        'Your profile is currently under Admin review. You can turn On Duty and receive bookings once approved by Admin.'
+      );
+      return;
+    }
     if (availMutation.isPending) return;
     availMutation.mutate(
       isDutyOn ? SUPPLIER_AVAILABILITY.OFFLINE : SUPPLIER_AVAILABILITY.ONLINE
@@ -300,12 +353,15 @@ export default function SupplierDashboardScreen() {
                 style={styles.avatarRing}
               >
                 <View style={styles.avatar}>
-                  {((dash?.profile as unknown as { profilePhotoUrl?: string })?.profilePhotoUrl ||
+                  {((dash?.profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })?.ownerPhotoUrl ||
+                    (dash?.profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })?.profilePhotoUrl ||
                     (user as unknown as { avatarUrl?: string })?.avatarUrl) ? (
                     <Image
                       source={{
                         uri:
-                          (dash?.profile as unknown as { profilePhotoUrl?: string })
+                          (dash?.profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })
+                            ?.ownerPhotoUrl ||
+                          (dash?.profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })
                             ?.profilePhotoUrl ||
                           (user as unknown as { avatarUrl?: string })?.avatarUrl,
                       }}
@@ -354,7 +410,9 @@ export default function SupplierDashboardScreen() {
                     { backgroundColor: isDutyOn ? COLORS.teal : COLORS.muted },
                   ]}
                 />
-                <Text style={styles.onlineText}>{isDutyOn ? 'Online' : 'Offline'}</Text>
+                <Text style={styles.onlineText}>
+                  {!isApproved ? 'Under Review' : isDutyOn ? 'Online' : 'Offline'}
+                </Text>
                 <View
                   style={[
                     styles.toggleTrack,

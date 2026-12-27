@@ -122,7 +122,7 @@ const supplierProfileSchema = new Schema<ISupplierProfile>(
     availability: {
       type: String,
       enum: Object.values(SUPPLIER_AVAILABILITY),
-      default: SUPPLIER_AVAILABILITY.ONLINE,
+      default: SUPPLIER_AVAILABILITY.OFFLINE,
       index: true,
     },
     reliabilityScore: { type: Number, default: 85, min: 0, max: 100 },

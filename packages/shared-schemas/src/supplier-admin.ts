@@ -30,6 +30,9 @@ export const supplierOnboardingSchema = z.object({
   gstNumber: z.string().trim().max(20).optional(),
   loginPin: z.string().trim().regex(/^\d{4}$/, 'PIN must be 4 digits').optional(),
   referralCode: z.string().trim().max(32).optional(),
+  ownerPhotoFileKey: z.string().trim().max(500).optional(),
+  aadhaarPhotoFileKey: z.string().trim().max(500).optional(),
+  panPhotoFileKey: z.string().trim().max(500).optional(),
   bankDetails: z.object({
     accountHolderName: z.string().trim().min(2).max(120),
     bankName: z.string().trim().min(2).max(120),
@@ -59,6 +62,7 @@ export const createTankerSchema = z.object({
   insuranceExpiryAt: z.string().optional(),
   fitnessExpiryAt: z.string().optional(),
   permitExpiryAt: z.string().optional(),
+  photoKeys: z.array(z.string().trim().max(500)).max(6).optional(),
 });
 
 export const updateTankerStatusSchema = z.object({

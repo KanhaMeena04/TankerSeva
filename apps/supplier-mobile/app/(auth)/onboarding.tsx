@@ -24,7 +24,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ApiClientError } from '@tankerseva/api-client';
 import { ITEM_WATER_CATEGORIES, TANKER_CAPACITY_LITERS } from '@tankerseva/shared-constants';
-import { supplierApi, supplierTokenStorage } from '../../src/services/api';
+import { supplierApi, supplierTokenStorage, uploadSupplierImage } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import {
   BottomPopupSheet,
@@ -50,6 +50,8 @@ interface DraftTanker {
   endTime: string;
   frontAttached: boolean;
   rearAttached: boolean;
+  frontUri?: string;
+  rearUri?: string;
 }
 
 interface DraftDriver {
@@ -130,6 +132,7 @@ export default function SupplierOnboardingScreen() {
   const [zoneId, setZoneId] = useState('');
   const [pincode, setPincode] = useState('');
   const [personalError, setPersonalError] = useState<string | null>(null);
+  const [ownerPhotoUri, setOwnerPhotoUri] = useState<string | null>(null);
   const [mobileAlreadyRegistered, setMobileAlreadyRegistered] = useState(false);
   const [checkingMobile, setCheckingMobile] = useState(false);
   const [fetchingLocation, setFetchingLocation] = useState(false);
@@ -144,6 +147,8 @@ export default function SupplierOnboardingScreen() {
   const [documentNumber, setDocumentNumber] = useState('');
   const [docFrontAdded, setDocFrontAdded] = useState(false);
   const [docBackAdded, setDocBackAdded] = useState(false);
+  const [docFrontUri, setDocFrontUri] = useState<string | null>(null);
+  const [docBackUri, setDocBackUri] = useState<string | null>(null);
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [confirmAccountNumber, setConfirmAccountNumber] = useState('');
@@ -161,6 +166,8 @@ export default function SupplierOnboardingScreen() {
   const [endTime, setEndTime] = useState<string>('08:00 PM');
   const [frontPhotoAdded, setFrontPhotoAdded] = useState(false);
   const [rearPhotoAdded, setRearPhotoAdded] = useState(false);
+  const [frontPhotoUri, setFrontPhotoUri] = useState<string | null>(null);
+  const [rearPhotoUri, setRearPhotoUri] = useState<string | null>(null);
   const [showTankerForm, setShowTankerForm] = useState(true);
 
   // Step 4: Driver Details (Multiple Tanker Owner)
@@ -546,11 +553,15 @@ export default function SupplierOnboardingScreen() {
       endTime,
       frontAttached: frontPhotoAdded,
       rearAttached: rearPhotoAdded,
+      frontUri: frontPhotoUri ?? undefined,
+      rearUri: rearPhotoUri ?? undefined,
     };
     setTankers((prev) => [...prev, item]);
     setVehicleNumber('');
     setFrontPhotoAdded(false);
     setRearPhotoAdded(false);
+    setFrontPhotoUri(null);
+    setRearPhotoUri(null);
     return item;
   };
 
@@ -704,6 +715,12 @@ export default function SupplierOnboardingScreen() {
         }
       }
 
+      const [uploadedOwnerPhoto, uploadedDocFront, uploadedDocBack] = await Promise.all([
+        ownerPhotoUri ? uploadSupplierImage(ownerPhotoUri, 'suppliers') : Promise.resolve(undefined),
+        docFrontUri ? uploadSupplierImage(docFrontUri, 'kyc') : Promise.resolve(undefined),
+        docBackUri ? uploadSupplierImage(docBackUri, 'kyc') : Promise.resolve(undefined),
+      ]);
+
       const regRes = await supplierApi.suppliers.register({
         supplierType: accountType === 'MULTIPLE' ? 'MULTIPLE_TANKER_OWNER' : 'INDIVIDUAL_OWNER',
         ownerName: ownerName.trim(),
@@ -719,6 +736,9 @@ export default function SupplierOnboardingScreen() {
         serviceLocation: effectiveServiceLocation,
         panNumber: effectivePan || undefined,
         aadhaarNumber: docType === 'AADHAAR' ? documentNumber.trim() : undefined,
+        ownerPhotoFileKey: uploadedOwnerPhoto,
+        aadhaarPhotoFileKey: docType === 'AADHAAR' ? uploadedDocFront : undefined,
+        panPhotoFileKey: docType === 'PAN' ? uploadedDocFront : undefined,
         loginPin: loginPin.trim() || undefined,
         referralCode: referralCode.trim().toUpperCase() || undefined,
         bankDetails: {
@@ -730,16 +750,43 @@ export default function SupplierOnboardingScreen() {
         },
       });
 
+      if (uploadedDocFront) {
+        void supplierApi.suppliers
+          .uploadDocument({
+            documentType: docType === 'AADHAAR' ? 'AADHAAR_FRONT' : docType || 'KYC_DOC',
+            documentNumber: documentNumber.trim() || undefined,
+            fileKey: uploadedDocFront,
+          })
+          .catch(() => {});
+      }
+      if (uploadedDocBack) {
+        void supplierApi.suppliers
+          .uploadDocument({
+            documentType: 'AADHAAR_BACK',
+            documentNumber: documentNumber.trim() || undefined,
+            fileKey: uploadedDocBack,
+          })
+          .catch(() => {});
+      }
+
       const createdTankerIds = new Map<string, string>();
       const warnings: string[] = [];
 
       for (const t of tankers) {
         try {
+          const photoUrls = (
+            await Promise.all([
+              t.frontUri ? uploadSupplierImage(t.frontUri, 'tankers') : Promise.resolve(undefined),
+              t.rearUri ? uploadSupplierImage(t.rearUri, 'tankers') : Promise.resolve(undefined),
+            ])
+          ).filter((u): u is string => Boolean(u));
+
           const created = await supplierApi.suppliers.createTanker({
             cityId: selectedCity.id,
             vehicleNumber: t.vehicleNumber,
             capacityLiters: t.capacityLiters,
             waterEligibility: [ITEM_WATER_CATEGORIES.STANDARD],
+            photoKeys: photoUrls.length > 0 ? photoUrls : undefined,
           });
           if (created.data?.id) {
             createdTankerIds.set(t.id, created.data.id);
@@ -1291,6 +1338,15 @@ export default function SupplierOnboardingScreen() {
                         />
                       </View>
 
+                      <Text style={styles.label}>Profile Photo (Optional)</Text>
+                      <DashedUploadBox
+                        label="Upload Owner Profile Photo"
+                        icon="person-circle-outline"
+                        uploaded={Boolean(ownerPhotoUri)}
+                        uploadedText="Profile Photo Added"
+                        onPress={() => pickImage('Owner Profile Photo', (uri) => setOwnerPhotoUri(uri))}
+                      />
+
                       <Text style={styles.label}>
                         Create Login PIN (4 digits) <Text style={styles.reqStar}>*</Text>
                       </Text>
@@ -1530,6 +1586,8 @@ export default function SupplierOnboardingScreen() {
                           setDocumentNumber('');
                           setDocFrontAdded(false);
                           setDocBackAdded(false);
+                          setDocFrontUri(null);
+                          setDocBackUri(null);
                           setKycError(null);
                         }}
                       />
@@ -1623,7 +1681,10 @@ export default function SupplierOnboardingScreen() {
                                 uploaded={docFrontAdded}
                                 uploadedText="Front Side Uploaded"
                                 onPress={() =>
-                                  pickImage('Aadhaar Front Side', () => setDocFrontAdded(true))
+                                  pickImage('Aadhaar Front Side', (uri) => {
+                                    setDocFrontAdded(true);
+                                    setDocFrontUri(uri);
+                                  })
                                 }
                               />
                               <DashedUploadBox
@@ -1631,7 +1692,10 @@ export default function SupplierOnboardingScreen() {
                                 uploaded={docBackAdded}
                                 uploadedText="Back Side Uploaded"
                                 onPress={() =>
-                                  pickImage('Aadhaar Back Side', () => setDocBackAdded(true))
+                                  pickImage('Aadhaar Back Side', (uri) => {
+                                    setDocBackAdded(true);
+                                    setDocBackUri(uri);
+                                  })
                                 }
                               />
                             </>
@@ -1643,7 +1707,10 @@ export default function SupplierOnboardingScreen() {
                               onPress={() =>
                                 pickImage(
                                   docType === 'PAN' ? 'PAN Card' : 'Driving Licence',
-                                  () => setDocFrontAdded(true)
+                                  (uri) => {
+                                    setDocFrontAdded(true);
+                                    setDocFrontUri(uri);
+                                  }
                                 )
                               }
                             />
@@ -1982,14 +2049,24 @@ export default function SupplierOnboardingScreen() {
                             icon="camera-outline"
                             uploaded={frontPhotoAdded}
                             uploadedText="Front Photo Added"
-                            onPress={() => pickImage('Tanker Front View', () => setFrontPhotoAdded(true))}
+                            onPress={() =>
+                              pickImage('Tanker Front View', (uri) => {
+                                setFrontPhotoAdded(true);
+                                setFrontPhotoUri(uri);
+                              })
+                            }
                           />
                           <DashedUploadBox
                             label="Rear Side"
                             icon="camera-outline"
                             uploaded={rearPhotoAdded}
                             uploadedText="Rear Photo Added"
-                            onPress={() => pickImage('Tanker Rear View', () => setRearPhotoAdded(true))}
+                            onPress={() =>
+                              pickImage('Tanker Rear View', (uri) => {
+                                setRearPhotoAdded(true);
+                                setRearPhotoUri(uri);
+                              })
+                            }
                           />
                         </>
                       )}

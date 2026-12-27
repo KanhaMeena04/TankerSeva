@@ -1,10 +1,13 @@
 import mongoose from 'mongoose';
 import {
   BOOKING_ITEM_STATUSES,
+  SUPPLIER_AVAILABILITY,
   SUPPLIER_VERIFICATION_STATUSES,
   USER_ROLES,
   type SupplierVerificationStatus,
 } from '@tankerseva/shared-constants';
+import { env } from '../../config/env.js';
+import { createSignedFileToken } from '../../services/storage.service.js';
 import { encryptSensitiveField, generateCode, hashPassword } from '../../utils/crypto.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { sendSecurityEmail } from '../../services/messaging.service.js';
@@ -71,6 +74,9 @@ export async function onboardSupplier(params: {
   temporaryPassword?: string;
   loginPin?: string;
   referralCode?: string;
+  ownerPhotoFileKey?: string;
+  aadhaarPhotoFileKey?: string;
+  panPhotoFileKey?: string;
   autoApproved?: boolean;
 }) {
   let user = params.userId
@@ -166,6 +172,15 @@ export async function onboardSupplier(params: {
           aadhaarMasked: maskAadhaarOrId(params.aadhaarNumber.trim()),
         }
       : {}),
+    ...(params.ownerPhotoFileKey?.trim()
+      ? { ownerPhotoFileKey: params.ownerPhotoFileKey.trim() }
+      : {}),
+    ...(params.aadhaarPhotoFileKey?.trim()
+      ? { aadhaarPhotoFileKey: params.aadhaarPhotoFileKey.trim() }
+      : {}),
+    ...(params.panPhotoFileKey?.trim()
+      ? { panPhotoFileKey: params.panPhotoFileKey.trim() }
+      : {}),
     gstNumber: params.gstNumber,
     bankDetails: {
       accountHolderName: params.bankDetails.accountHolderName,
@@ -176,6 +191,10 @@ export async function onboardSupplier(params: {
       upiId: params.bankDetails.upiId,
     },
     verificationStatus: initialStatus,
+    availability:
+      initialStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED
+        ? SUPPLIER_AVAILABILITY.ONLINE
+        : SUPPLIER_AVAILABILITY.OFFLINE,
     onboardingMode: params.onboardingMode,
     verifiedAt: initialStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED ? new Date() : undefined,
   });
@@ -385,8 +404,20 @@ export async function getSupplierDashboardMetrics(supplierId: string): Promise<{
     (wallet?.pendingBalanceMinor ?? 0) +
     (wallet?.settledTotalMinor ?? 0);
 
+  const ownerPhotoUrl = profile.ownerPhotoFileKey
+    ? /^https?:\/\//i.test(profile.ownerPhotoFileKey)
+      ? profile.ownerPhotoFileKey
+      : `/api/${env.API_VERSION}/uploads/file/${createSignedFileToken(profile.ownerPhotoFileKey)}`
+    : undefined;
+
   return {
-    profile: { ...profile, id: String(profile._id), cityId: String(profile.cityId) },
+    profile: {
+      ...profile,
+      id: String(profile._id),
+      cityId: String(profile.cityId),
+      ownerPhotoUrl,
+      profilePhotoUrl: ownerPhotoUrl,
+    },
     metrics: {
       todayBookings,
       newRequests,

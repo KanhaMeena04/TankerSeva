@@ -1,6 +1,11 @@
 import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
-import { PERMISSIONS, USER_ROLES } from '@tankerseva/shared-constants';
+import {
+  PERMISSIONS,
+  SUPPLIER_AVAILABILITY,
+  SUPPLIER_VERIFICATION_STATUSES,
+  USER_ROLES,
+} from '@tankerseva/shared-constants';
 import {
   createDriverSchema,
   createTankerSchema,
@@ -16,7 +21,7 @@ import {
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { encryptSensitiveField } from '../../utils/crypto.js';
-import { NotFoundError } from '../../utils/errors.js';
+import { ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
 import { CustomerReviewModel } from '../bookings/customerReview.model.js';
@@ -81,13 +86,42 @@ supplierRouter.patch(
   validateBody(updateSupplierAvailabilitySchema),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const updated = await SupplierProfileModel.findByIdAndUpdate(
+      const existing = await SupplierProfileModel.findById(req.actor!.supplierId);
+      if (!existing) throw new NotFoundError('Supplier profile');
+
+      if (
+        req.body.availability === SUPPLIER_AVAILABILITY.ONLINE &&
+        existing.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED
+      ) {
+        throw new ForbiddenError(
+          'Your profile is under Admin review. You can go Online only after Admin approval.'
+        );
+      }
+
+      existing.availability = req.body.availability;
+      await existing.save();
+      sendSuccess(res, { ...existing.toObject(), id: String(existing._id) }, 'Availability updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/suppliers/profile-photo',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(z.object({ photoUrl: z.string().trim().min(4).max(1000) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const photoUrl = req.body.photoUrl.trim();
+      const updatedProfile = await SupplierProfileModel.findByIdAndUpdate(
         req.actor!.supplierId,
-        { $set: { availability: req.body.availability } },
+        { $set: { ownerPhotoFileKey: photoUrl } },
         { new: true }
       );
-      if (!updated) throw new NotFoundError('Supplier profile');
-      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Availability updated');
+      if (!updatedProfile) throw new NotFoundError('Supplier profile');
+      sendSuccess(res, { ownerPhotoUrl: photoUrl, profilePhotoUrl: photoUrl }, 'Profile photo updated');
     } catch (err) {
       next(err);
     }

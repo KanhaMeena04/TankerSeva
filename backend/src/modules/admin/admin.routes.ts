@@ -5,8 +5,10 @@ import {
   ADMIN_ROLES,
   BOOKING_ITEM_STATUSES,
   BOOKING_STATUSES,
+  NOTIFICATION_CHANNELS,
   NOTIFICATION_EVENTS,
   PERMISSIONS,
+  SUPPLIER_AVAILABILITY,
   SUPPLIER_VERIFICATION_STATUSES,
   TANKER_STATUSES,
   USER_ROLES,
@@ -38,6 +40,7 @@ import { env } from '../../config/env.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { parsePagination } from '../../utils/pagination.js';
 import { sendPaginated, sendSuccess } from '../../utils/response.js';
+import { emitToUser } from '../../sockets/socketServer.js';
 import { mapUserToDTO } from '../auth/auth.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
@@ -819,6 +822,11 @@ adminRouter.post(
       existing.verificationNotes = req.body.notes;
       existing.verifiedBy = new mongoose.Types.ObjectId(req.actor!.userId);
       existing.verifiedAt = new Date();
+      if (
+        existing.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED
+      ) {
+        existing.availability = SUPPLIER_AVAILABILITY.OFFLINE;
+      }
       await existing.save();
 
       await recordAuditLog({
@@ -830,6 +838,41 @@ adminRouter.post(
         beforeState: { verificationStatus: beforeStatus },
         afterState: { verificationStatus: existing.verificationStatus, notes: req.body.notes },
       });
+
+      const isApprovedNow =
+        existing.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED;
+      const notifyTitle = isApprovedNow
+        ? 'Profile Approved by Admin!'
+        : `Profile Status: ${existing.verificationStatus.replace(/_/g, ' ')}`;
+      const notifyBody = isApprovedNow
+        ? `Congratulations ${existing.ownerName}! Your TankerSeva Partner profile is approved. You can now turn On Duty and accept bookings.`
+        : req.body.notes ||
+          `Your partner profile status was updated to ${existing.verificationStatus.replace(/_/g, ' ')}.`;
+
+      emitToUser(String(existing.userId), 'supplier:verification_updated', {
+        supplierId: String(existing._id),
+        verificationStatus: existing.verificationStatus,
+        notes: req.body.notes,
+        title: notifyTitle,
+        body: notifyBody,
+      });
+
+      await dispatchNotification({
+        userId: String(existing.userId),
+        event: NOTIFICATION_EVENTS.SUPPLIER_ACCEPTED,
+        title: notifyTitle,
+        body: notifyBody,
+        channels: [
+          NOTIFICATION_CHANNELS.IN_APP,
+          NOTIFICATION_CHANNELS.PUSH,
+          NOTIFICATION_CHANNELS.SMS,
+        ],
+        data: {
+          type: 'SUPPLIER_VERIFICATION_UPDATED',
+          verificationStatus: existing.verificationStatus,
+          supplierId: String(existing._id),
+        },
+      }).catch(() => undefined);
 
       sendSuccess(res, { ...existing.toObject(), id: String(existing._id) }, 'Supplier verification updated');
     } catch (err) {

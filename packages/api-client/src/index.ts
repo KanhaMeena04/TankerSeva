@@ -233,6 +233,18 @@ export function createTankerSevaApi(client: HttpClient) {
             createdAt: string;
           }>;
         }>('/suppliers/referral-summary'),
+      updateProfilePhoto: (photoUrl: string) =>
+        client.patch<{ ownerPhotoUrl: string; profilePhotoUrl: string }>(
+          '/suppliers/profile-photo',
+          { photoUrl }
+        ),
+      uploadDocument: (body: {
+        documentType: string;
+        documentNumber?: string;
+        fileKey: string;
+        tankerId?: string;
+        driverId?: string;
+      }) => client.post<unknown>('/suppliers/documents', body),
       listTankers: () => client.get<TankerDTO[]>('/tankers'),
       createTanker: (body: unknown) => client.post<TankerDTO>('/tankers', body),
       updateTankerStatus: (tankerId: string, status: string) =>

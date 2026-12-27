@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Linking,
@@ -21,7 +23,7 @@ import {
   SUPPLIER_VERIFICATION_STATUSES,
 } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, uploadSupplierImage } from '../../src/services/api';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { ReferAndEarnSheet } from '../../src/components/ReferAndEarnSheet';
 import { useSupplierAuthStore } from '../../src/store/authStore';
@@ -123,8 +125,43 @@ export default function SupplierProfileScreen() {
     .toUpperCase();
 
   const isApproved = profile?.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED;
-  const isDutyOn = profile?.availability === SUPPLIER_AVAILABILITY.ONLINE;
+  const isDutyOn = isApproved && profile?.availability === SUPPLIER_AVAILABILITY.ONLINE;
   const supplierIdDisplay = profile?.id ? `TS-SP-${profile.id.slice(-4).toUpperCase()}` : null;
+  const ownerPhotoUrl =
+    (profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })?.ownerPhotoUrl ||
+    (profile as unknown as { ownerPhotoUrl?: string; profilePhotoUrl?: string })?.profilePhotoUrl ||
+    null;
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const handleUploadAvatar = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission Needed', 'Please allow photo library access to upload your profile photo.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      setUploadingPhoto(true);
+      const uploadedUrl = await uploadSupplierImage(res.assets[0].uri, 'suppliers');
+      if (!uploadedUrl) {
+        Alert.alert('Upload Failed', 'Could not upload photo to ImageKit. Please try again.');
+        return;
+      }
+      await supplierApi.suppliers.updateProfilePhoto(uploadedUrl);
+      await queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+      Alert.alert('Profile Updated', 'Your profile photo has been updated.');
+    } catch (err) {
+      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Unable to update photo');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const openUrl = async (url: string) => {
     try {
@@ -156,6 +193,13 @@ export default function SupplierProfileScreen() {
   };
 
   const handleToggleDuty = () => {
+    if (!isApproved) {
+      Alert.alert(
+        'Pending Admin Approval',
+        'Your profile is currently under Admin review. You can turn On Duty and receive bookings once approved by Admin.'
+      );
+      return;
+    }
     if (!profile || availMutation.isPending) return;
     availMutation.mutate(
       isDutyOn ? SUPPLIER_AVAILABILITY.OFFLINE : SUPPLIER_AVAILABILITY.ONLINE
@@ -338,16 +382,43 @@ export default function SupplierProfileScreen() {
 
             {/* Profile Identity Row */}
             <View style={styles.identityRow}>
-              <View style={styles.avatarRing}>
+              <Pressable
+                style={styles.avatarRing}
+                onPress={() => void handleUploadAvatar()}
+                disabled={uploadingPhoto}
+                accessibilityLabel="Upload Profile Photo"
+              >
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{initials || 'P'}</Text>
+                  {uploadingPhoto ? (
+                    <ActivityIndicator size="small" color={COLORS.navy} />
+                  ) : ownerPhotoUrl ? (
+                    <Image
+                      source={{ uri: ownerPhotoUrl }}
+                      style={{ width: '100%', height: '100%', borderRadius: 999 }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.avatarText}>{initials || 'P'}</Text>
+                  )}
                 </View>
-                {isApproved && (
-                  <View style={styles.verifiedDot}>
-                    <Ionicons name="checkmark" size={11} color={COLORS.surface} />
-                  </View>
-                )}
-              </View>
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: COLORS.navy,
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="camera" size={11} color="#FFFFFF" />
+                </View>
+              </Pressable>
 
               <View style={styles.identityMeta}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -415,7 +486,11 @@ export default function SupplierProfileScreen() {
                   />
                   <View>
                     <Text style={styles.dutyTitle}>
-                      {isDutyOn ? 'Online for Bookings' : 'Currently Offline'}
+                      {!isApproved
+                        ? 'Under Admin Review (Offline)'
+                        : isDutyOn
+                        ? 'Online for Bookings'
+                        : 'Currently Offline'}
                     </Text>
                     <Text style={styles.dutySub}>
                       {isDutyOn

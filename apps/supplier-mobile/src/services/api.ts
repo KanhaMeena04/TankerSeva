@@ -58,3 +58,45 @@ export const supplierHttpClient = new HttpClient({
 });
 
 export const supplierApi = createTankerSevaApi(supplierHttpClient);
+
+export async function uploadSupplierImage(
+  uri: string,
+  folder = 'suppliers'
+): Promise<string | undefined> {
+  if (!uri) return undefined;
+  const token = await supplierTokenStorage.getAccessToken();
+  const formData = new FormData();
+  const filename = uri.split('/').pop() || `photo-${Date.now()}.jpg`;
+  const ext = filename.split('.').pop()?.toLowerCase();
+  const mimeType =
+    ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+
+  const appendField = (formData as unknown as {
+    append: (key: string, value: unknown, name?: string) => void;
+  }).append.bind(formData);
+
+  if (Platform.OS === 'web') {
+    const resp = await fetch(uri);
+    const blob = await resp.blob();
+    appendField('file', blob, filename);
+  } else {
+    appendField('file', {
+      uri,
+      name: filename,
+      type: mimeType,
+    });
+  }
+  formData.append('folder', folder);
+
+  const res = await fetch(`${API_BASE_URL}/uploads`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  });
+
+  if (!res.ok) return undefined;
+  const json = (await res.json()) as {
+    data?: { fileKey?: string; url?: string; signedDownloadPath?: string };
+  };
+  return json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey;
+}
