@@ -239,14 +239,82 @@ export async function getIntegrationConfig(): Promise<RuntimeIntegrationConfig> 
   };
 }
 
+export interface InvoiceTemplateConfig {
+  invoiceCompanyName: string;
+  invoiceTagline: string;
+  invoiceGstin: string;
+  invoicePan: string;
+  invoiceSupportEmail: string;
+  invoiceSupportPhone: string;
+  invoiceWebsite: string;
+  invoiceAddress: string;
+  invoicePrefix: string;
+  invoiceSignatoryLabel: string;
+  invoiceDeclaration: string;
+  invoiceQrUrl: string;
+  invoiceShowQr: boolean;
+}
+
+export async function getInvoiceConfig(): Promise<InvoiceTemplateConfig> {
+  const keys = [
+    'invoiceCompanyName',
+    'invoiceTagline',
+    'invoiceGstin',
+    'invoicePan',
+    'invoiceSupportEmail',
+    'invoiceSupportPhone',
+    'invoiceWebsite',
+    'invoiceAddress',
+    'invoicePrefix',
+    'invoiceSignatoryLabel',
+    'invoiceDeclaration',
+    'invoiceQrUrl',
+    'invoiceShowQr',
+  ];
+  const rows = await SystemSettingModel.find({ key: { $in: keys } }).lean();
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const str = (key: string, fb: string) => {
+    const v = map.get(key);
+    return typeof v === 'string' && v.trim() ? v.trim() : fb;
+  };
+  const bool = (key: string, fb: boolean) => {
+    const v = map.get(key);
+    return typeof v === 'boolean' ? v : fb;
+  };
+
+  return {
+    invoiceCompanyName: str('invoiceCompanyName', 'TankerSeva Water Supply Pvt. Ltd.'),
+    invoiceTagline: str('invoiceTagline', 'Verified Water Tanker Marketplace'),
+    invoiceGstin: str('invoiceGstin', ''),
+    invoicePan: str('invoicePan', ''),
+    invoiceSupportEmail: str('invoiceSupportEmail', 'support@tankerseva.in'),
+    invoiceSupportPhone: str('invoiceSupportPhone', '+91 1800-120-8265'),
+    invoiceWebsite: str('invoiceWebsite', 'tankerseva.com'),
+    invoiceAddress: str('invoiceAddress', 'Indore, Madhya Pradesh, India'),
+    invoicePrefix: str('invoicePrefix', 'INV-'),
+    invoiceSignatoryLabel: str('invoiceSignatoryLabel', 'for TankerSeva'),
+    invoiceDeclaration: str(
+      'invoiceDeclaration',
+      'We declare that this invoice shows the actual price of the water tanker services described and that all particulars are true and correct. Water delivery is verified via customer Gate PIN.'
+    ),
+    invoiceQrUrl: str(
+      'invoiceQrUrl',
+      'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer'
+    ),
+    invoiceShowQr: bool('invoiceShowQr', true),
+  };
+}
+
 export async function getAdminSettingsOverview(): Promise<Record<string, unknown>> {
-  const [business, integrations] = await Promise.all([
+  const [business, integrations, invoice] = await Promise.all([
     getPlatformBusinessConfig(),
     getIntegrationConfig(),
+    getInvoiceConfig(),
   ]);
 
   return {
     ...business,
+    ...invoice,
     paymentGatewayProvider: integrations.paymentGatewayProvider,
     cashfreeEnv: integrations.cashfreeEnv,
     cashfreeAppId: integrations.cashfreeAppId ?? '',

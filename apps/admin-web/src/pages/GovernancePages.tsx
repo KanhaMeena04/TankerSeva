@@ -651,6 +651,25 @@ export function SettingsAdminPage() {
   const [whatsappNumber, setWhatsappNumber] = useState('9118001028265');
   const [serviceHoursLabel, setServiceHoursLabel] = useState('Deliveries 6 AM – 11 PM, 7 days a week');
 
+  // Dynamic A4 Tax Invoice Template
+  const [invoiceCompanyName, setInvoiceCompanyName] = useState('TankerSeva Water Supply Pvt. Ltd.');
+  const [invoiceTagline, setInvoiceTagline] = useState('Verified Water Tanker Marketplace');
+  const [invoiceGstin, setInvoiceGstin] = useState('');
+  const [invoicePan, setInvoicePan] = useState('');
+  const [invoiceSupportEmail, setInvoiceSupportEmail] = useState('support@tankerseva.in');
+  const [invoiceSupportPhone, setInvoiceSupportPhone] = useState('+91 1800-120-8265');
+  const [invoiceWebsite, setInvoiceWebsite] = useState('tankerseva.com');
+  const [invoiceAddress, setInvoiceAddress] = useState('Indore, Madhya Pradesh, India');
+  const [invoicePrefix, setInvoicePrefix] = useState('INV-');
+  const [invoiceSignatoryLabel, setInvoiceSignatoryLabel] = useState('for TankerSeva');
+  const [invoiceQrUrl, setInvoiceQrUrl] = useState(
+    'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer'
+  );
+  const [invoiceShowQr, setInvoiceShowQr] = useState(true);
+  const [invoiceDeclaration, setInvoiceDeclaration] = useState(
+    'We declare that this invoice shows the actual price of the water tanker services described and that all particulars are true and correct. Water delivery is verified via customer Gate PIN.'
+  );
+
   const [paymentProvider, setPaymentProvider] = useState('cashfree');
   const [cashfreeEnv, setCashfreeEnv] = useState('production');
   const [cashfreeAppId, setCashfreeAppId] = useState('');
@@ -709,6 +728,20 @@ export function SettingsAdminPage() {
       if (typeof s.whatsappNumber === 'string') setWhatsappNumber(s.whatsappNumber);
       if (typeof s.serviceHoursLabel === 'string') setServiceHoursLabel(s.serviceHoursLabel);
 
+      if (typeof s.invoiceCompanyName === 'string') setInvoiceCompanyName(s.invoiceCompanyName);
+      if (typeof s.invoiceTagline === 'string') setInvoiceTagline(s.invoiceTagline);
+      if (typeof s.invoiceGstin === 'string') setInvoiceGstin(s.invoiceGstin);
+      if (typeof s.invoicePan === 'string') setInvoicePan(s.invoicePan);
+      if (typeof s.invoiceSupportEmail === 'string') setInvoiceSupportEmail(s.invoiceSupportEmail);
+      if (typeof s.invoiceSupportPhone === 'string') setInvoiceSupportPhone(s.invoiceSupportPhone);
+      if (typeof s.invoiceWebsite === 'string') setInvoiceWebsite(s.invoiceWebsite);
+      if (typeof s.invoiceAddress === 'string') setInvoiceAddress(s.invoiceAddress);
+      if (typeof s.invoicePrefix === 'string') setInvoicePrefix(s.invoicePrefix);
+      if (typeof s.invoiceSignatoryLabel === 'string') setInvoiceSignatoryLabel(s.invoiceSignatoryLabel);
+      if (typeof s.invoiceQrUrl === 'string') setInvoiceQrUrl(s.invoiceQrUrl);
+      if (typeof s.invoiceShowQr === 'boolean') setInvoiceShowQr(s.invoiceShowQr);
+      if (typeof s.invoiceDeclaration === 'string') setInvoiceDeclaration(s.invoiceDeclaration);
+
       if (typeof s.paymentGatewayProvider === 'string')
         setPaymentProvider(s.paymentGatewayProvider);
       if (typeof s.cashfreeEnv === 'string') setCashfreeEnv(s.cashfreeEnv);
@@ -749,6 +782,20 @@ export function SettingsAdminPage() {
         supportPhone: supportPhone.trim(),
         whatsappNumber: whatsappNumber.trim(),
         serviceHoursLabel: serviceHoursLabel.trim(),
+
+        invoiceCompanyName: invoiceCompanyName.trim(),
+        invoiceTagline: invoiceTagline.trim(),
+        invoiceGstin: invoiceGstin.trim(),
+        invoicePan: invoicePan.trim(),
+        invoiceSupportEmail: invoiceSupportEmail.trim(),
+        invoiceSupportPhone: invoiceSupportPhone.trim(),
+        invoiceWebsite: invoiceWebsite.trim(),
+        invoiceAddress: invoiceAddress.trim(),
+        invoicePrefix: invoicePrefix.trim(),
+        invoiceSignatoryLabel: invoiceSignatoryLabel.trim(),
+        invoiceQrUrl: invoiceQrUrl.trim(),
+        invoiceShowQr,
+        invoiceDeclaration: invoiceDeclaration.trim(),
 
         paymentGatewayProvider: paymentProvider,
         cashfreeEnv,
@@ -884,6 +931,74 @@ export function SettingsAdminPage() {
               onChange={(e) => setInstantWindowsText(e.target.value)}
               className="mt-1 w-full rounded-xl px-3 py-2 font-mono text-xs"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Dynamic Tax Invoice Template & Branding */}
+      <div className="space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-6 shadow-card">
+        <div>
+          <h2 className="text-base font-extrabold text-[#0F172A]">
+            Dynamic A4 Tax Invoice Template &amp; Branding
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            All customer booking invoices &amp; downloadable PDFs automatically use these live details.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Company / Legal Name</label>
+            <input value={invoiceCompanyName} onChange={(e) => setInvoiceCompanyName(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Tagline / Subtitle</label>
+            <input value={invoiceTagline} onChange={(e) => setInvoiceTagline(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">GSTIN (Optional)</label>
+            <input value={invoiceGstin} onChange={(e) => setInvoiceGstin(e.target.value)} placeholder="e.g. 23AABCT1234A1Z5" className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">PAN (Optional)</label>
+            <input value={invoicePan} onChange={(e) => setInvoicePan(e.target.value)} placeholder="e.g. AABCT1234A" className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Support Email</label>
+            <input value={invoiceSupportEmail} onChange={(e) => setInvoiceSupportEmail(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Helpline Phone</label>
+            <input value={invoiceSupportPhone} onChange={(e) => setInvoiceSupportPhone(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Website</label>
+            <input value={invoiceWebsite} onChange={(e) => setInvoiceWebsite(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Invoice Prefix</label>
+            <input value={invoicePrefix} onChange={(e) => setInvoicePrefix(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="lg:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Registered Office Address</label>
+            <input value={invoiceAddress} onChange={(e) => setInvoiceAddress(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Signatory Label</label>
+            <input value={invoiceSignatoryLabel} onChange={(e) => setInvoiceSignatoryLabel(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="flex items-end pb-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input type="checkbox" checked={invoiceShowQr} onChange={(e) => setInvoiceShowQr(e.target.checked)} />
+              Show Play Store QR on Invoice
+            </label>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="text-xs font-semibold text-slate-600">QR Target URL (Play Store Link)</label>
+            <input value={invoiceQrUrl} onChange={(e) => setInvoiceQrUrl(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="text-xs font-semibold text-slate-600">Declaration / Terms Text</label>
+            <textarea rows={2} value={invoiceDeclaration} onChange={(e) => setInvoiceDeclaration(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
           </div>
         </div>
       </div>

@@ -15,6 +15,8 @@ import { env } from '../../config/env.js';
 import { createSignedFileToken, verifySignedFileToken } from '../../services/storage.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
+import { getInvoiceConfig } from '../admin/settings.service.js';
+import { CustomerProfileModel } from '../customers/customerProfile.model.js';
 import { UserModel } from '../users/user.model.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
@@ -280,12 +282,14 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
     }
 
     const customerId = booking?.customerId ?? tx?.userId;
-    const [user, bookingItems] = await Promise.all([
+    const [user, customerProf, bookingItems, invoiceCfg] = await Promise.all([
       customerId ? UserModel.findById(customerId).select('name mobile email').lean() : Promise.resolve(null),
+      customerId ? CustomerProfileModel.findOne({ userId: customerId }).select('customerCode').lean() : Promise.resolve(null),
       booking ? BookingItemModel.find({ bookingId: booking._id }).lean() : Promise.resolve([]),
+      getInvoiceConfig(),
     ]);
     const invoiceIdSource = booking?._id ?? tx?._id ?? rawId;
-    const invoiceNo = `INV-${String(invoiceIdSource).slice(-6).toUpperCase()}`;
+    const invoiceNo = `${invoiceCfg.invoicePrefix}${String(invoiceIdSource).slice(-6).toUpperCase()}`;
     const totalMinor = booking?.totalAmountMinor ?? tx?.amountMinor ?? 0;
     const paidMinor = booking
       ? (booking.advancePaidMinor ?? 0) + (booking.remainingPaidMinor ?? 0)
@@ -312,13 +316,15 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
           .filter(Boolean)
           .join(', ')
       : '-';
-    const playStoreUrl = 'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
-    const qrSvg = await QRCode.toString(playStoreUrl, {
-      type: 'svg',
-      margin: 1,
-      width: 96,
-      color: { dark: '#0F172A', light: '#FFFFFF' },
-    }).catch(() => '');
+    const playStoreUrl = invoiceCfg.invoiceQrUrl;
+    const qrSvg = invoiceCfg.invoiceShowQr
+      ? await QRCode.toString(playStoreUrl, {
+          type: 'svg',
+          margin: 1,
+          width: 96,
+          color: { dark: '#0F172A', light: '#FFFFFF' },
+        }).catch(() => '')
+      : '';
 
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -363,18 +369,20 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
     <div class="topBanner">
       <span>Tax Invoice</span>
       <span>(ORIGINAL FOR RECIPIENT)</span>
-      <span>e-Invoice · TankerSeva</span>
+      <span>e-Invoice · ${esc(invoiceCfg.invoiceCompanyName)}</span>
     </div>
 
     <div class="sheet">
       <!-- Seller + Invoice Meta + QR -->
       <div class="hdrGrid">
         <div class="cell">
-          <div style="font-size:15px;font-weight:900;color:#123456;">TankerSeva Water Supply Pvt. Ltd.</div>
+          <div style="font-size:15px;font-weight:900;color:#123456;">${esc(invoiceCfg.invoiceCompanyName)}</div>
           <div style="margin-top:3px;line-height:1.45;color:#334155;">
-            Verified Water Tanker Marketplace<br/>
-            Support: support@tankerseva.in<br/>
-            Helpline: +91 1800-120-8265 · tankerseva.com
+            ${esc(invoiceCfg.invoiceTagline)}<br/>
+            ${esc(invoiceCfg.invoiceAddress)}<br/>
+            ${invoiceCfg.invoiceGstin ? `GSTIN: ${esc(invoiceCfg.invoiceGstin)} ` : ''}${invoiceCfg.invoicePan ? `· PAN: ${esc(invoiceCfg.invoicePan)}<br/>` : invoiceCfg.invoiceGstin ? '<br/>' : ''}
+            Support: ${esc(invoiceCfg.invoiceSupportEmail)} · ${esc(invoiceCfg.invoiceSupportPhone)}<br/>
+            ${esc(invoiceCfg.invoiceWebsite)}
           </div>
         </div>
         <div class="cell" style="padding:0;">
@@ -393,7 +401,7 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
         </div>
         <div class="qrBox">
           ${qrSvg}
-          <div style="font-size:8px;font-weight:700;margin-top:2px;">Scan App QR</div>
+          ${invoiceCfg.invoiceShowQr ? '<div style="font-size:8px;font-weight:700;margin-top:2px;">Scan App QR</div>' : ''}
         </div>
       </div>
 
@@ -401,7 +409,7 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
       <div class="metaRow">
         <div class="cell">
           <div class="lbl">Buyer (Bill To)</div>
-          <div class="bold">${esc(user?.name || booking?.deliveryAddress?.contactName || 'Customer')}</div>
+          <div class="bold">${esc(user?.name || booking?.deliveryAddress?.contactName || 'Customer')}${customerProf?.customerCode ? ` (${esc(customerProf.customerCode)})` : ''}</div>
           <div style="margin-top:2px;line-height:1.4;">
             Phone: ${esc(user?.mobile || booking?.deliveryAddress?.contactMobile || '-')}<br/>
             ${user?.email ? `Email: ${esc(user.email)}<br/>` : ''}
@@ -489,10 +497,10 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
       <div class="signGrid">
         <div class="cell" style="font-size:10px;line-height:1.45;color:#334155;">
           <div class="lbl">Declaration</div>
-          We declare that this invoice shows the actual price of the water tanker services described and that all particulars are true and correct. Water delivery is verified via customer Gate PIN.
+          ${esc(invoiceCfg.invoiceDeclaration)}
         </div>
         <div class="signRight">
-          <div style="font-size:10px;font-weight:700;">for TankerSeva</div>
+          <div style="font-size:10px;font-weight:700;">${esc(invoiceCfg.invoiceSignatoryLabel)}</div>
           <div style="font-size:10px;color:#475569;border-top:1px solid #94A3B8;padding-top:3px;">Authorised Signatory</div>
         </div>
       </div>
