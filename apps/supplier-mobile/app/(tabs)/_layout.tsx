@@ -81,7 +81,13 @@ function SupplierTabBar({
         style={styles.tabItem}
       >
         <View style={styles.tabPill}>
-          <View style={[styles.iconCircle, isFocused && styles.iconCircleActive]}>
+          <View
+            style={[
+              styles.iconCircle,
+              isFocused && styles.iconCircleActive,
+              { borderRadius: 999, overflow: 'hidden' },
+            ]}
+          >
             <TabIcon routeName={route.name} focused={isFocused} color={tint} />
           </View>
           <Text
@@ -206,14 +212,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 999,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconCircleActive: {
     backgroundColor: '#D4AF37',
+    borderRadius: 999,
   },
   tabLabel: {
     fontSize: 11,
