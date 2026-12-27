@@ -127,6 +127,7 @@ export default function NewMobileBookingScreen() {
   const [mapSuggestions, setMapSuggestions] = useState<PlaceSuggestion[]>([]);
   const [draftLocalityTitle, setDraftLocalityTitle] = useState('Selected Location');
   const [draftLocalityLine, setDraftLocalityLine] = useState('');
+  const [draftDetectedCity, setDraftDetectedCity] = useState('');
   const [draftPincode, setDraftPincode] = useState('');
   const [draftHouseOrFlat, setDraftHouseOrFlat] = useState('');
   const [draftContactName, setDraftContactName] = useState(user?.name ?? '');
@@ -359,6 +360,7 @@ export default function NewMobileBookingScreen() {
     if (place) {
       setDraftLocalityTitle(place.title);
       setDraftLocalityLine(place.formattedLine);
+      if (place.city) setDraftDetectedCity(place.city);
       if (place.pincode) setDraftPincode(place.pincode);
       return;
     }
@@ -408,6 +410,7 @@ export default function NewMobileBookingScreen() {
       setDraftCoords(place.coordinates);
       setDraftLocalityTitle(place.title || item.title);
       setDraftLocalityLine(place.formattedLine || item.fullText);
+      if (place.city) setDraftDetectedCity(place.city);
       if (place.pincode) setDraftPincode(place.pincode);
     } finally {
       setLocatingMap(false);
@@ -428,6 +431,7 @@ export default function NewMobileBookingScreen() {
       setDraftCoords(place.coordinates);
       setDraftLocalityTitle(place.title);
       setDraftLocalityLine(place.formattedLine);
+      if (place.city) setDraftDetectedCity(place.city);
       if (place.pincode) setDraftPincode(place.pincode);
     } catch {
       Alert.alert('Search Error', 'Address search failed. Please drag map or use GPS.');
@@ -524,6 +528,30 @@ export default function NewMobileBookingScreen() {
         setCityId(saved.cityId);
       }
       setAddressFormOpen(false);
+
+      const cityText = draftDetectedCity.trim();
+      const matchedCity = cityText
+        ? cities.find(
+            (c) =>
+              c.name.toLowerCase().includes(cityText.toLowerCase()) ||
+              cityText.toLowerCase().includes(c.name.toLowerCase())
+          )
+        : cities.find((c) => c.id === saved.cityId);
+      const isServiceable = !cityText || Boolean(matchedCity);
+
+      if (params.openAddAddress === '1' || params.editAddressId) {
+        const displayLabel = [saved.localityName || draftLocalityTitle, cityText || matchedCity?.name]
+          .filter(Boolean)
+          .join(', ');
+        router.replace(
+          `/(tabs)/home?addrCity=${encodeURIComponent(cityText || matchedCity?.name || '')}&addrLabel=${encodeURIComponent(displayLabel)}&serviceable=${isServiceable ? '1' : '0'}` as never
+        );
+      } else if (!isServiceable) {
+        Alert.alert(
+          'Coming Soon to Your City!',
+          `Thank you for choosing TankerSeva! Currently we are not providing service in ${cityText}. We are coming soon!`
+        );
+      }
     },
     onError: (err) => {
       Alert.alert('Address Error', (err as Error).message);

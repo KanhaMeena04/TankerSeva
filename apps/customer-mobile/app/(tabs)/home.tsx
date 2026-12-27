@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Dimensions,
   Image,
@@ -124,6 +124,11 @@ const DEFAULT_OFFERS = [
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
+  const homeParams = useLocalSearchParams<{
+    addrCity?: string;
+    addrLabel?: string;
+    serviceable?: string;
+  }>();
   const user = useCustomerAuthStore((s) => s.user);
   const [selectedSize, setSelectedSize] = useState<number>(6000);
   const [cityIndex, setCityIndex] = useState(0);
@@ -185,6 +190,27 @@ export default function CustomerHomeScreen() {
   const cities = citiesRes?.data ?? [];
   const cmsBanners = cmsBannersRes?.data ?? [];
   const activeCity = cities[cityIndex % Math.max(1, cities.length)];
+
+  useEffect(() => {
+    if (!homeParams.addrLabel && !homeParams.addrCity) return;
+    if (homeParams.addrLabel) {
+      setDeviceAreaLabel(homeParams.addrLabel);
+    } else {
+      setDeviceAreaLabel(null);
+    }
+    if (homeParams.addrCity && cities.length > 0) {
+      const idx = cities.findIndex(
+        (c) =>
+          c.name.toLowerCase().includes(homeParams.addrCity!.toLowerCase()) ||
+          homeParams.addrCity!.toLowerCase().includes(c.name.toLowerCase())
+      );
+      if (idx >= 0) setCityIndex(idx);
+    }
+    if (homeParams.serviceable === '0') {
+      if (homeParams.addrCity) setDetectedCityName(homeParams.addrCity);
+      setUnserviceableModalOpen(true);
+    }
+  }, [homeParams.addrCity, homeParams.addrLabel, homeParams.serviceable, cities]);
 
   useEffect(() => {
     if (serviceabilityCheckedRef.current || !deviceCoords || cities.length === 0) return;
