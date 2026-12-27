@@ -243,6 +243,7 @@ export function LiveTrackingView({
           </ScrollView>
         )}
 
+        <View style={styles.mainWhiteSheet}>
         {/* Map Card with Floating Green ETA Pill */}
         <View style={styles.mapBox}>
           <LiveMap latitude={lat} longitude={lon} title={`Order #${booking.bookingCode}`} />
@@ -499,13 +500,20 @@ export function LiveTrackingView({
             </Pressable>
           </View>
         </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F5F7F6' },
+  safe: { flex: 1, backgroundColor: COLORS.gold },
+  mainWhiteSheet: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 12,
+    gap: 12,
+  },
   unifiedTrackingBox: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,

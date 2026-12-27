@@ -1332,7 +1332,7 @@ export default function CustomerProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.primary },
-  page: { flex: 1, backgroundColor: '#F4F7F5' },
+  page: { flex: 1, backgroundColor: COLORS.gold },
   content: { paddingBottom: 100 },
 
   heroHeader: {

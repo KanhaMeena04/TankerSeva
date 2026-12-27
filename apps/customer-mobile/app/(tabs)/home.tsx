@@ -456,6 +456,7 @@ export default function CustomerHomeScreen() {
             ))}
           </View>
 
+        <View style={styles.mainWhiteSheet}>
         {/* Unified Quick Actions Container with Blue Border */}
         <View style={styles.quickActionsContainer}>
           <View style={styles.actionsRow}>
@@ -741,6 +742,7 @@ export default function CustomerHomeScreen() {
             <Text style={styles.activeOrderCta}>View Booking →</Text>
           </Pressable>
         )}
+        </View>
         </View>
       </ScrollView>
 
@@ -1140,9 +1142,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 14,
   },
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: COLORS.gold },
+  page: { flex: 1, backgroundColor: COLORS.gold },
   content: { paddingBottom: 100 },
+  mainWhiteSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingTop: 16,
+    paddingBottom: 20,
+    marginTop: 4,
+  },
   mergedHeader: {
     backgroundColor: COLORS.primary,
     borderBottomLeftRadius: 28,

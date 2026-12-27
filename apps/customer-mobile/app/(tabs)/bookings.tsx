@@ -119,6 +119,7 @@ export default function CustomerBookingsTabScreen() {
           </View>
         </ScrollView>
 
+        <View style={styles.mainWhiteSheet}>
         {filtered.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="calendar-outline" size={36} color={COLORS.muted} />
@@ -241,15 +242,21 @@ export default function CustomerBookingsTabScreen() {
             </Pressable>
           </View>
         )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
-  page: { flex: 1, backgroundColor: COLORS.background },
-  content: { padding: 16, paddingBottom: 32 },
+  safe: { flex: 1, backgroundColor: COLORS.gold },
+  page: { flex: 1, backgroundColor: COLORS.gold },
+  content: { padding: 14, paddingBottom: 32 },
+  mainWhiteSheet: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 12,
+  },
   heading: { fontSize: 22, fontWeight: '900', color: COLORS.text },
   sub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
   filterRow: { flexDirection: 'row', gap: 8 },

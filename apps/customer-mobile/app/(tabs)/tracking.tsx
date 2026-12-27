@@ -75,8 +75,16 @@ export default function TrackingTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F5F7F6' },
-  emptyWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28 },
+  safe: { flex: 1, backgroundColor: COLORS.gold },
+  emptyWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 28,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    margin: 16,
+  },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text, marginTop: 12 },
   emptySub: { fontSize: 13, color: COLORS.muted, textAlign: 'center', marginTop: 6, lineHeight: 19 },
   primaryBtn: {
