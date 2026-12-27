@@ -9,6 +9,7 @@ export interface IDriver extends Document {
   name: string;
   mobile: string;
   photoFileKey?: string;
+  aadhaarPhotoFileKey?: string;
   licenceNumber: string;
   licenceExpiryAt?: Date;
   address?: string;
@@ -27,6 +28,7 @@ const driverSchema = new Schema<IDriver>(
     name: { type: String, required: true, trim: true },
     mobile: { type: String, required: true, trim: true },
     photoFileKey: { type: String },
+    aadhaarPhotoFileKey: { type: String },
     licenceNumber: { type: String, default: 'PENDING_LICENCE', trim: true },
     licenceExpiryAt: { type: Date },
     address: { type: String },

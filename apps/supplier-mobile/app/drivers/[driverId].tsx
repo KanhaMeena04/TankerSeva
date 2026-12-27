@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -7,11 +7,13 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -39,8 +41,50 @@ function getInitials(name: string): string {
 
 export default function DriverDetailsScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { driverId } = useLocalSearchParams<{ driverId: string }>();
   const [tab, setTab] = useState<DetailTab>('OVERVIEW');
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [newPin, setNewPin] = useState('');
+
+  const updatePinMutation = useMutation({
+    mutationFn: (pin: string) => supplierApi.suppliers.updateDriverPin(driverId!, pin),
+    onSuccess: () => {
+      setPinModalOpen(false);
+      setNewPin('');
+      Alert.alert('PIN Updated', 'Driver 4-digit login PIN has been updated.');
+    },
+    onError: (err) => {
+      Alert.alert('Update Failed', err instanceof Error ? err.message : 'Unable to update PIN');
+    },
+  });
+
+  const deleteDriverMutation = useMutation({
+    mutationFn: () => supplierApi.suppliers.deleteDriver(driverId!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['sup-drivers'] });
+      void queryClient.invalidateQueries({ queryKey: ['sup-tankers'] });
+      Alert.alert('Driver Deleted', 'Driver has been removed from your fleet.');
+      router.back();
+    },
+    onError: (err) => {
+      Alert.alert('Delete Failed', err instanceof Error ? err.message : 'Unable to delete driver');
+    },
+  });
+
+  const handleDeleteDriver = () => {
+    if (Platform.OS === 'web') {
+      const confirmFn = (globalThis as { confirm?: (msg: string) => boolean }).confirm;
+      if (!confirmFn || confirmFn(`Delete driver ${driver?.name ?? ''}?`)) {
+        deleteDriverMutation.mutate();
+      }
+      return;
+    }
+    Alert.alert('Delete Driver', `Are you sure you want to remove ${driver?.name ?? 'this driver'}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => deleteDriverMutation.mutate() },
+    ]);
+  };
 
   const { data: driversRes, isLoading } = useQuery({
     queryKey: ['sup-drivers'],
@@ -197,6 +241,40 @@ export default function DriverDetailsScreen() {
               <Text style={styles.fleetBtnText}>Manage Fleet</Text>
             </Pressable>
           </View>
+
+          <View style={[styles.actionRow, { marginTop: 8 }]}>
+            <Pressable
+              style={[styles.fleetBtn, { flex: 1 }]}
+              onPress={() => {
+                setNewPin('');
+                setPinModalOpen(true);
+              }}
+            >
+              <Ionicons name="key-outline" size={16} color={COLORS.primary} />
+              <Text style={styles.fleetBtnText}>Edit Login PIN</Text>
+            </Pressable>
+            <Pressable
+              disabled={deleteDriverMutation.isPending}
+              style={{
+                flex: 1,
+                height: 42,
+                borderRadius: 12,
+                backgroundColor: '#FEF2F2',
+                borderWidth: 1,
+                borderColor: '#FCA5A5',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+              onPress={handleDeleteDriver}
+            >
+              <Ionicons name="trash-outline" size={16} color="#DC2626" />
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#DC2626' }}>
+                {deleteDriverMutation.isPending ? 'Deleting...' : 'Delete Driver'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Tabs */}
@@ -321,6 +399,82 @@ export default function DriverDetailsScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={pinModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPinModalOpen(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.45)',
+            justifyContent: 'center',
+            padding: 18,
+          }}
+          onPress={() => setPinModalOpen(false)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: 1.5,
+              borderColor: COLORS.primary,
+              gap: 12,
+            }}
+            onPress={() => {}}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy }}>
+                Edit Driver Login PIN
+              </Text>
+              <Pressable onPress={() => setPinModalOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={COLORS.navy} />
+              </Pressable>
+            </View>
+            <Text style={{ fontSize: 12.5, color: COLORS.muted }}>
+              Set a new 4-digit login PIN for {driver.name} ({driver.mobile}).
+            </Text>
+            <TextInput
+              value={newPin}
+              onChangeText={(t) => setNewPin(t.replace(/\D/g, '').slice(0, 4))}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder="Enter 4-digit PIN"
+              placeholderTextColor={COLORS.muted}
+              style={{
+                borderWidth: 1.2,
+                borderColor: COLORS.border,
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                height: 48,
+                fontSize: 16,
+                fontWeight: '800',
+                letterSpacing: 4,
+                color: COLORS.navy,
+              }}
+            />
+            <Pressable
+              disabled={updatePinMutation.isPending || newPin.length !== 4}
+              onPress={() => updatePinMutation.mutate(newPin)}
+              style={{
+                height: 46,
+                borderRadius: 12,
+                backgroundColor: COLORS.navy,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: updatePinMutation.isPending || newPin.length !== 4 ? 0.5 : 1,
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                {updatePinMutation.isPending ? 'Updating...' : 'Save 4-Digit PIN'}
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

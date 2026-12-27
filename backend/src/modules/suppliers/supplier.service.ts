@@ -13,6 +13,7 @@ import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { sendSecurityEmail } from '../../services/messaging.service.js';
 import { getPlatformBusinessConfig } from '../admin/settings.service.js';
 import { DriverModel } from '../drivers/driver.model.js';
+import { SupplierDocumentModel } from './supplierDocument.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { UserModel } from '../users/user.model.js';
 import { WalletAccountModel } from '../wallets/walletAccount.model.js';
@@ -278,7 +279,8 @@ export async function createDriverAccount(params: {
   supplierId: string;
   name: string;
   mobile: string;
-  licenceNumber: string;
+  licenceNumber?: string;
+  aadhaarPhotoFileKey?: string;
   licenceExpiryAt?: string;
   address?: string;
   assignedTankerId?: string;
@@ -319,13 +321,24 @@ export async function createDriverAccount(params: {
     supplierId: new mongoose.Types.ObjectId(params.supplierId),
     name: params.name,
     mobile: normalizedMobile,
-    licenceNumber: params.licenceNumber,
+    licenceNumber: params.licenceNumber?.trim() || 'PENDING_LICENCE',
+    aadhaarPhotoFileKey: params.aadhaarPhotoFileKey?.trim() || undefined,
     licenceExpiryAt: params.licenceExpiryAt ? new Date(params.licenceExpiryAt) : undefined,
     address: params.address,
     assignedTankerId: params.assignedTankerId
       ? new mongoose.Types.ObjectId(params.assignedTankerId)
       : undefined,
   });
+
+  if (params.aadhaarPhotoFileKey?.trim()) {
+    void SupplierDocumentModel.create({
+      supplierId: new mongoose.Types.ObjectId(params.supplierId),
+      driverId: driver._id,
+      documentType: 'DRIVER_AADHAAR',
+      documentNumber: params.licenceNumber?.trim() || undefined,
+      fileKey: params.aadhaarPhotoFileKey.trim(),
+    }).catch(() => {});
+  }
 
   user.driverId = driver._id;
   await user.save();

@@ -84,15 +84,20 @@ export const updateSupplierAvailabilitySchema = z.object({
   ]),
 });
 
-export const createDriverSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  mobile: mobileSchema,
-  licenceNumber: z.string().trim().min(5).max(40),
-  licenceExpiryAt: z.string().optional(),
-  address: z.string().trim().max(300).optional(),
-  assignedTankerId: objectIdSchema.optional(),
-  temporaryPin: z.string().trim().regex(/^\d{4,6}$/).optional(),
-});
+export const createDriverSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    mobile: mobileSchema,
+    licenceNumber: z.string().trim().min(5).max(40).optional(),
+    aadhaarPhotoFileKey: z.string().trim().max(500).optional(),
+    licenceExpiryAt: z.string().optional(),
+    address: z.string().trim().max(300).optional(),
+    assignedTankerId: objectIdSchema.optional(),
+    temporaryPin: z.string().trim().regex(/^\d{4,6}$/).optional(),
+  })
+  .refine((d) => Boolean(d.licenceNumber?.trim() || d.aadhaarPhotoFileKey?.trim()), {
+    message: 'Either Driving Licence Number or Aadhaar Card Photo is required.',
+  });
 
 export const verifySupplierActionSchema = z.object({
   verificationStatus: z.enum([

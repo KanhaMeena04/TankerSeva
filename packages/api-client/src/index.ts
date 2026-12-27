@@ -263,6 +263,10 @@ export function createTankerSevaApi(client: HttpClient) {
         client.patch<TankerDTO>(`/tankers/${tankerId}/status`, { status }),
       listDrivers: () => client.get<DriverDTO[]>('/drivers'),
       createDriver: (body: unknown) => client.post<DriverDTO>('/drivers', body),
+      updateDriverPin: (driverId: string, pin: string) =>
+        client.patch<{ updated: boolean }>(`/drivers/${driverId}/pin`, { pin }),
+      deleteDriver: (driverId: string) =>
+        client.delete<{ deleted: boolean }>(`/drivers/${driverId}`),
       listIncomingOffers: () => client.get<unknown[]>('/bookings/supplier/offers'),
       listSupplierBookings: (status?: string) =>
         client.get<BookingItemDTO[]>('/bookings/supplier/items', { status }),

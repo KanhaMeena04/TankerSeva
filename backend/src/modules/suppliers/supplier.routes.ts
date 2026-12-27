@@ -20,7 +20,7 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
-import { encryptSensitiveField } from '../../utils/crypto.js';
+import { encryptSensitiveField, hashPassword } from '../../utils/crypto.js';
 import { ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import { UserModel } from '../users/user.model.js';
 import { sendSuccess } from '../../utils/response.js';
@@ -440,6 +440,73 @@ supplierRouter.post(
         ...req.body,
       });
       sendSuccess(res, { ...driver.toObject(), id: String(driver._id) }, 'Driver created', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/drivers/:driverId/pin',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(
+    z.object({
+      pin: z.string().trim().regex(/^\d{4}$/, 'Login PIN must be 4 digits'),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const driver = await DriverModel.findOne({
+        _id: req.params.driverId,
+        supplierId: req.actor!.supplierId,
+        isDeleted: false,
+      });
+      if (!driver) throw new NotFoundError('Driver');
+
+      const hashedPin = await hashPassword(req.body.pin.trim());
+      await UserModel.findByIdAndUpdate(driver.userId, {
+        $set: { loginPinHash: hashedPin, passwordHash: hashedPin, pinFailedAttempts: 0 },
+        $unset: { pinLockedUntil: 1 },
+      });
+
+      sendSuccess(res, { updated: true }, 'Driver login PIN updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.delete(
+  '/drivers/:driverId',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const driver = await DriverModel.findOne({
+        _id: req.params.driverId,
+        supplierId: req.actor!.supplierId,
+        isDeleted: false,
+      });
+      if (!driver) throw new NotFoundError('Driver');
+
+      driver.isDeleted = true;
+      driver.isActive = false;
+      driver.assignedTankerId = undefined;
+      await driver.save();
+
+      await Promise.all([
+        TankerModel.updateMany(
+          { supplierId: req.actor!.supplierId, assignedDriverId: driver._id },
+          { $unset: { assignedDriverId: 1 } }
+        ),
+        UserModel.findByIdAndUpdate(driver.userId, {
+          $set: { isDeleted: true, isActive: false },
+          $inc: { tokenVersion: 1 },
+        }),
+      ]);
+
+      sendSuccess(res, { deleted: true }, 'Driver deleted');
     } catch (err) {
       next(err);
     }

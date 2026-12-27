@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import {
   Alert,
@@ -16,7 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ApiClientError } from '@tankerseva/api-client';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, uploadSupplierImage } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
 
 export default function AddDriverScreen() {
@@ -24,9 +25,10 @@ export default function AddDriverScreen() {
   const queryClient = useQueryClient();
 
   const [name, setName] = useState('');
-  const [mobile, setMobile] = useState('+91');
+  const [mobile, setMobile] = useState('');
   const [licenceNumber, setLicenceNumber] = useState('');
-  const [temporaryPin, setTemporaryPin] = useState('1234');
+  const [aadhaarPhotoUri, setAadhaarPhotoUri] = useState<string | null>(null);
+  const [temporaryPin, setTemporaryPin] = useState('');
   const [selectedTankerId, setSelectedTankerId] = useState<string | undefined>(undefined);
 
   const { data: tankersRes } = useQuery({
@@ -35,15 +37,45 @@ export default function AddDriverScreen() {
   });
   const tankers = tankersRes?.data ?? [];
 
+  const pickAadhaarPhoto = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permission Needed', 'Please allow photo library access to upload Aadhaar photo.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.7,
+    });
+    if (!res.canceled && res.assets?.[0]?.uri) {
+      setAadhaarPhotoUri(res.assets[0].uri);
+    }
+  };
+
   const createMutation = useMutation({
-    mutationFn: () =>
-      supplierApi.suppliers.createDriver({
+    mutationFn: async () => {
+      const digits = mobile.replace(/\D/g, '');
+      const normalizedMobile =
+        digits.length === 10
+          ? `+91${digits}`
+          : digits.length === 12 && digits.startsWith('91')
+          ? `+${digits}`
+          : mobile.trim();
+
+      const aadhaarPhotoFileKey = aadhaarPhotoUri
+        ? await uploadSupplierImage(aadhaarPhotoUri, 'drivers')
+        : undefined;
+
+      return supplierApi.suppliers.createDriver({
         name: name.trim(),
-        mobile: mobile.trim(),
-        licenceNumber: licenceNumber.trim().toUpperCase(),
+        mobile: normalizedMobile,
+        licenceNumber: licenceNumber.trim() ? licenceNumber.trim().toUpperCase() : undefined,
+        aadhaarPhotoFileKey,
         temporaryPin: temporaryPin.trim() || undefined,
         assignedTankerId: selectedTankerId,
-      }),
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['sup-drivers'] });
       void queryClient.invalidateQueries({ queryKey: ['sup-tankers'] });
@@ -62,12 +94,18 @@ export default function AddDriverScreen() {
       Alert.alert('Invalid Name', 'Enter the driver full name.');
       return;
     }
-    if (!/^\+?\d{10,14}$/.test(mobile.trim())) {
-      Alert.alert('Invalid Mobile', 'Enter a valid mobile number with country code (e.g. +919876543210).');
+    const digits = mobile.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 12) {
+      Alert.alert('Invalid Mobile', 'Enter a valid 10-digit mobile number.');
       return;
     }
-    if (licenceNumber.trim().length < 5) {
-      Alert.alert('Invalid Licence', 'Enter a valid driving licence number.');
+    const hasLicence = licenceNumber.trim().length >= 5;
+    const hasAadhaar = Boolean(aadhaarPhotoUri);
+    if (!hasLicence && !hasAadhaar) {
+      Alert.alert(
+        'KYC Document Required',
+        'Please enter Driving Licence Number OR upload Aadhaar Card Photo (at least one is required).'
+      );
       return;
     }
     if (temporaryPin.trim() && !/^\d{4}$/.test(temporaryPin.trim())) {
@@ -132,7 +170,7 @@ export default function AddDriverScreen() {
                   value={mobile}
                   onChangeText={setMobile}
                   keyboardType="phone-pad"
-                  placeholder="+91 9876543210"
+                  placeholder="Enter 10-digit mobile number"
                   placeholderTextColor={COLORS.muted}
                   style={styles.input}
                 />
@@ -150,7 +188,7 @@ export default function AddDriverScreen() {
                   onChangeText={(txt) => setTemporaryPin(txt.replace(/\D/g, '').slice(0, 4))}
                   keyboardType="number-pad"
                   maxLength={4}
-                  placeholder="e.g. 1234"
+                  placeholder="Enter 4-digit login PIN"
                   placeholderTextColor={COLORS.muted}
                   style={[styles.input, { letterSpacing: 1.5 }]}
                 />
@@ -166,9 +204,22 @@ export default function AddDriverScreen() {
             <Text style={styles.cardHeaderTitle}>Documents (KYC)</Text>
           </View>
           <View style={styles.cardBody}>
+            <View
+              style={{
+                backgroundColor: '#FEF3C7',
+                borderRadius: 10,
+                padding: 10,
+                marginBottom: 4,
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#92400E' }}>
+                Either Driving Licence Number or Aadhaar Card Photo is required. (ड्राइविंग लाइसेंस नंबर या आधार कार्ड फोटो में से कोई एक जरूरी है।)
+              </Text>
+            </View>
+
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
-                Driving Licence Number <Text style={styles.req}>*</Text>
+                Driving Licence Number (or upload Aadhaar below)
               </Text>
               <View style={styles.inputRow}>
                 <Ionicons name="card-outline" size={18} color={COLORS.muted} />
@@ -183,11 +234,44 @@ export default function AddDriverScreen() {
               </View>
             </View>
 
-            <View style={styles.docPlaceholderRow}>
-              <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.primary} />
-              <Text style={styles.docPlaceholderText}>
-                Aadhaar &amp; Licence photos can be uploaded from Onboarding / KYC Verification.
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>
+                Driver Aadhaar Card Photo
               </Text>
+              <Pressable
+                onPress={() => void pickAadhaarPhoto()}
+                style={{
+                  borderWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: aadhaarPhotoUri ? COLORS.teal : COLORS.primary,
+                  borderRadius: 12,
+                  padding: 14,
+                  backgroundColor: aadhaarPhotoUri ? '#ECFDF5' : '#F8FAFC',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <Ionicons
+                  name={aadhaarPhotoUri ? 'checkmark-circle' : 'cloud-upload-outline'}
+                  size={22}
+                  color={aadhaarPhotoUri ? COLORS.teal : COLORS.primary}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: aadhaarPhotoUri ? COLORS.teal : COLORS.navy,
+                    }}
+                  >
+                    {aadhaarPhotoUri ? 'Aadhaar Photo Selected (Tap to change)' : 'Upload Aadhaar Card Photo'}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: COLORS.muted, marginTop: 2 }}>
+                    Uploaded securely to Admin Panel via ImageKit
+                  </Text>
+                </View>
+              </Pressable>
             </View>
           </View>
         </View>
