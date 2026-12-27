@@ -278,11 +278,28 @@ export async function verifyGatewayPayment(params: {
     throw new UnauthorizedError('Invalid payment gateway signature');
   }
 
-  tx.gatewayPaymentId = params.gatewayPaymentId;
-  tx.gatewaySignature = params.gatewaySignature;
-  tx.status = PAYMENT_STATUSES.CAPTURED;
-  tx.verifiedAt = new Date();
-  await tx.save();
+  const updatedTx = await PaymentTransactionModel.findOneAndUpdate(
+    { _id: params.transactionId, status: { $ne: PAYMENT_STATUSES.CAPTURED } },
+    {
+      $set: {
+        gatewayPaymentId: params.gatewayPaymentId,
+        gatewaySignature: params.gatewaySignature,
+        status: PAYMENT_STATUSES.CAPTURED,
+        verifiedAt: new Date(),
+      },
+    },
+    { new: true }
+  );
+
+  if (!updatedTx) {
+    const latest = await PaymentTransactionModel.findById(params.transactionId);
+    return { verified: true, transaction: serializePaymentTx(latest ?? tx) };
+  }
+
+  tx.gatewayPaymentId = updatedTx.gatewayPaymentId;
+  tx.gatewaySignature = updatedTx.gatewaySignature;
+  tx.status = updatedTx.status;
+  tx.verifiedAt = updatedTx.verifiedAt;
 
   if (tx.purpose === PAYMENT_PURPOSES.ADVANCE && tx.bookingId) {
     await confirmBookingAfterAdvancePayment(String(tx.bookingId), tx.amountMinor);

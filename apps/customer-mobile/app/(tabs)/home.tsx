@@ -260,7 +260,7 @@ export default function CustomerHomeScreen() {
   });
 
   const { data: notifRes, refetch: refetchNotifs } = useQuery({
-    queryKey: ['mobile-home-notifications'],
+    queryKey: ['mobile-notifications'],
     queryFn: () => customerApi.notifications.list(),
     enabled: Boolean(user),
   });
@@ -312,7 +312,13 @@ export default function CustomerHomeScreen() {
             </Pressable>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Pressable style={styles.bellWhiteBtn} onPress={() => setNotifModalOpen(true)}>
+              <Pressable
+                style={styles.bellWhiteBtn}
+                onPress={() => {
+                  setNotifModalOpen(true);
+                  void refetchNotifs();
+                }}
+              >
                 <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
                 {unreadNotifCount > 0 && <View style={styles.notifDot} />}
               </Pressable>
