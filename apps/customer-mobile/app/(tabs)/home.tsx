@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -126,7 +126,7 @@ export default function CustomerHomeScreen() {
   const router = useRouter();
   const user = useCustomerAuthStore((s) => s.user);
   const [selectedSize, setSelectedSize] = useState<number>(6000);
-  const [cityIndex] = useState(0);
+  const [cityIndex, setCityIndex] = useState(0);
   const [searchText, setSearchText] = useState('');
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -139,6 +139,10 @@ export default function CustomerHomeScreen() {
   const [deviceAreaLabel, setDeviceAreaLabel] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [deviceCoords, setDeviceCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [detectedCityName, setDetectedCityName] = useState('');
+  const [unserviceableModalOpen, setUnserviceableModalOpen] = useState(false);
+  const serviceabilityCheckedRef = useRef(false);
 
   const requireAuth = (action: () => void) => {
     if (user) {
@@ -157,10 +161,12 @@ export default function CustomerHomeScreen() {
         const loc = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
         });
+        setDeviceCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude });
         const place = await reverseGeocodePlace(loc.coords.longitude, loc.coords.latitude);
         if (place) {
           const label = [place.title, place.city].filter(Boolean).join(', ');
           if (label) setDeviceAreaLabel(label);
+          if (place.city) setDetectedCityName(place.city);
         }
       } catch {
         // Fallback to city center
@@ -179,6 +185,43 @@ export default function CustomerHomeScreen() {
   const cities = citiesRes?.data ?? [];
   const cmsBanners = cmsBannersRes?.data ?? [];
   const activeCity = cities[cityIndex % Math.max(1, cities.length)];
+
+  useEffect(() => {
+    if (serviceabilityCheckedRef.current || !deviceCoords || cities.length === 0) return;
+    serviceabilityCheckedRef.current = true;
+
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const calcDistKm = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const matchIdx = cities.findIndex((c) => {
+      const [cLng, cLat] = c.center?.coordinates ?? [];
+      if (typeof cLat === 'number' && typeof cLng === 'number') {
+        const dist = calcDistKm(deviceCoords.lat, deviceCoords.lng, cLat, cLng);
+        if (dist <= (c.defaultDeliveryRadiusKm ?? 25)) return true;
+      }
+      if (
+        detectedCityName &&
+        c.name.toLowerCase().includes(detectedCityName.trim().toLowerCase())
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (matchIdx >= 0) {
+      setCityIndex(matchIdx);
+    } else {
+      setUnserviceableModalOpen(true);
+    }
+  }, [deviceCoords, detectedCityName, cities]);
 
   const { data: catalogRes } = useQuery({
     queryKey: ['mobile-home-catalog', activeCity?.id],
@@ -957,6 +1000,89 @@ export default function CustomerHomeScreen() {
           fn?.();
         }}
       />
+
+      {/* Coming Soon / Unserviceable Location Thank You Popup */}
+      <Modal
+        visible={unserviceableModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setUnserviceableModalOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.52)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 20,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 380,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 24,
+              borderWidth: 1.5,
+              borderColor: '#123456',
+              padding: 22,
+              alignItems: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 29,
+                backgroundColor: '#EAF4FF',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 12,
+              }}
+            >
+              <Ionicons name="location-outline" size={28} color="#123456" />
+            </View>
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: '900',
+                color: '#123456',
+                textAlign: 'center',
+              }}
+            >
+              Coming Soon to Your City!
+            </Text>
+            <Text
+              style={{
+                fontSize: 13,
+                color: '#475569',
+                textAlign: 'center',
+                lineHeight: 19,
+                marginTop: 8,
+                marginBottom: 18,
+              }}
+            >
+              Thank you for choosing TankerSeva! Currently we are not providing service at your
+              location{deviceAreaLabel || detectedCityName ? ` (${deviceAreaLabel || detectedCityName})` : ''}. We are coming soon to your city!
+            </Text>
+            <Pressable
+              onPress={() => setUnserviceableModalOpen(false)}
+              style={{
+                width: '100%',
+                height: 46,
+                borderRadius: 14,
+                backgroundColor: '#123456',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                Explore Available Cities →
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
