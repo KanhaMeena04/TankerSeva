@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
   Alert,
@@ -71,21 +70,7 @@ export function InvoiceViewerModal({
     }
     try {
       setDownloading(true);
-      if (Platform.OS === 'web') {
-        await Print.printAsync({ html: htmlContent });
-        return;
-      }
-      const { uri } = await Print.printToFileAsync({ html: htmlContent });
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: 'Save TankerSeva Tax Invoice PDF',
-          UTI: 'com.adobe.pdf',
-        });
-      } else {
-        await Print.printAsync({ html: htmlContent });
-      }
+      await Print.printAsync({ html: htmlContent });
     } catch (err) {
       Alert.alert('Download PDF', err instanceof Error ? err.message : 'Unable to export PDF');
     } finally {
