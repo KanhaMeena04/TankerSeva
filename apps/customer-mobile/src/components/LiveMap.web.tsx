@@ -1,5 +1,5 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 interface LiveMapProps {
   latitude: number;
@@ -7,22 +7,133 @@ interface LiveMapProps {
   title?: string;
 }
 
+interface GMapInstance {
+  setCenter: (pos: { lat: number; lng: number }) => void;
+}
+
+interface GMarkerInstance {
+  setPosition: (pos: { lat: number; lng: number }) => void;
+}
+
+interface GoogleMapsGlobal {
+  google?: {
+    maps?: {
+      Map: new (
+        el: unknown,
+        opts: {
+          center: { lat: number; lng: number };
+          zoom: number;
+          mapTypeControl?: boolean;
+          streetViewControl?: boolean;
+          fullscreenControl?: boolean;
+        }
+      ) => GMapInstance;
+      Marker: new (opts: {
+        position: { lat: number; lng: number };
+        map: unknown;
+        title?: string;
+      }) => GMarkerInstance;
+    };
+  };
+  document?: {
+    createElement: (tag: string) => {
+      src: string;
+      async: boolean;
+      defer: boolean;
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+    };
+    head: { appendChild: (el: unknown) => void };
+  };
+}
+
+let liveMapScriptPromise: Promise<boolean> | null = null;
+
+function loadGoogleMapsJs(apiKey: string): Promise<boolean> {
+  const g = globalThis as unknown as GoogleMapsGlobal;
+  if (!apiKey || !g.document) return Promise.resolve(false);
+  if (g.google?.maps) return Promise.resolve(true);
+  if (liveMapScriptPromise) return liveMapScriptPromise;
+
+  liveMapScriptPromise = new Promise((resolve) => {
+    const script = g.document!.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(Boolean(g.google?.maps));
+    script.onerror = () => resolve(false);
+    g.document!.head.appendChild(script);
+  });
+  return liveMapScriptPromise;
+}
+
 export function LiveMap({ latitude, longitude, title = 'Water Tanker' }: LiveMapProps) {
+  const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
+  const containerRef = useRef<unknown>(null);
+  const mapRef = useRef<GMapInstance | null>(null);
+  const markerRef = useRef<GMarkerInstance | null>(null);
+  const [jsReady, setJsReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!apiKey) return;
+    void loadGoogleMapsJs(apiKey).then((ok) => {
+      if (active && ok) setJsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [apiKey]);
+
+  useEffect(() => {
+    const g = globalThis as unknown as GoogleMapsGlobal;
+    if (!jsReady || !containerRef.current || !g.google?.maps || mapRef.current) return;
+    const pos = { lat: latitude, lng: longitude };
+    const map = new g.google.maps.Map(containerRef.current, {
+      center: pos,
+      zoom: 15,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+    });
+    const marker = new g.google.maps.Marker({
+      position: pos,
+      map,
+      title,
+    });
+    mapRef.current = map;
+    markerRef.current = marker;
+  }, [jsReady, latitude, longitude, title]);
+
+  useEffect(() => {
+    if (!mapRef.current || !markerRef.current) return;
+    const pos = { lat: latitude, lng: longitude };
+    mapRef.current.setCenter(pos);
+    markerRef.current.setPosition(pos);
+  }, [latitude, longitude]);
+
+  if (jsReady) {
+    return (
+      <View style={styles.container}>
+        <div
+          ref={(el) => {
+            containerRef.current = el;
+          }}
+          style={{ width: '100%', height: '100%' }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.badge}>WEB MAP PREVIEW</Text>
-      <Text style={styles.heading}>{title}</Text>
-      <Text style={styles.coords}>
-        Lat: {latitude.toFixed(5)} · Lng: {longitude.toFixed(5)}
-      </Text>
-      <Pressable
-        style={styles.btn}
-        onPress={() =>
-          Linking.openURL(`https://www.google.com/maps?q=${latitude},${longitude}`)
-        }
-      >
-        <Text style={styles.btnText}>Open in Google Maps</Text>
-      </Pressable>
+      <iframe
+        title={title}
+        src={`https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`}
+        style={{ width: '100%', height: '100%', border: 0 }}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+      />
     </View>
   );
 }
@@ -30,26 +141,9 @@ export function LiveMap({ latitude, longitude, title = 'Water Tanker' }: LiveMap
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.sand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#E2E8F0',
+    overflow: 'hidden',
   },
-  badge: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.secondary,
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  heading: { fontSize: 20, fontWeight: '800', color: COLORS.primary },
-  coords: { fontSize: 14, color: COLORS.text, marginTop: 6 },
-  btn: {
-    marginTop: 16,
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 });

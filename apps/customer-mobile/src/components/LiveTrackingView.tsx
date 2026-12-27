@@ -141,7 +141,6 @@ export function LiveTrackingView({
   );
   const supplier = item?.supplierSnapshot;
   const capacityLiters = item?.capacityLiters ?? 6000;
-  const initials = (user?.name || 'T').slice(0, 1).toUpperCase();
   const createdTime = new Date(booking.createdAt).toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -185,7 +184,7 @@ export function LiveTrackingView({
               <View style={styles.notifDot} />
             </Pressable>
             <Pressable style={styles.avatarCircle} onPress={() => router.push('/(tabs)/profile')}>
-              <Text style={styles.avatarText}>{initials}</Text>
+              <Ionicons name="person" size={17} color="#FFFFFF" />
             </Pressable>
           </View>
         </View>
@@ -227,6 +226,58 @@ export function LiveTrackingView({
             <Ionicons name="locate" size={18} color={COLORS.primary} />
           </Pressable>
         </View>
+
+        {/* Draft / Pending Payment Action Card */}
+        {booking.status === 'PAYMENT_PENDING' && (
+          <View
+            style={{
+              backgroundColor: '#FFFBEB',
+              borderWidth: 1.5,
+              borderColor: '#123456',
+              borderRadius: 18,
+              padding: 14,
+              marginBottom: 12,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  backgroundColor: '#FEF3C7',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="wallet-outline" size={20} color="#B45309" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456' }}>
+                  Payment Pending · Confirm Booking
+                </Text>
+                <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                  Pay advance {formatCurrencyMinor(booking.advanceAmountMinor)} now to assign a verified supplier &amp; start live tracking.
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => router.push(`/booking/${booking.id}`)}
+              style={{
+                height: 46,
+                borderRadius: 14,
+                backgroundColor: '#123456',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                Pay Now &amp; Confirm Booking ({formatCurrencyMinor(booking.advanceAmountMinor)}) →
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
         {/* Tanker Info & ETA Card */}
         <View style={styles.card}>
@@ -366,7 +417,9 @@ export function LiveTrackingView({
               <Text style={styles.driverMeta} numberOfLines={1}>
                 {supplier?.vehicleNumber
                   ? `Vehicle: ${supplier.vehicleNumber}`
-                  : `Order #${booking.bookingCode} · Dispatched`}
+                  : booking.status === 'PAYMENT_PENDING'
+                    ? `Order #${booking.bookingCode} · Awaiting advance payment`
+                    : `Order #${booking.bookingCode} · Searching nearby suppliers`}
               </Text>
             </View>
 
