@@ -20,7 +20,6 @@ import { customerApi } from '../../src/services/api';
 import { reverseGeocodePlace } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
-import { SERVICE_CATEGORIES } from '../services';
 import { COLORS } from '../../src/theme/colors';
 
 type CapacityMeta = {
@@ -302,34 +301,6 @@ export default function CustomerHomeScreen() {
         </View>
 
         <View style={styles.bodyPad}>
-          {/* 1-Line Circular Service Categories Strip */}
-          <View style={styles.servicesStripHeader}>
-            <Text style={styles.servicesStripTitle}>Explore Services</Text>
-            <Pressable onPress={() => requireAuth(() => router.push('/services' as never))} hitSlop={8}>
-              <Text style={styles.servicesViewAll}>View All →</Text>
-            </Pressable>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.servicesCircleRow}
-          >
-            {SERVICE_CATEGORIES.map((cat) => (
-              <Pressable
-                key={cat.id}
-                style={styles.serviceCircleItem}
-                onPress={() => requireAuth(() => router.push(`/services?category=${cat.id}` as never))}
-              >
-                <View style={[styles.serviceCircle, { backgroundColor: cat.bg }]}>
-                  <Ionicons name={cat.icon} size={24} color={cat.color} />
-                </View>
-                <Text style={styles.serviceCircleLabel} numberOfLines={2}>
-                  {cat.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
           {/* Dynamic Hero Banners Carousel (from Admin Panel) */}
           <ScrollView
             horizontal
@@ -376,7 +347,7 @@ export default function CustomerHomeScreen() {
               ).map((banner) => (
                 <Pressable
                   key={banner.id}
-                  onPress={() => requireAuth(() => router.push('/booking/new?type=INSTANT'))}
+                  onPress={() => router.push('/booking/new?type=INSTANT')}
                   style={[styles.offerCard, { width: BANNER_WIDTH }]}
                 >
                   <View style={styles.offerLeft}>
@@ -428,7 +399,7 @@ export default function CustomerHomeScreen() {
         <View style={styles.actionsRow}>
           <Pressable
             style={styles.actionCard}
-            onPress={() => requireAuth(() => router.push('/booking/new?type=INSTANT'))}
+            onPress={() => router.push('/booking/new?type=INSTANT')}
           >
             <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
               <Ionicons name="flash" size={20} color={COLORS.secondary} />
@@ -441,7 +412,7 @@ export default function CustomerHomeScreen() {
 
           <Pressable
             style={styles.actionCard}
-            onPress={() => requireAuth(() => router.push('/booking/new?type=SCHEDULED'))}
+            onPress={() => router.push('/booking/new?type=SCHEDULED')}
           >
             <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
               <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
@@ -457,7 +428,7 @@ export default function CustomerHomeScreen() {
         <View style={styles.actionsRow}>
           <Pressable
             style={styles.actionCard}
-            onPress={() => requireAuth(() => router.push('/societies'))}
+            onPress={() => router.push('/societies')}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
               <Ionicons name="business-outline" size={20} color={COLORS.primary} />
@@ -470,7 +441,7 @@ export default function CustomerHomeScreen() {
 
           <Pressable
             style={styles.actionCard}
-            onPress={() => requireAuth(() => router.push('/subscriptions' as never))}
+            onPress={() => router.push('/subscriptions' as never)}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
               <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
@@ -500,7 +471,7 @@ export default function CustomerHomeScreen() {
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>
-          <Pressable onPress={() => requireAuth(() => router.push('/booking/available'))}>
+          <Pressable onPress={() => router.push('/booking/available')}>
             <Text style={styles.viewAll}>View All →</Text>
           </Pressable>
         </View>
@@ -586,10 +557,8 @@ export default function CustomerHomeScreen() {
                     <Pressable
                       style={styles.pickBookBtn}
                       onPress={() =>
-                        requireAuth(() =>
-                          router.push(
-                            `/booking/new?type=INSTANT&capacity=${pick.meta.liters}`
-                          )
+                        router.push(
+                          `/booking/new?type=INSTANT&capacity=${pick.meta.liters}`
                         )
                       }
                     >
@@ -605,7 +574,7 @@ export default function CustomerHomeScreen() {
         {/* Best Plans for Society, Corporate & Hospitals */}
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
-          <Pressable onPress={() => requireAuth(() => router.push('/subscriptions' as never))}>
+          <Pressable onPress={() => router.push('/subscriptions' as never)}>
             <Text style={styles.viewAll}>View Plans →</Text>
           </Pressable>
         </View>
@@ -648,7 +617,7 @@ export default function CustomerHomeScreen() {
                 padding: 14,
                 justifyContent: 'space-between',
               }}
-              onPress={() => requireAuth(() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never))}
+              onPress={() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never)}
             >
               <View>
                 <View style={{ alignSelf: 'flex-start', backgroundColor: '#D8F5F0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginBottom: 8 }}>
@@ -698,7 +667,7 @@ export default function CustomerHomeScreen() {
             ))}
           </View>
 
-          <Pressable style={styles.societyCtaBtn} onPress={() => requireAuth(() => router.push('/societies'))}>
+          <Pressable style={styles.societyCtaBtn} onPress={() => router.push('/societies')}>
             <Text style={styles.societyCtaText}>Bulk Booking for Society, Hostels &amp; Corporate →</Text>
           </Pressable>
         </View>

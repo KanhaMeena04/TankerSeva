@@ -107,7 +107,6 @@ export function CustomerLoginSheet({
           style={styles.kbWrap}
         >
           <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.handle} />
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>{title}</Text>
@@ -210,25 +209,23 @@ export function CustomerLoginSheet({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(18, 52, 86, 0.48)',
-    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(18, 52, 86, 0.52)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
   },
-  kbWrap: { width: '100%' },
+  kbWrap: { width: '100%', maxWidth: 420 },
   sheet: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingBottom: 26,
-    maxHeight: '85%',
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: '#CBD5E1',
-    alignSelf: 'center',
-    marginTop: 10,
-    marginBottom: 8,
+    borderRadius: 24,
+    paddingTop: 18,
+    paddingBottom: 22,
+    maxHeight: '88%',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 12,
   },
   header: {
     flexDirection: 'row',

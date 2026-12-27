@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { customerHttpClient as api } from '../src/services/api';
+import { CustomerLoginSheet } from '../src/components/CustomerLoginSheet';
+import { useCustomerAuthStore } from '../src/store/authStore';
 
 export default function B2BScreen() {
   const router = useRouter();
@@ -40,7 +42,14 @@ export default function B2BScreen() {
     void loadData();
   }, []);
 
+  const user = useCustomerAuthStore((s) => s.user);
+  const [loginOpen, setLoginOpen] = useState(false);
+
   const submitEnquiry = async () => {
+    if (!user && !useCustomerAuthStore.getState().user) {
+      setLoginOpen(true);
+      return;
+    }
     try {
       await api.post('/b2b/enquiries', {
         businessName,
@@ -218,6 +227,13 @@ export default function B2BScreen() {
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
+      <CustomerLoginSheet
+        visible={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onAuthenticated={() => void submitEnquiry()}
+        title="Login to Submit Enquiry"
+        subtitle="Verify your mobile number with OTP to submit your B2B enquiry."
+      />
     </SafeAreaView>
   );
 }

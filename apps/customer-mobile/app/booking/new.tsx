@@ -23,6 +23,7 @@ import {
 } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor, type SavedAddressDTO } from '@tankerseva/shared-types';
 import { AddressLocationMap } from '../../src/components/AddressLocationMap';
+import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { customerApi } from '../../src/services/api';
 import { reverseGeocodePlace, searchAddressCoordinates } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
@@ -71,6 +72,7 @@ export default function NewMobileBookingScreen() {
     cityId?: string;
   }>();
   const user = useCustomerAuthStore((s) => s.user);
+  const [loginPopupOpen, setLoginPopupOpen] = useState(false);
   const dateOptions = useMemo(() => getDateOptions(), []);
 
   const initialCap = Number(params.capacity);
@@ -1046,6 +1048,10 @@ export default function NewMobileBookingScreen() {
               );
               return;
             }
+            if (!user && !useCustomerAuthStore.getState().user) {
+              setLoginPopupOpen(true);
+              return;
+            }
             createMutation.mutate();
           }}
           disabled={createMutation.isPending}
@@ -1860,6 +1866,14 @@ export default function NewMobileBookingScreen() {
         </View>
       </Modal>
     </KeyboardAvoidingView>
+
+      <CustomerLoginSheet
+        visible={loginPopupOpen}
+        onClose={() => setLoginPopupOpen(false)}
+        onAuthenticated={() => createMutation.mutate()}
+        title="Login to Confirm Booking"
+        subtitle="Verify your mobile number with OTP to confirm your tanker booking."
+      />
     </SafeAreaView>
   );
 }
