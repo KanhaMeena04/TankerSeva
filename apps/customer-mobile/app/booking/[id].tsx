@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
-import { customerApi } from '../../src/services/api';
+import { API_BASE_URL, customerApi, customerHttpClient as api } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -785,14 +785,11 @@ export default function MobileBookingDetailScreen() {
 
   // ==================== CONFIRMED / ACTIVE / COMPLETED BOOKING DETAILS ====================
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.topHeader}>
-        <Pressable onPress={handleGoToBookNow} style={{ padding: 4 }}>
-          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Booking #{booking.bookingCode}</Text>
-      </View>
-
+    <BottomSheetScreen
+      title={`Booking #${booking.bookingCode}`}
+      subtitle="Order details, Gate PIN, invoice & tracking"
+      onClose={handleGoToBookNow}
+    >
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14, paddingBottom: 32 }}>
         <ScreenCard>
           <View style={styles.codeRow}>
@@ -876,6 +873,40 @@ export default function MobileBookingDetailScreen() {
             </Text>
             <Text style={styles.invVal}>{formatCurrencyMinor(booking.remainingAmountMinor)}</Text>
           </View>
+          <Pressable
+            style={{
+              marginTop: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              paddingVertical: 9,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: COLORS.primary,
+              backgroundColor: '#F8FAFC',
+            }}
+            onPress={() => {
+              void (async () => {
+                try {
+                  const res = await api.get<{ invoiceUrl: string }>(
+                    `/payments/booking-invoice/${booking.id}`
+                  );
+                  if (res?.data?.invoiceUrl) {
+                    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+                    await Linking.openURL(`${origin}${res.data.invoiceUrl}`);
+                  }
+                } catch (err) {
+                  Alert.alert('Invoice', err instanceof Error ? err.message : 'Unable to open invoice');
+                }
+              })();
+            }}
+          >
+            <Ionicons name="document-text-outline" size={16} color={COLORS.primary} />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.primary }}>
+              View / Download Invoice PDF
+            </Text>
+          </Pressable>
         </ScreenCard>
 
         {booking.items.map((item, idx) => (
@@ -889,8 +920,28 @@ export default function MobileBookingDetailScreen() {
             </Text>
             {item.deliveryOtp && (
               <View style={styles.otpBox}>
-                <Text style={styles.otpLabel}>Fixed Delivery PIN / OTP</Text>
-                <Text style={styles.otpVal}>{item.deliveryOtp}</Text>
+                <Text style={styles.otpLabel}>Gate PIN</Text>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {item.deliveryOtp.slice(0, 4).split('').map((d, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        width: 30,
+                        height: 34,
+                        borderRadius: 8,
+                        backgroundColor: '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: '#E5E7EB',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.primary }}>
+                        {d}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             )}
             {item.supplierDetailsVisible && item.supplierSnapshot && (
@@ -947,26 +998,30 @@ export default function MobileBookingDetailScreen() {
           </ScreenCard>
         ))}
 
-        <View style={{ gap: 10 }}>
-          <PrimaryButton
-            label="Live GPS Tracking"
-            onPress={() => router.push(`/tracking/${booking.id}`)}
-          />
-          {booking.status !== 'CANCELLED' && booking.status !== 'COMPLETED' && (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
             <PrimaryButton
-              label="Cancel Booking"
-              variant="danger"
-              onPress={() =>
-                Alert.alert('Cancel Booking?', 'Confirm cancellation', [
-                  { text: 'No' },
-                  { text: 'Yes', onPress: () => cancelMutation.mutate() },
-                ])
-              }
+              label="Track"
+              onPress={() => router.push(`/tracking/${booking.id}`)}
             />
+          </View>
+          {booking.status !== 'CANCELLED' && booking.status !== 'COMPLETED' && (
+            <View style={{ flex: 1 }}>
+              <PrimaryButton
+                label="Cancel"
+                variant="danger"
+                onPress={() =>
+                  Alert.alert('Cancel Booking?', 'Confirm cancellation', [
+                    { text: 'No' },
+                    { text: 'Yes', onPress: () => cancelMutation.mutate() },
+                  ])
+                }
+              />
+            </View>
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 

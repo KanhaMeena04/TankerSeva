@@ -470,10 +470,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 8,
   },
-  priceVal: { fontSize: 18, fontWeight: '900', color: COLORS.secondary },
+  priceVal: { fontSize: 18, fontWeight: '900', color: COLORS.primary },
   incl: { fontSize: 10, color: COLORS.muted },
   bookBtn: {
-    backgroundColor: COLORS.secondary,
+    backgroundColor: COLORS.primary,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,

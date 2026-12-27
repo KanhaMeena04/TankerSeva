@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
+  Alert,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { customerApi } from '../../src/services/api';
+import { API_BASE_URL, customerApi, customerHttpClient as api } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -31,8 +33,52 @@ function getStepIndex(status: string): number {
 
 export default function CustomerBookingsTabScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const user = useCustomerAuthStore((s) => s.user);
   const [filter, setFilter] = useState<FilterTab>('ALL');
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const handleOpenInvoice = async (bookingId: string) => {
+    try {
+      setBusyId(bookingId);
+      const res = await api.get<{ invoiceUrl: string }>(`/payments/booking-invoice/${bookingId}`);
+      if (res?.data?.invoiceUrl) {
+        const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+        await Linking.openURL(`${origin}${res.data.invoiceUrl}`);
+      }
+    } catch (err) {
+      Alert.alert('Invoice', err instanceof Error ? err.message : 'Unable to open invoice');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteBooking = (bookingId: string, code: string) => {
+    Alert.alert('Delete Booking?', `Remove booking #${code} from your history?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              setBusyId(bookingId);
+              await api.delete(`/bookings/${bookingId}`);
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['mobile-bookings-list'] }),
+                queryClient.invalidateQueries({ queryKey: ['mobile-home-bookings'] }),
+                queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] }),
+              ]);
+            } catch (err) {
+              Alert.alert('Delete Failed', err instanceof Error ? err.message : 'Unable to delete booking');
+            } finally {
+              setBusyId(null);
+            }
+          })();
+        },
+      },
+    ]);
+  };
 
   const { data, refetch, isRefetching } = useQuery({
     queryKey: ['mobile-bookings-list'],
@@ -219,6 +265,31 @@ export default function CustomerBookingsTabScreen() {
                     })}
                   </View>
                 )}
+
+                <View style={styles.cardActionRow}>
+                  <Pressable
+                    style={styles.invoiceMiniBtn}
+                    disabled={busyId === item.id}
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      void handleOpenInvoice(item.id);
+                    }}
+                  >
+                    <Ionicons name="document-text-outline" size={14} color={COLORS.primary} />
+                    <Text style={styles.invoiceMiniTxt}>View Invoice</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.deleteMiniBtn}
+                    disabled={busyId === item.id}
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      handleDeleteBooking(item.id, item.bookingCode);
+                    }}
+                  >
+                    <Ionicons name="trash-outline" size={14} color={COLORS.danger} />
+                    <Text style={styles.deleteMiniTxt}>Delete</Text>
+                  </Pressable>
+                </View>
               </Pressable>
             );
           })
@@ -254,12 +325,46 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
   framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
   page: { flex: 1, backgroundColor: '#FFFFFF' },
-  content: { padding: 14, paddingBottom: 32 },
+  content: { padding: 14, paddingBottom: 120 },
   mainWhiteSheet: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 12,
   },
+  cardActionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  invoiceMiniBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    backgroundColor: '#F8FAFC',
+  },
+  invoiceMiniTxt: { fontSize: 12, fontWeight: '800', color: COLORS.primary },
+  deleteMiniBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FEF2F2',
+  },
+  deleteMiniTxt: { fontSize: 12, fontWeight: '800', color: COLORS.danger },
   heading: { fontSize: 22, fontWeight: '900', color: COLORS.text },
   sub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
   filterRow: { flexDirection: 'row', gap: 8 },

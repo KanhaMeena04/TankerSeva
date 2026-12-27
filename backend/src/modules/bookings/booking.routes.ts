@@ -358,6 +358,25 @@ bookingRouter.post(
   }
 );
 
+bookingRouter.delete(
+  '/:id',
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const booking = await BookingModel.findOne({
+        _id: req.params.id,
+        customerId: req.actor!.userId,
+      });
+      if (!booking) throw new NotFoundError('Booking');
+      await BookingItemModel.deleteMany({ bookingId: booking._id });
+      await BookingModel.deleteOne({ _id: booking._id });
+      sendSuccess(res, { deleted: true, id: String(booking._id) }, 'Booking deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 bookingRouter.post(
   '/quick-bid',
   authenticate,

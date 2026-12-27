@@ -369,6 +369,12 @@ export default function CustomerHomeScreen() {
                 style={styles.searchInput}
                 value={searchText}
                 onChangeText={setSearchText}
+                onSubmitEditing={() => {
+                  const q = searchText.trim();
+                  router.push(
+                    q ? (`/booking/available?q=${encodeURIComponent(q)}` as never) : '/booking/available'
+                  );
+                }}
                 placeholder="Search tankers, 3 KL, 6 KL, 10 KL..."
                 placeholderTextColor={COLORS.muted}
                 returnKeyType="search"
@@ -891,7 +897,16 @@ export default function CustomerHomeScreen() {
               </Pressable>
               <Pressable
                 style={styles.filterApplyBtn}
-                onPress={() => setFilterModalOpen(false)}
+                onPress={() => {
+                  setFilterModalOpen(false);
+                  const qp: string[] = [];
+                  if (filterCapacity) qp.push(`capacity=${filterCapacity}`);
+                  if (filterDeliveryTime === 'EXPRESS') qp.push('type=INSTANT');
+                  if (filterDeliveryTime === 'SCHEDULED') qp.push('type=SCHEDULED');
+                  router.push(
+                    (qp.length > 0 ? `/booking/available?${qp.join('&')}` : '/booking/available') as never
+                  );
+                }}
               >
                 <Text style={styles.filterApplyTxt}>Apply Filters</Text>
               </Pressable>

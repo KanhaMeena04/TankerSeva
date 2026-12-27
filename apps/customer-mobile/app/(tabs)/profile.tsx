@@ -634,15 +634,12 @@ export default function CustomerProfileScreen() {
                     {m.sub}
                   </Text>
                 </View>
-                <View style={[styles.menuRightThumb, { backgroundColor: m.rightBg }]}>
-                  <Ionicons name={m.rightIcon} size={17} color={m.rightColor} />
-                </View>
                 <Ionicons name="chevron-forward" size={17} color={COLORS.muted} />
               </Pressable>
             ))}
           </View>
 
-          {/* Logout Button */}
+          {/* Logout Button (Icon-only arrow) */}
           <Pressable
             style={styles.logoutBtn}
             onPress={async () => {
@@ -650,8 +647,7 @@ export default function CustomerProfileScreen() {
               router.replace('/(auth)/welcome?step=2');
             }}
           >
-            <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
-            <Text style={styles.logoutText}>Logout</Text>
+            <Ionicons name="log-out-outline" size={22} color={COLORS.danger} />
           </Pressable>
         </View>
       </ScrollView>
@@ -1336,7 +1332,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
   framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
   page: { flex: 1, backgroundColor: '#FFFFFF' },
-  content: { paddingBottom: 100 },
+  content: { paddingBottom: 130 },
 
   heroHeader: {
     backgroundColor: COLORS.primary,
