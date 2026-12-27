@@ -8,6 +8,7 @@ COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/shared-schemas/package.json ./packages/shared-schemas/
 COPY packages/api-client/package.json ./packages/api-client/
 COPY backend/package.json ./backend/
+COPY patches ./patches
 
 RUN pnpm install --frozen-lockfile || pnpm install
 
