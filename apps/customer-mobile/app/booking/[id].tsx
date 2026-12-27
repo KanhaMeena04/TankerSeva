@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
@@ -28,7 +31,101 @@ export default function MobileBookingDetailScreen() {
   const [comment, setComment] = useState('');
   const [reviewedItemIds, setReviewedItemIds] = useState<Record<string, boolean>>({});
   const [showAmountDetails, setShowAmountDetails] = useState(false);
-  const [openMethod, setOpenMethod] = useState<PaySection>('RECOMMENDED');
+  const [openMethod, setOpenMethod] = useState<PaySection>('UPI');
+  const [defaultMethod, setDefaultMethod] = useState<PaySection>('UPI');
+  const [upiId, setUpiId] = useState('');
+  const [upiVerified, setUpiVerified] = useState(false);
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [cardName, setCardName] = useState('');
+  const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+  const [payError, setPayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw =
+          Platform.OS === 'web'
+            ? (globalThis as { localStorage?: { getItem: (k: string) => string | null } }).localStorage?.getItem('ts_cust_default_pay_method')
+            : await SecureStore.getItemAsync('ts_cust_default_pay_method');
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            method?: PaySection;
+            upiId?: string;
+            bank?: string;
+          };
+          if (parsed.method) {
+            setDefaultMethod(parsed.method);
+            setOpenMethod(parsed.method);
+          }
+          if (parsed.upiId) {
+            setUpiId(parsed.upiId);
+            setUpiVerified(true);
+          }
+          if (parsed.bank) setSelectedBank(parsed.bank);
+        }
+      } catch {
+        // Ignore storage read error
+      }
+    })();
+  }, []);
+
+  const saveDefaultPayMethod = async (method: PaySection) => {
+    const payload = JSON.stringify({
+      method,
+      upiId: upiId.trim(),
+      bank: selectedBank,
+    });
+    setDefaultMethod(method);
+    try {
+      if (Platform.OS === 'web') {
+        (globalThis as { localStorage?: { setItem: (k: string, v: string) => void } }).localStorage?.setItem(
+          'ts_cust_default_pay_method',
+          payload
+        );
+      } else {
+        await SecureStore.setItemAsync('ts_cust_default_pay_method', payload);
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handlePayNow = (method: PaySection) => {
+    setPayError(null);
+    if (method === 'UPI') {
+      const cleanUpi = upiId.trim();
+      if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
+        setPayError('Please enter a valid UPI ID (e.g. name@okaxis) and verify it.');
+        return;
+      }
+      setUpiVerified(true);
+    } else if (method === 'CARD') {
+      const digits = cardNumber.replace(/\D/g, '');
+      if (digits.length < 16) {
+        setPayError('Enter a valid 16-digit card number.');
+        return;
+      }
+      if (!/^\d{2}\/\d{2}$/.test(cardExpiry.trim())) {
+        setPayError('Enter card expiry in MM/YY format.');
+        return;
+      }
+      if (cardCvv.replace(/\D/g, '').length < 3) {
+        setPayError('Enter valid 3 or 4 digit CVV.');
+        return;
+      }
+      if (cardName.trim().length < 2) {
+        setPayError('Enter cardholder name.');
+        return;
+      }
+    } else if (method === 'NETBANKING' && !selectedBank.trim()) {
+      setPayError('Please select a bank to continue.');
+      return;
+    }
+    void saveDefaultPayMethod(method);
+    payAdvanceMutation.mutate();
+  };
 
   const { data } = useQuery({
     queryKey: ['mobile-booking', id],
@@ -174,25 +271,20 @@ export default function MobileBookingDetailScreen() {
   const advancePercent = booking.items[0]?.pricing.advancePercent ?? 25;
   const advanceLabel = formatCurrencyMinor(booking.advanceAmountMinor);
 
-  // ==================== SCREENSHOT 2: STEP 3 OF 3 PAYMENTS ====================
+  // ==================== STEP 3 OF 3: BOTTOM-POPUP PAYMENTS (CASHFREE) ====================
   if (booking.status === 'PAYMENT_PENDING') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={styles.payTopBar}>
-          <Pressable onPress={() => router.back()} style={{ padding: 4 }}>
-            <Ionicons name="arrow-back" size={20} color={COLORS.text} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.stepMiniText}>Step 3 of 3</Text>
-            <Text style={styles.payHeading}>Payments</Text>
-          </View>
-          <View style={styles.secureBadge}>
-            <Ionicons name="lock-closed" size={12} color={COLORS.text} />
-            <Text style={styles.secureBadgeText}>100% Secure</Text>
-          </View>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.payScroll}>
+      <BottomSheetScreen
+        title={`Payments · Step 3 of 3`}
+        subtitle={`100% Secure Cashfree Checkout · Order #${booking.bookingCode}`}
+        onClose={() => router.back()}
+      >
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.payScroll}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
           {/* Collapsible Payable Amount Banner */}
           <Pressable
             style={styles.totalAmountBar}
@@ -316,8 +408,13 @@ export default function MobileBookingDetailScreen() {
             )}
           </View>
 
-          {/* 2. UPI */}
-          <View style={styles.payOptionCard}>
+          {/* 2. UPI with Verify UPI ID & Save Default */}
+          <View
+            style={[
+              styles.payOptionCard,
+              openMethod === 'UPI' && { borderColor: '#123456', borderWidth: 1.5 },
+            ]}
+          >
             <Pressable
               style={styles.payMethodHeader}
               onPress={() => setOpenMethod((m) => (m === 'UPI' ? null : 'UPI'))}
@@ -327,8 +424,15 @@ export default function MobileBookingDetailScreen() {
                   <Text style={styles.upiBoxTxt}>UPI</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.payMethodTitle}>UPI</Text>
-                  <Text style={styles.payMethodSub}>Pay by Google Pay, PhonePe, Paytm or any UPI app</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={styles.payMethodTitle}>UPI</Text>
+                    {defaultMethod === 'UPI' && (
+                      <View style={{ backgroundColor: '#EAF4FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#123456' }}>DEFAULT</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={styles.payMethodSub}>Google Pay, PhonePe, Paytm or any UPI ID</Text>
                 </View>
               </View>
               <Ionicons
@@ -339,16 +443,66 @@ export default function MobileBookingDetailScreen() {
             </Pressable>
 
             {openMethod === 'UPI' && (
-              <View style={styles.methodExpandBody}>
+              <View style={[styles.methodExpandBody, { gap: 10 }]}>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TextInput
+                    value={upiId}
+                    onChangeText={(t) => {
+                      setUpiId(t);
+                      setUpiVerified(false);
+                      if (payError) setPayError(null);
+                    }}
+                    placeholder="Enter UPI ID * (e.g. name@okaxis)"
+                    autoCapitalize="none"
+                    style={{
+                      flex: 1,
+                      height: 44,
+                      borderWidth: 1,
+                      borderColor: upiVerified ? '#16A34A' : '#CBD5E1',
+                      borderRadius: 10,
+                      paddingHorizontal: 12,
+                      fontSize: 13,
+                      color: '#123456',
+                      backgroundColor: '#F8FAFC',
+                    }}
+                  />
+                  <Pressable
+                    onPress={() => {
+                      setPayError(null);
+                      if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
+                        setPayError('Invalid UPI ID format (example: 9876543210@ybl).');
+                        return;
+                      }
+                      setUpiVerified(true);
+                    }}
+                    style={{
+                      height: 44,
+                      paddingHorizontal: 14,
+                      borderRadius: 10,
+                      backgroundColor: upiVerified ? '#16A34A' : '#123456',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                      {upiVerified ? '✓ Verified' : 'Verify'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {payError && openMethod === 'UPI' && (
+                  <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '700' }}>{payError}</Text>
+                )}
+
                 <Pressable
                   style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
                   disabled={payAdvanceMutation.isPending}
-                  onPress={() => payAdvanceMutation.mutate()}
+                  onPress={() => handlePayNow('UPI')}
                 >
                   <Text style={styles.goldPayBtnText}>
                     {payAdvanceMutation.isPending
                       ? 'Opening Cashfree UPI...'
-                      : `Pay ${advanceLabel} via UPI`}
+                      : `Pay ${advanceLabel} via Cashfree UPI`}
                   </Text>
                 </Pressable>
               </View>
@@ -356,7 +510,12 @@ export default function MobileBookingDetailScreen() {
           </View>
 
           {/* 3. Credit / Debit / ATM Card */}
-          <View style={styles.payOptionCard}>
+          <View
+            style={[
+              styles.payOptionCard,
+              openMethod === 'CARD' && { borderColor: '#123456', borderWidth: 1.5 },
+            ]}
+          >
             <Pressable
               style={styles.payMethodHeader}
               onPress={() => setOpenMethod((m) => (m === 'CARD' ? null : 'CARD'))}
@@ -364,7 +523,14 @@ export default function MobileBookingDetailScreen() {
               <View style={styles.payMethodLeft}>
                 <Ionicons name="card-outline" size={20} color={COLORS.text} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.payMethodTitle}>Credit / Debit / ATM Card</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={styles.payMethodTitle}>Credit / Debit / ATM Card</Text>
+                    {defaultMethod === 'CARD' && (
+                      <View style={{ backgroundColor: '#EAF4FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#123456' }}>DEFAULT</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.payMethodSub}>Secured cards checkout as per RBI guidelines</Text>
                 </View>
               </View>
@@ -376,15 +542,62 @@ export default function MobileBookingDetailScreen() {
             </Pressable>
 
             {openMethod === 'CARD' && (
-              <View style={styles.methodExpandBody}>
+              <View style={[styles.methodExpandBody, { gap: 8 }]}>
+                <TextInput
+                  value={cardNumber}
+                  onChangeText={(t) => {
+                    const digits = t.replace(/\D/g, '').slice(0, 16);
+                    setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
+                    if (payError) setPayError(null);
+                  }}
+                  placeholder="Card Number * (16 digits)"
+                  keyboardType="number-pad"
+                  style={{ height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
+                />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TextInput
+                    value={cardExpiry}
+                    onChangeText={(t) => {
+                      const d = t.replace(/\D/g, '').slice(0, 4);
+                      setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                      if (payError) setPayError(null);
+                    }}
+                    placeholder="MM/YY *"
+                    keyboardType="number-pad"
+                    style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
+                  />
+                  <TextInput
+                    value={cardCvv}
+                    onChangeText={(t) => {
+                      setCardCvv(t.replace(/\D/g, '').slice(0, 4));
+                      if (payError) setPayError(null);
+                    }}
+                    placeholder="CVV *"
+                    keyboardType="number-pad"
+                    secureTextEntry
+                    style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
+                  />
+                </View>
+                <TextInput
+                  value={cardName}
+                  onChangeText={(t) => {
+                    setCardName(t);
+                    if (payError) setPayError(null);
+                  }}
+                  placeholder="Cardholder Name *"
+                  style={{ height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
+                />
+                {payError && openMethod === 'CARD' && (
+                  <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '700' }}>{payError}</Text>
+                )}
                 <Pressable
                   style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
                   disabled={payAdvanceMutation.isPending}
-                  onPress={() => payAdvanceMutation.mutate()}
+                  onPress={() => handlePayNow('CARD')}
                 >
                   <Text style={styles.goldPayBtnText}>
                     {payAdvanceMutation.isPending
-                      ? 'Opening Secure Checkout...'
+                      ? 'Opening Cashfree Card Checkout...'
                       : `Pay ${advanceLabel} with Card`}
                   </Text>
                 </Pressable>
@@ -392,8 +605,13 @@ export default function MobileBookingDetailScreen() {
             )}
           </View>
 
-          {/* 4. NetBanking / Wallets */}
-          <View style={styles.payOptionCard}>
+          {/* 4. NetBanking / Bank Details */}
+          <View
+            style={[
+              styles.payOptionCard,
+              openMethod === 'NETBANKING' && { borderColor: '#123456', borderWidth: 1.5 },
+            ]}
+          >
             <Pressable
               style={styles.payMethodHeader}
               onPress={() => setOpenMethod((m) => (m === 'NETBANKING' ? null : 'NETBANKING'))}
@@ -401,7 +619,14 @@ export default function MobileBookingDetailScreen() {
               <View style={styles.payMethodLeft}>
                 <Ionicons name="business-outline" size={20} color={COLORS.text} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.payMethodTitle}>NetBanking &amp; Wallets</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={styles.payMethodTitle}>NetBanking &amp; Banks</Text>
+                    {defaultMethod === 'NETBANKING' && (
+                      <View style={{ backgroundColor: '#EAF4FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#123456' }}>DEFAULT</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.payMethodSub}>All major Indian banks supported</Text>
                 </View>
               </View>
@@ -413,16 +638,45 @@ export default function MobileBookingDetailScreen() {
             </Pressable>
 
             {openMethod === 'NETBANKING' && (
-              <View style={styles.methodExpandBody}>
+              <View style={[styles.methodExpandBody, { gap: 10 }]}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank', 'Kotak Bank'].map((bk) => (
+                    <Pressable
+                      key={bk}
+                      onPress={() => {
+                        setSelectedBank(bk);
+                        if (payError) setPayError(null);
+                      }}
+                      style={{
+                        paddingHorizontal: 11,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        borderWidth: 1,
+                        borderColor: selectedBank === bk ? '#123456' : '#CBD5E1',
+                        backgroundColor: selectedBank === bk ? '#123456' : '#F8FAFC',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: '700',
+                          color: selectedBank === bk ? '#FFFFFF' : '#123456',
+                        }}
+                      >
+                        {bk}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
                 <Pressable
                   style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
                   disabled={payAdvanceMutation.isPending}
-                  onPress={() => payAdvanceMutation.mutate()}
+                  onPress={() => handlePayNow('NETBANKING')}
                 >
                   <Text style={styles.goldPayBtnText}>
                     {payAdvanceMutation.isPending
-                      ? 'Connecting Gateway...'
-                      : `Pay ${advanceLabel} via NetBanking`}
+                      ? 'Connecting Cashfree NetBanking...'
+                      : `Pay ${advanceLabel} via ${selectedBank}`}
                   </Text>
                 </Pressable>
               </View>
@@ -441,7 +695,7 @@ export default function MobileBookingDetailScreen() {
             <Text style={styles.cancelLinkText}>Cancel Booking</Text>
           </Pressable>
         </ScrollView>
-      </SafeAreaView>
+      </BottomSheetScreen>
     );
   }
 

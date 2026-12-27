@@ -33,6 +33,10 @@ export default function RootLayout() {
             options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
           />
           <Stack.Screen
+            name="booking/[id]"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
             name="subscriptions"
             options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
           />
