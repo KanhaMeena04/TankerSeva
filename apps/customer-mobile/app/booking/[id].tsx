@@ -6,6 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -149,6 +150,7 @@ export default function MobileBookingDetailScreen() {
   }) => {
     if (orderData.gatewayOrder.provider === 'CASHFREE' && orderData.gatewayOrder.paymentSessionId) {
       const g = globalThis as {
+        location?: { hostname?: string };
         document?: {
           createElement: (t: string) => {
             src: string;
@@ -165,6 +167,8 @@ export default function MobileBookingDetailScreen() {
         };
       };
       if (g.document) {
+        const isLocalhost =
+          g.location?.hostname === 'localhost' || g.location?.hostname === '127.0.0.1';
         await new Promise<void>((resolve, reject) => {
           const launch = async () => {
             try {
@@ -172,7 +176,8 @@ export default function MobileBookingDetailScreen() {
               if (!cf) return reject(new Error('Cashfree SDK unavailable'));
               const res = await cf.checkout({
                 paymentSessionId: orderData.gatewayOrder.paymentSessionId!,
-                redirectTarget: '_modal',
+                // Avoid _modal iframe on localhost:8081 because Cashfree blocks unwhitelisted localhost iframes
+                redirectTarget: isLocalhost ? '_blank' : '_modal',
               });
               if (res?.error) return reject(new Error(res.error.message || 'Payment cancelled'));
               resolve();
@@ -503,6 +508,34 @@ export default function MobileBookingDetailScreen() {
                     {payAdvanceMutation.isPending
                       ? 'Opening Cashfree UPI...'
                       : `Pay ${advanceLabel} via Cashfree UPI`}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    const amountRs = (booking.advanceAmountMinor / 100).toFixed(2);
+                    const upiUrl = `upi://pay?pa=tankerseva@upi&pn=TankerSeva&am=${amountRs}&cu=INR&tn=${encodeURIComponent(
+                      `Booking ${booking.bookingCode}`
+                    )}`;
+                    void Linking.openURL(upiUrl).catch(() => {
+                      Alert.alert('UPI App', 'No UPI app found on this device. Use Cashfree UPI above.');
+                    });
+                  }}
+                  style={{
+                    height: 42,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: '#123456',
+                    backgroundColor: '#EAF4FF',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Ionicons name="phone-portrait-outline" size={16} color="#123456" />
+                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }}>
+                    Open Device UPI App (GPay / PhonePe / Paytm) · {advanceLabel}
                   </Text>
                 </Pressable>
               </View>
