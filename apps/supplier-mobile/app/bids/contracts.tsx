@@ -30,6 +30,7 @@ const CONTRACT_FILTERS: Array<{ key: 'ALL' | ContractCategory; label: string }> 
   { key: 'SOCIETY', label: 'Society' },
   { key: 'HOSPITAL', label: 'Hospital' },
   { key: 'INDUSTRY', label: 'Industry' },
+  { key: 'OTHER', label: 'Others' },
 ];
 
 const SCHEDULED_FILTERS: Array<{ key: 'ALL' | 'TODAY' | 'TOMORROW' | 'THIS_WEEK'; label: string }> = [

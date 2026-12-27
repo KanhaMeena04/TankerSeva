@@ -80,8 +80,10 @@ function SupplierTabBar({
         onPress={onPress}
         style={styles.tabItem}
       >
-        <View style={[styles.tabPill, isFocused && styles.tabPillActive]}>
-          <TabIcon routeName={route.name} focused={isFocused} color={tint} />
+        <View style={styles.tabPill}>
+          <View style={[styles.iconCircle, isFocused && styles.iconCircleActive]}>
+            <TabIcon routeName={route.name} focused={isFocused} color={tint} />
+          </View>
           <Text
             style={[
               styles.tabLabel,
@@ -197,15 +199,21 @@ const styles = StyleSheet.create({
   },
   tabPill: {
     minWidth: 58,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
-    borderRadius: 16,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
-  tabPillActive: {
-    backgroundColor: '#FDF4D1',
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircleActive: {
+    backgroundColor: '#D4AF37',
   },
   tabLabel: {
     fontSize: 11,

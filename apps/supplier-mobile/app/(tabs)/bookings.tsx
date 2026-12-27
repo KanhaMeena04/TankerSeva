@@ -62,8 +62,6 @@ const STAT_TABS: Array<{
 const WATER_FILTERS: Array<{ key: WaterFilterKey; label: string }> = [
   { key: 'ALL', label: 'All Types' },
   { key: 'STANDARD', label: 'Standard' },
-  { key: 'DRINKING', label: 'Drinking' },
-  { key: 'NON_DRINKING', label: 'Non-Drinking' },
 ];
 
 const SORT_OPTIONS: Array<{ key: SortKey; label: string }> = [

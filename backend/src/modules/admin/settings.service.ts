@@ -305,16 +305,73 @@ export async function getInvoiceConfig(): Promise<InvoiceTemplateConfig> {
   };
 }
 
+export interface BidAgreementTemplateConfig {
+  agreementTitle: string;
+  agreementSubtitle: string;
+  agreementClause1: string;
+  agreementClause2: string;
+  agreementClause3: string;
+  agreementClause4: string;
+  agreementHindiNote: string;
+}
+
+export async function getBidAgreementConfig(): Promise<BidAgreementTemplateConfig> {
+  const keys = [
+    'agreementTitle',
+    'agreementSubtitle',
+    'agreementClause1',
+    'agreementClause2',
+    'agreementClause3',
+    'agreementClause4',
+    'agreementHindiNote',
+  ];
+  const rows = await SystemSettingModel.find({ key: { $in: keys } }).lean();
+  const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+  const str = (key: string, fb: string) => {
+    const v = map.get(key);
+    return typeof v === 'string' && v.trim() ? v.trim() : fb;
+  };
+  return {
+    agreementTitle: str('agreementTitle', 'TankerSeva Partner Agreement'),
+    agreementSubtitle: str(
+      'agreementSubtitle',
+      'B2B / Scheduled Water Tanker Supply Contract'
+    ),
+    agreementClause1: str(
+      'agreementClause1',
+      'Supplier guarantees clean, uncontaminated water matching the booked tanker capacity on every trip.'
+    ),
+    agreementClause2: str(
+      'agreementClause2',
+      'Tanker must arrive within the assigned slot with live GPS tracking enabled and Gate PIN verification at delivery.'
+    ),
+    agreementClause3: str(
+      'agreementClause3',
+      'Payouts are settled as per TankerSeva B2B settlement cycles to the partner verified bank account after delivery confirmation.'
+    ),
+    agreementClause4: str(
+      'agreementClause4',
+      'Repeated delays, unapproved cancellations, or quality disputes may result in bid cancellation or penalty under Admin review.'
+    ),
+    agreementHindiNote: str(
+      'agreementHindiNote',
+      'बोली (Bid) लगाने से पहले इस एग्रीमेंट की सभी शर्तों (समय पर डिलीवरी, सही पानी की गुणवत्ता, और गेट पिन वेरिफिकेशन) को पढ़ना और सहमत होना अनिवार्य है।'
+    ),
+  };
+}
+
 export async function getAdminSettingsOverview(): Promise<Record<string, unknown>> {
-  const [business, integrations, invoice] = await Promise.all([
+  const [business, integrations, invoice, agreement] = await Promise.all([
     getPlatformBusinessConfig(),
     getIntegrationConfig(),
     getInvoiceConfig(),
+    getBidAgreementConfig(),
   ]);
 
   return {
     ...business,
     ...invoice,
+    ...agreement,
     paymentGatewayProvider: integrations.paymentGatewayProvider,
     cashfreeEnv: integrations.cashfreeEnv,
     cashfreeAppId: integrations.cashfreeAppId ?? '',

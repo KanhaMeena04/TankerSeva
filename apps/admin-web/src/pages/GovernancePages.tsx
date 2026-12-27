@@ -697,6 +697,25 @@ export function SettingsAdminPage() {
   const [imagekitPrivateKey, setImagekitPrivateKey] = useState('');
 
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState('');
+  const [agreementTitle, setAgreementTitle] = useState('TankerSeva Partner Agreement');
+  const [agreementSubtitle, setAgreementSubtitle] = useState(
+    'B2B / Scheduled Water Tanker Supply Contract'
+  );
+  const [agreementClause1, setAgreementClause1] = useState(
+    'Supplier guarantees clean, uncontaminated water matching the booked tanker capacity on every trip.'
+  );
+  const [agreementClause2, setAgreementClause2] = useState(
+    'Tanker must arrive within the assigned slot with live GPS tracking enabled and Gate PIN verification at delivery.'
+  );
+  const [agreementClause3, setAgreementClause3] = useState(
+    'Payouts are settled as per TankerSeva B2B settlement cycles to the partner verified bank account after delivery confirmation.'
+  );
+  const [agreementClause4, setAgreementClause4] = useState(
+    'Repeated delays, unapproved cancellations, or quality disputes may result in bid cancellation or penalty under Admin review.'
+  );
+  const [agreementHindiNote, setAgreementHindiNote] = useState(
+    'बोली (Bid) लगाने से पहले इस एग्रीमेंट की सभी शर्तों (समय पर डिलीवरी, सही पानी की गुणवत्ता, और गेट पिन वेरिफिकेशन) को पढ़ना और सहमत होना अनिवार्य है।'
+  );
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -733,6 +752,13 @@ export function SettingsAdminPage() {
       if (typeof s.invoiceGstin === 'string') setInvoiceGstin(s.invoiceGstin);
       if (typeof s.invoicePan === 'string') setInvoicePan(s.invoicePan);
       if (typeof s.invoiceSupportEmail === 'string') setInvoiceSupportEmail(s.invoiceSupportEmail);
+      if (typeof s.agreementTitle === 'string') setAgreementTitle(s.agreementTitle);
+      if (typeof s.agreementSubtitle === 'string') setAgreementSubtitle(s.agreementSubtitle);
+      if (typeof s.agreementClause1 === 'string') setAgreementClause1(s.agreementClause1);
+      if (typeof s.agreementClause2 === 'string') setAgreementClause2(s.agreementClause2);
+      if (typeof s.agreementClause3 === 'string') setAgreementClause3(s.agreementClause3);
+      if (typeof s.agreementClause4 === 'string') setAgreementClause4(s.agreementClause4);
+      if (typeof s.agreementHindiNote === 'string') setAgreementHindiNote(s.agreementHindiNote);
       if (typeof s.invoiceSupportPhone === 'string') setInvoiceSupportPhone(s.invoiceSupportPhone);
       if (typeof s.invoiceWebsite === 'string') setInvoiceWebsite(s.invoiceWebsite);
       if (typeof s.invoiceAddress === 'string') setInvoiceAddress(s.invoiceAddress);
@@ -796,6 +822,14 @@ export function SettingsAdminPage() {
         invoiceQrUrl: invoiceQrUrl.trim(),
         invoiceShowQr,
         invoiceDeclaration: invoiceDeclaration.trim(),
+
+        agreementTitle: agreementTitle.trim(),
+        agreementSubtitle: agreementSubtitle.trim(),
+        agreementClause1: agreementClause1.trim(),
+        agreementClause2: agreementClause2.trim(),
+        agreementClause3: agreementClause3.trim(),
+        agreementClause4: agreementClause4.trim(),
+        agreementHindiNote: agreementHindiNote.trim(),
 
         paymentGatewayProvider: paymentProvider,
         cashfreeEnv,
@@ -999,6 +1033,48 @@ export function SettingsAdminPage() {
           <div className="sm:col-span-2 lg:col-span-4">
             <label className="text-xs font-semibold text-slate-600">Declaration / Terms Text</label>
             <textarea rows={2} value={invoiceDeclaration} onChange={(e) => setInvoiceDeclaration(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      {/* Dynamic B2B / Bid Supply Agreement Template */}
+      <div className="space-y-4 rounded-2xl border border-[#E2EAE6] bg-white p-6 shadow-card">
+        <div>
+          <h2 className="text-base font-extrabold text-[#0F172A]">
+            Dynamic B2B &amp; Bid Supply Agreement Template
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            All B2B contract &amp; bid agreement PDFs in the Supplier App render these live terms alongside each bid&apos;s details.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Agreement Title</label>
+            <input value={agreementTitle} onChange={(e) => setAgreementTitle(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Agreement Subtitle</label>
+            <input value={agreementSubtitle} onChange={(e) => setAgreementSubtitle(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Clause 2.1 (Water Quality &amp; Quantity)</label>
+            <textarea rows={2} value={agreementClause1} onChange={(e) => setAgreementClause1(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Clause 2.2 (Punctuality &amp; GPS Tracking)</label>
+            <textarea rows={2} value={agreementClause2} onChange={(e) => setAgreementClause2(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Clause 2.3 (Payment &amp; Settlement)</label>
+            <textarea rows={2} value={agreementClause3} onChange={(e) => setAgreementClause3(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Clause 2.4 (Compliance &amp; Penalty)</label>
+            <textarea rows={2} value={agreementClause4} onChange={(e) => setAgreementClause4(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-slate-600">Hindi Terms Note</label>
+            <textarea rows={2} value={agreementHindiNote} onChange={(e) => setAgreementHindiNote(e.target.value)} className="mt-1 w-full rounded-xl px-3 py-2 text-xs" />
           </div>
         </div>
       </div>

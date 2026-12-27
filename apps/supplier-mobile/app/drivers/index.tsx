@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Platform,
   Pressable,
@@ -138,12 +139,16 @@ export default function DriversManagementScreen() {
               <Pressable style={styles.backBtn} onPress={() => router.back()}>
                 <Ionicons name="arrow-back" size={21} color={COLORS.navy} />
               </Pressable>
-              <Text style={styles.brandCenter}>TankerSeva Drivers</Text>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 154, height: 42 }}
+                resizeMode="contain"
+              />
               <Pressable
                 style={styles.backBtn}
                 onPress={() => router.push('/(tabs)/fleet')}
               >
-                <MaterialCommunityIcons name="tanker-truck" size={20} color={COLORS.surface} />
+                <MaterialCommunityIcons name="tanker-truck" size={20} color={COLORS.navy} />
               </Pressable>
             </View>
 
@@ -421,10 +426,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandCenter: { fontSize: 16, fontWeight: '800', color: COLORS.sand },
+  brandCenter: { fontSize: 16, fontWeight: '800', color: COLORS.navy },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pageTitle: { fontSize: 24, fontWeight: '900', color: COLORS.surface, letterSpacing: -0.4 },
-  pageSubtitle: { fontSize: 12.5, color: COLORS.sand, marginTop: 2 },
+  pageTitle: { fontSize: 24, fontWeight: '900', color: COLORS.navy, letterSpacing: -0.4 },
+  pageSubtitle: { fontSize: 12.5, color: '#334155', fontWeight: '600', marginTop: 2 },
   addPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',

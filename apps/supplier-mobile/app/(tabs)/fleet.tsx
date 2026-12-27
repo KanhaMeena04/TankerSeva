@@ -321,6 +321,11 @@ export default function SupplierFleetScreen() {
                             >
                               {driver ? driver.name : 'Not Assigned'}
                             </Text>
+                            {driver?.mobile ? (
+                              <Text style={{ color: COLORS.muted, fontSize: 12 }}>
+                                {` · ${driver.mobile}`}
+                              </Text>
+                            ) : null}
                           </Text>
                         </View>
                       </View>

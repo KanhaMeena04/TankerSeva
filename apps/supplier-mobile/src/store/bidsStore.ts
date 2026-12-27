@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { supplierHttpClient } from '../services/api';
 
 export type OpportunityKind = 'CONTRACT' | 'SCHEDULED';
-export type ContractCategory = 'SOCIETY' | 'HOSPITAL' | 'INDUSTRY' | 'EVENT';
+export type ContractCategory = 'SOCIETY' | 'HOSPITAL' | 'INDUSTRY' | 'EVENT' | 'OTHER';
 export type BidStatus = 'PENDING' | 'WON' | 'LOST';
 
 export interface OpportunityRecord {

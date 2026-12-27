@@ -240,6 +240,16 @@ export function createTankerSevaApi(client: HttpClient) {
         ),
       updateProfile: (body: { ownerName?: string; businessName?: string }) =>
         client.patch<SupplierProfileDTO>('/suppliers/profile', body),
+      getAgreementTemplate: () =>
+        client.get<{
+          agreementTitle: string;
+          agreementSubtitle: string;
+          agreementClause1: string;
+          agreementClause2: string;
+          agreementClause3: string;
+          agreementClause4: string;
+          agreementHindiNote: string;
+        }>('/suppliers/agreement-template'),
       uploadDocument: (body: {
         documentType: string;
         documentNumber?: string;

@@ -32,8 +32,6 @@ interface PhotoState {
 
 const WATER_OPTIONS: Array<{ key: WaterCat; label: string }> = [
   { key: ITEM_WATER_CATEGORIES.STANDARD, label: 'Standard' },
-  { key: ITEM_WATER_CATEGORIES.DRINKING, label: 'Drinking' },
-  { key: ITEM_WATER_CATEGORIES.NON_DRINKING, label: 'Non-Drinking' },
 ];
 
 const CAPACITY_PRESETS = Array.from(new Set([...TANKER_CAPACITY_LITERS, 8000, 12000, 16000])).sort(

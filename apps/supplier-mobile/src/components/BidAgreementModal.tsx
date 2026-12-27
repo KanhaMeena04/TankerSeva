@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Modal,
@@ -9,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { supplierApi } from '../services/api';
 import type { OpportunityRecord } from '../store/bidsStore';
 import { COLORS } from '../theme/colors';
 import { formatInrCompact } from '../utils/bookingUi';
@@ -30,7 +32,34 @@ export function BidAgreementModal({
 }: BidAgreementModalProps) {
   const [localChecked, setLocalChecked] = useState(agreed);
 
+  const { data: tplRes } = useQuery({
+    queryKey: ['supplier-agreement-template'],
+    queryFn: () => supplierApi.suppliers.getAgreementTemplate(),
+    enabled: visible,
+    staleTime: 60_000,
+  });
+
   if (!visible || !opportunity) return null;
+
+  const tpl = tplRes?.data;
+  const agreementTitle = tpl?.agreementTitle || 'TankerSeva Partner Agreement';
+  const agreementSubtitle =
+    tpl?.agreementSubtitle || 'B2B / Scheduled Water Tanker Supply Contract';
+  const clause1 =
+    tpl?.agreementClause1 ||
+    `Supplier guarantees clean, uncontaminated water matching the booked tanker capacity (${opportunity.capacityLiters.toLocaleString('en-IN')} L) on every trip.`;
+  const clause2 =
+    tpl?.agreementClause2 ||
+    `Tanker must arrive within the assigned slot (${opportunity.deliveryTimeLabel}) with live GPS tracking enabled and Gate PIN verification at delivery.`;
+  const clause3 =
+    tpl?.agreementClause3 ||
+    "Payouts are settled as per TankerSeva B2B settlement cycles to the partner's verified bank account after delivery confirmation.";
+  const clause4 =
+    tpl?.agreementClause4 ||
+    'Repeated delays, unapproved cancellations, or quality disputes may result in bid cancellation or penalty under Admin review.';
+  const hindiNote =
+    tpl?.agreementHindiNote ||
+    'बोली (Bid) लगाने से पहले इस एग्रीमेंट की सभी शर्तों (समय पर डिलीवरी, सही पानी की गुणवत्ता, और गेट पिन वेरिफिकेशन) को पढ़ना और सहमत होना अनिवार्य है।';
 
   const checked = agreed || localChecked;
   const rate = formatInrCompact(opportunity.expectedRateMinor);
@@ -68,10 +97,8 @@ export function BidAgreementModal({
             <View style={styles.a4Page}>
               <View style={styles.a4Header}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.brandTitle}>TankerSeva Partner Agreement</Text>
-                  <Text style={styles.brandSub}>
-                    B2B / Scheduled Water Tanker Supply Contract
-                  </Text>
+                  <Text style={styles.brandTitle}>{agreementTitle}</Text>
+                  <Text style={styles.brandSub}>{agreementSubtitle}</Text>
                 </View>
                 <View style={styles.refPill}>
                   <Text style={styles.refPillText}>{opportunity.contractNumber}</Text>
@@ -114,29 +141,25 @@ export function BidAgreementModal({
               <Text style={styles.secHeading}>2. Supplier Terms &amp; Commitments</Text>
               <Text style={styles.clause}>
                 <Text style={styles.clauseBold}>2.1 Water Quality &amp; Quantity: </Text>
-                Supplier guarantees clean, uncontaminated water matching the booked tanker capacity (
-                {opportunity.capacityLiters.toLocaleString('en-IN')} L) on every trip.
+                {clause1}
               </Text>
               <Text style={styles.clause}>
                 <Text style={styles.clauseBold}>2.2 Punctuality &amp; GPS Tracking: </Text>
-                Tanker must arrive within the assigned slot ({opportunity.deliveryTimeLabel}) with
-                live GPS tracking enabled and Gate PIN verification at delivery.
+                {clause2}
               </Text>
               <Text style={styles.clause}>
                 <Text style={styles.clauseBold}>2.3 Payment &amp; Settlement: </Text>
-                Payouts are settled as per TankerSeva B2B settlement cycles to the partner&apos;s
-                verified bank account after delivery confirmation.
+                {clause3}
               </Text>
               <Text style={styles.clause}>
                 <Text style={styles.clauseBold}>2.4 Compliance &amp; Penalty: </Text>
-                Repeated delays, unapproved cancellations, or quality disputes may result in bid
-                cancellation or penalty under Admin review.
+                {clause4}
               </Text>
 
               <View style={styles.hindiBox}>
                 <Text style={styles.hindiText}>
                   <Text style={{ fontWeight: '800' }}>नियम एवं शर्तें (Hindi): </Text>
-                  बोली (Bid) लगाने से पहले इस एग्रीमेंट की सभी शर्तों (समय पर डिलीवरी, सही पानी की गुणवत्ता, और गेट पिन वेरिफिकेशन) को पढ़ना और सहमत होना अनिवार्य है।
+                  {hindiNote}
                 </Text>
               </View>
             </View>

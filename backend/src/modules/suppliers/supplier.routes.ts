@@ -40,6 +40,7 @@ import {
   getSupplierDashboardMetrics,
   onboardSupplier,
 } from './supplier.service.js';
+import { getBidAgreementConfig } from '../admin/settings.service.js';
 import { supplierV2Router } from './supplierV2.routes.js';
 
 export const supplierRouter = Router();
@@ -59,6 +60,19 @@ supplierRouter.post(
         ...req.body,
       });
       sendSuccess(res, { ...profile.toObject(), id: String(profile._id) }, 'Supplier registered', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
+  '/suppliers/agreement-template',
+  authenticate,
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const cfg = await getBidAgreementConfig();
+      sendSuccess(res, cfg);
     } catch (err) {
       next(err);
     }
