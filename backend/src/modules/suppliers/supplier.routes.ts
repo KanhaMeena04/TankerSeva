@@ -589,10 +589,12 @@ supplierRouter.get(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const items = await BookingItemModel.find({ assignedDriverId: req.actor!.driverId })
-        .populate(
-          'bookingId',
-          'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress totalAmountMinor createdAt'
-        )
+        .populate({
+          path: 'bookingId',
+          select:
+            'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress deliveryLocation totalAmountMinor customerId createdAt',
+          populate: { path: 'customerId', select: 'name mobile' },
+        })
         .sort({ createdAt: -1 })
         .lean();
 
