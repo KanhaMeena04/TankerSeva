@@ -113,7 +113,7 @@ export function CustomerLoginSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.kbWrap}
         >
           <Pressable style={styles.sheet} onPress={() => {}}>
@@ -128,8 +128,9 @@ export function CustomerLoginSheet({
             </View>
 
             <ScrollView
-              contentContainerStyle={styles.body}
+              contentContainerStyle={[styles.body, { paddingBottom: 18 }]}
               keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets
               showsVerticalScrollIndicator={false}
             >
               <Text style={styles.label}>Full Name (for new users)</Text>

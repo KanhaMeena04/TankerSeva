@@ -722,22 +722,25 @@ export default function CustomerProfileScreen() {
                         value={addrHouse}
                         onChangeText={setAddrHouse}
                         placeholder="Flat / House / Society *"
-                        style={styles.input}
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.input, { color: '#0F172A' }]}
                       />
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         <TextInput
                           value={addrLocality}
                           onChangeText={setAddrLocality}
                           placeholder="Area / Locality"
-                          style={[styles.input, { flex: 1.2 }]}
+                          placeholderTextColor="#94A3B8"
+                          style={[styles.input, { flex: 1.2, color: '#0F172A' }]}
                         />
                         <TextInput
                           value={addrPincode}
                           onChangeText={setAddrPincode}
                           placeholder="Pincode"
+                          placeholderTextColor="#94A3B8"
                           keyboardType="number-pad"
                           maxLength={6}
-                          style={[styles.input, { flex: 0.8 }]}
+                          style={[styles.input, { flex: 0.8, color: '#0F172A' }]}
                         />
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -745,15 +748,17 @@ export default function CustomerProfileScreen() {
                           value={addrName}
                           onChangeText={setAddrName}
                           placeholder="Contact Name *"
-                          style={[styles.input, { flex: 1 }]}
+                          placeholderTextColor="#94A3B8"
+                          style={[styles.input, { flex: 1, color: '#0F172A' }]}
                         />
                         <TextInput
                           value={addrMobile}
                           onChangeText={setAddrMobile}
                           placeholder="10-digit Mobile *"
+                          placeholderTextColor="#94A3B8"
                           keyboardType="phone-pad"
                           maxLength={13}
-                          style={[styles.input, { flex: 1 }]}
+                          style={[styles.input, { flex: 1, color: '#0F172A' }]}
                         />
                       </View>
                       <Pressable

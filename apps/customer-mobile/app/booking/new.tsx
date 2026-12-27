@@ -1428,7 +1428,8 @@ export default function NewMobileBookingScreen() {
                 value={draftContactName}
                 onChangeText={setDraftContactName}
                 placeholder="Full Name"
-                style={styles.formInput}
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
               />
 
               <Text style={styles.formFieldLabel}>10-digit mobile number *</Text>
@@ -1438,23 +1439,28 @@ export default function NewMobileBookingScreen() {
                 keyboardType="phone-pad"
                 maxLength={13}
                 placeholder="10-digit mobile number"
-                style={styles.formInput}
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
               />
 
+              <Text style={styles.formFieldLabel}>Alternate phone number (Optional)</Text>
               <TextInput
                 value={draftAltMobile}
                 onChangeText={setDraftAltMobile}
                 keyboardType="phone-pad"
                 maxLength={13}
                 placeholder="Alternate phone number (Optional)"
-                style={styles.formInput}
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
               />
 
+              <Text style={styles.formFieldLabel}>Gate / Parking / Road Instructions (Optional)</Text>
               <TextInput
                 value={draftInstructions}
                 onChangeText={setDraftInstructions}
                 placeholder="Gate / parking / road width instructions (Optional)"
-                style={styles.formInput}
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
               />
 
               <Text style={styles.formFieldLabel}>Type of address</Text>

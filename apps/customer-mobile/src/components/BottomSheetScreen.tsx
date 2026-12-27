@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface BottomSheetScreenProps {
   title: string;
@@ -25,18 +25,14 @@ export function BottomSheetScreen({
   children,
   footer,
 }: BottomSheetScreenProps) {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View style={styles.backdrop}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.kbWrap}
       >
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <View style={styles.handle} />
+        <View style={styles.mainContainer}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title} numberOfLines={1}>
@@ -58,54 +54,43 @@ export function BottomSheetScreen({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  safe: {
     flex: 1,
-    backgroundColor: 'rgba(18, 52, 86, 0.48)',
-    justifyContent: 'flex-end',
+    backgroundColor: '#F2FAFD',
   },
   kbWrap: {
-    width: '100%',
-    maxHeight: '92%',
+    flex: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
-  sheet: {
+  mainContainer: {
+    flex: 1,
     width: '100%',
-    maxHeight: '100%',
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderTopWidth: 2,
-    borderLeftWidth: 1.5,
-    borderRightWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1.5,
     borderColor: '#123456',
     overflow: 'hidden',
     shadowColor: '#123456',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    elevation: 16,
-  },
-  handle: {
-    width: 42,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: '#94A3B8',
-    alignSelf: 'center',
-    marginTop: 10,
-    marginBottom: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 6,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
   },
   title: {
     fontSize: 17,
@@ -127,7 +112,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: {
-    flexShrink: 1,
+    flex: 1,
+    minHeight: 0,
   },
   footer: {
     borderTopWidth: 1,
