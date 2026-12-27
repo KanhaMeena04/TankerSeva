@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -12,8 +11,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { customerApi } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
 
@@ -152,20 +151,17 @@ export default function AvailableTankersScreen() {
         : 'Scheduled';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-        <View style={styles.topBar}>
-          <Pressable style={styles.iconBtn} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={20} color={COLORS.primary} />
-          </Pressable>
-          <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
-          <Pressable style={styles.iconBtn} onPress={() => router.push('/(tabs)/notifications')}>
-            <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
-          </Pressable>
-        </View>
-
-        <Text style={styles.heading}>Available Tankers</Text>
-        <Text style={styles.sub}>Choose from nearby verified suppliers</Text>
+    <BottomSheetScreen
+      title="Available Tankers"
+      subtitle="Choose from nearby verified suppliers"
+      onClose={() => router.back()}
+    >
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
 
         {/* 3 Interactive Filter Dropdowns */}
         <View style={styles.summaryStrip}>
@@ -365,7 +361,7 @@ export default function AvailableTankersScreen() {
           </View>
         </Pressable>
       </Modal>
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 

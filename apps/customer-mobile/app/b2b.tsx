@@ -7,11 +7,9 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { BottomSheetScreen } from '../src/components/BottomSheetScreen';
 import { customerHttpClient as api } from '../src/services/api';
 import { CustomerLoginSheet } from '../src/components/CustomerLoginSheet';
 import { useCustomerAuthStore } from '../src/store/authStore';
@@ -44,8 +42,16 @@ export default function B2BScreen() {
 
   const user = useCustomerAuthStore((s) => s.user);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submittedOnce, setSubmittedOnce] = useState(false);
 
   const submitEnquiry = async () => {
+    setSubmittedOnce(true);
+    setFormError(null);
+    if (!businessName.trim() || !contactPerson.trim() || mobile.replace(/\D/g, '').length < 10 || !location.trim()) {
+      setFormError('Please fill all mandatory fields (*) with a valid 10-digit mobile number.');
+      return;
+    }
     if (!user && !useCustomerAuthStore.getState().user) {
       setLoginOpen(true);
       return;
@@ -86,19 +92,16 @@ export default function B2BScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <BottomSheetScreen
+      title="Business & B2B Water"
+      subtitle="Society, Hospital, Hotel & Corporate Contracts"
+      onClose={() => router.back()}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Business & B2B Water</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Society &amp; Corporate Bulk Supply</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -147,37 +150,73 @@ export default function B2BScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          <Text style={styles.fieldLbl}>
+            Tankers Required <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             placeholder="Tankers Required (e.g. 2)"
             keyboardType="numeric"
-            style={styles.input}
+            style={[styles.input, submittedOnce && !dailyTankerCount.trim() && styles.inputError]}
             value={dailyTankerCount}
-            onChangeText={setDailyTankerCount}
+            onChangeText={(t) => {
+              setDailyTankerCount(t);
+              if (formError) setFormError(null);
+            }}
           />
+          <Text style={styles.fieldLbl}>
+            Business / Society Name <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             placeholder="Business / Society Name"
-            style={styles.input}
+            style={[styles.input, submittedOnce && !businessName.trim() && styles.inputError]}
             value={businessName}
-            onChangeText={setBusinessName}
+            onChangeText={(t) => {
+              setBusinessName(t);
+              if (formError) setFormError(null);
+            }}
           />
+          <Text style={styles.fieldLbl}>
+            Contact Person <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             placeholder="Contact Person"
-            style={styles.input}
+            style={[styles.input, submittedOnce && !contactPerson.trim() && styles.inputError]}
             value={contactPerson}
-            onChangeText={setContactPerson}
+            onChangeText={(t) => {
+              setContactPerson(t);
+              if (formError) setFormError(null);
+            }}
           />
+          <Text style={styles.fieldLbl}>
+            Mobile Number <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             placeholder="Mobile (+91...)"
-            style={styles.input}
+            keyboardType="phone-pad"
+            style={[styles.input, submittedOnce && mobile.replace(/\D/g, '').length < 10 && styles.inputError]}
             value={mobile}
-            onChangeText={setMobile}
+            onChangeText={(t) => {
+              setMobile(t);
+              if (formError) setFormError(null);
+            }}
           />
+          <Text style={styles.fieldLbl}>
+            Primary Delivery Location <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             placeholder="Primary Delivery Location"
-            style={styles.input}
+            style={[styles.input, submittedOnce && !location.trim() && styles.inputError]}
             value={location}
-            onChangeText={setLocation}
+            onChangeText={(t) => {
+              setLocation(t);
+              if (formError) setFormError(null);
+            }}
           />
+          {formError ? (
+            <View style={styles.errBanner}>
+              <Text style={styles.errBannerTxt}>{formError}</Text>
+            </View>
+          ) : null}
           <TouchableOpacity style={styles.cta} onPress={() => void submitEnquiry()}>
             <Text style={styles.ctaText}>Submit B2B Enquiry</Text>
           </TouchableOpacity>
@@ -226,7 +265,6 @@ export default function B2BScreen() {
           ))}
         </View>
       </ScrollView>
-      </KeyboardAvoidingView>
       <CustomerLoginSheet
         visible={loginOpen}
         onClose={() => setLoginOpen(false)}
@@ -234,7 +272,7 @@ export default function B2BScreen() {
         title="Login to Submit Enquiry"
         subtitle="Verify your mobile number with OTP to submit your B2B enquiry."
       />
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 
@@ -260,6 +298,17 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cardTitle: { fontSize: 16, fontWeight: '700', color: '#123456' },
+  fieldLbl: { fontSize: 12, fontWeight: '700', color: '#123456', marginBottom: -4 },
+  reqStar: { color: '#DC2626', fontWeight: '900' },
+  inputError: { borderColor: '#DC2626', borderWidth: 1.5, backgroundColor: '#FEF2F2' },
+  errBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    borderRadius: 10,
+    padding: 10,
+  },
+  errBannerTxt: { color: '#DC2626', fontSize: 12, fontWeight: '700' },
   input: {
     borderWidth: 1,
     borderColor: '#D9E8EF',

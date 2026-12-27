@@ -395,78 +395,79 @@ export default function CustomerHomeScreen() {
             ))}
           </View>
 
-        {/* Quick Actions: Instant & Schedule + Centered Society/Apartment Booking */}
-        <View style={styles.actionsRow}>
-          <Pressable
-            style={styles.actionCard}
-            onPress={() => router.push('/booking/new?type=INSTANT')}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
-              <Ionicons name="flash" size={20} color={COLORS.secondary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>Instant Booking</Text>
-              <Text style={styles.actionSub}>Get a tanker ASAP</Text>
-            </View>
-          </Pressable>
+        {/* Unified Quick Actions Container with Blue Border */}
+        <View style={styles.quickActionsContainer}>
+          <View style={styles.actionsRow}>
+            <Pressable
+              style={styles.actionCard}
+              onPress={() => router.push('/booking/new?type=INSTANT')}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
+                <Ionicons name="flash" size={20} color={COLORS.secondary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionTitle}>Instant Booking</Text>
+                <Text style={styles.actionSub}>Get a tanker ASAP</Text>
+              </View>
+            </Pressable>
 
-          <Pressable
-            style={styles.actionCard}
-            onPress={() => router.push('/booking/new?type=SCHEDULED')}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
-              <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>Schedule Booking</Text>
-              <Text style={styles.actionSub}>Book for later date</Text>
-            </View>
-          </Pressable>
-        </View>
+            <Pressable
+              style={styles.actionCard}
+              onPress={() => router.push('/booking/new?type=SCHEDULED')}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
+                <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionTitle}>Schedule Booking</Text>
+                <Text style={styles.actionSub}>Book for later date</Text>
+              </View>
+            </Pressable>
+          </View>
 
-        {/* Unified Society/Corporate & Water Plans 2-Column Row */}
-        <View style={styles.actionsRow}>
-          <Pressable
-            style={styles.actionCard}
-            onPress={() => router.push('/societies')}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
-              <Ionicons name="business-outline" size={20} color={COLORS.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>Society &amp; Corporate</Text>
-              <Text style={styles.actionSub}>Bulk, Hospitals &amp; Hotels</Text>
-            </View>
-          </Pressable>
+          <View style={styles.actionsRow}>
+            <Pressable
+              style={styles.actionCard}
+              onPress={() => router.push('/societies')}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
+                <Ionicons name="business-outline" size={20} color={COLORS.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionTitle}>Society &amp; Corporate</Text>
+                <Text style={styles.actionSub}>Bulk, Hospitals &amp; Hotels</Text>
+              </View>
+            </Pressable>
 
+            <Pressable
+              style={styles.actionCard}
+              onPress={() => router.push('/subscriptions' as never)}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
+                <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionTitle}>Water Plans</Text>
+                <Text style={styles.actionSub}>Daily, Weekly &amp; Monthly</Text>
+              </View>
+            </Pressable>
+          </View>
+
+          {/* Rapido-style Quick Bid / Offer Your Price */}
           <Pressable
-            style={styles.actionCard}
-            onPress={() => router.push('/subscriptions' as never)}
+            style={[styles.societyCenterTab, { marginBottom: 0 }]}
+            onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-              <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
+              <Ionicons name="flash-outline" size={20} color="#123456" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>Water Plans</Text>
-              <Text style={styles.actionSub}>Daily, Weekly &amp; Monthly</Text>
+              <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
+              <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
             </View>
+            <Ionicons name="chevron-forward" size={18} color="#123456" />
           </Pressable>
         </View>
-
-        {/* Rapido-style Quick Bid / Offer Your Price */}
-        <Pressable
-          style={styles.societyCenterTab}
-          onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
-        >
-          <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-            <Ionicons name="flash-outline" size={20} color="#123456" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
-            <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#123456" />
-        </Pressable>
 
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
@@ -1219,7 +1220,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bookNowText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  actionsRow: { flexDirection: 'row', gap: 10, marginTop: 6, marginBottom: 18 },
+  actionsRow: { flexDirection: 'row', gap: 10 },
+  quickActionsContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#123456',
+    padding: 10,
+    gap: 10,
+    marginTop: 6,
+    marginBottom: 18,
+  },
   actionCard: {
     flex: 1,
     flexDirection: 'row',

@@ -23,7 +23,32 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen
+            name="booking/new"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="booking/available"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="subscriptions"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="societies/index"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="quick-bid"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+          <Stack.Screen
+            name="b2b"
+            options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
+          />
+        </Stack>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

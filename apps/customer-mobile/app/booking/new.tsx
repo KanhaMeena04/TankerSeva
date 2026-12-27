@@ -13,8 +13,6 @@ import {
   Text,
   TextInput,
   View,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -23,6 +21,7 @@ import {
 } from '@tankerseva/shared-constants';
 import { formatCurrencyMinor, type SavedAddressDTO } from '@tankerseva/shared-types';
 import { AddressLocationMap } from '../../src/components/AddressLocationMap';
+import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { customerApi } from '../../src/services/api';
 import { reverseGeocodePlace, searchAddressCoordinates } from '../../src/services/geocoding';
@@ -535,19 +534,56 @@ export default function NewMobileBookingScreen() {
   const remainingPercent = aggregatedBreakdown ? Math.max(0, 100 - aggregatedBreakdown.advancePercent) : 75;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-      {/* Top Bar matching Reference Screenshots */}
-      <View style={styles.topHeader}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Confirm details</Text>
-      </View>
-
+    <BottomSheetScreen
+      title="Confirm details"
+      subtitle="Select delivery address, tanker & schedule"
+      onClose={() => router.back()}
+      footer={
+        <View style={styles.stickyFooter}>
+          <View style={styles.footerPriceCol}>
+            <Text style={styles.footerAdvHint}>
+              Advance Payable ({aggregatedBreakdown?.advancePercent ?? 25}%)
+            </Text>
+            <Text style={styles.footerTotalText}>
+              {quote ? formatCurrencyMinor(quote.advanceAmountMinor) : '--'}
+              <Text style={styles.footerSubTotal}>
+                {quote ? `  / Total ${formatCurrencyMinor(quote.totalMinor)}` : ''}
+              </Text>
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              if (!selectedAddress) {
+                Alert.alert('Address Required', 'Please add or select a delivery address first.');
+                setAddressListOpen(true);
+                return;
+              }
+              if (!quote) {
+                Alert.alert(
+                  'Price Loading',
+                  (quoteError as Error)?.message || 'Waiting for live city pricing. Please try again.'
+                );
+                return;
+              }
+              if (!user && !useCustomerAuthStore.getState().user) {
+                setLoginPopupOpen(true);
+                return;
+              }
+              createMutation.mutate();
+            }}
+            disabled={createMutation.isPending}
+            style={[
+              styles.continueBtn,
+              createMutation.isPending && { opacity: 0.55 },
+            ]}
+          >
+            <Text style={styles.continueBtnText}>
+              {createMutation.isPending ? 'Creating...' : 'Continue →'}
+            </Text>
+          </Pressable>
+        </View>
+      }
+    >
       {/* 3-Step Checkout Indicator (1 Address -> 2 Confirm details -> 3 Payment) */}
       <View style={styles.stepperBar}>
         <Pressable style={styles.stepItem} onPress={() => setAddressListOpen(true)}>
@@ -586,6 +622,8 @@ export default function NewMobileBookingScreen() {
         style={styles.page}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {/* 1. Delivering To Card (Screenshot 4) */}
         <View style={styles.card}>
@@ -1020,51 +1058,6 @@ export default function NewMobileBookingScreen() {
           </View>
         </Pressable>
       </ScrollView>
-
-      {/* Sticky Bottom Checkout Footer (Screenshots 4 & 5) */}
-      <View style={styles.stickyFooter}>
-        <View style={styles.footerPriceCol}>
-          <Text style={styles.footerAdvHint}>
-            Advance Payable ({aggregatedBreakdown?.advancePercent ?? 25}%)
-          </Text>
-          <Text style={styles.footerTotalText}>
-            {quote ? formatCurrencyMinor(quote.advanceAmountMinor) : '--'}
-            <Text style={styles.footerSubTotal}>
-              {quote ? `  / Total ${formatCurrencyMinor(quote.totalMinor)}` : ''}
-            </Text>
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => {
-            if (!selectedAddress) {
-              Alert.alert('Address Required', 'Please add or select a delivery address first.');
-              setAddressListOpen(true);
-              return;
-            }
-            if (!quote) {
-              Alert.alert(
-                'Price Loading',
-                (quoteError as Error)?.message || 'Waiting for live city pricing. Please try again.'
-              );
-              return;
-            }
-            if (!user && !useCustomerAuthStore.getState().user) {
-              setLoginPopupOpen(true);
-              return;
-            }
-            createMutation.mutate();
-          }}
-          disabled={createMutation.isPending}
-          style={[
-            styles.continueBtn,
-            createMutation.isPending && { opacity: 0.55 },
-          ]}
-        >
-          <Text style={styles.continueBtnText}>
-            {createMutation.isPending ? 'Creating...' : 'Continue →'}
-          </Text>
-        </Pressable>
-      </View>
 
       {/* ==================== MODAL 1: SELECT DELIVERY ADDRESS (Screenshot 1) ==================== */}
       <Modal
@@ -1865,8 +1858,6 @@ export default function NewMobileBookingScreen() {
           </View>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
-
       <CustomerLoginSheet
         visible={loginPopupOpen}
         onClose={() => setLoginPopupOpen(false)}
@@ -1874,7 +1865,7 @@ export default function NewMobileBookingScreen() {
         title="Login to Confirm Booking"
         subtitle="Verify your mobile number with OTP to confirm your tanker booking."
       />
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 
@@ -2223,6 +2214,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: '#123456',
     padding: 16,
     paddingBottom: 28,
   },
@@ -2443,6 +2438,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#123456',
   },
   dropdownModalTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginBottom: 12 },
   dropdownOption: {

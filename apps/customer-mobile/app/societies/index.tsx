@@ -13,8 +13,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
+import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { customerApi } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
@@ -71,6 +72,8 @@ export default function MobileSocietiesScreen() {
   const [contactPersonName, setContactPersonName] = useState('');
   const [contactPersonMobile, setContactPersonMobile] = useState('');
   const [notes, setNotes] = useState('');
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const { data: citiesRes } = useQuery({
     queryKey: ['mobile-cities'],
@@ -149,10 +152,6 @@ export default function MobileSocietiesScreen() {
 
   const submitMutation = useMutation({
     mutationFn: async () => {
-      if (!user) {
-        router.push('/(auth)/welcome?step=2&openAuth=1');
-        throw new Error('Please sign in first to submit a Society Plan request.');
-      }
       if (!activeCity) throw new Error('Select service city');
       if (societyName.trim().length < 2) throw new Error('Enter Society / Association name');
       if (fullAddress.trim().length < 5) throw new Error('Enter complete society address');
@@ -207,22 +206,18 @@ export default function MobileSocietiesScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+    <BottomSheetScreen
+      title="Societies & Bulk Plans"
+      subtitle="Priority Association Supply · Admin Approved"
+      onClose={() => router.back()}
+    >
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
-        {/* Top Header */}
-        <View style={styles.headerRow}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={20} color={COLORS.primary} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heading}>Societies &amp; Bulk Plans</Text>
-            <Text style={styles.headerSub}>Priority Association Supply · Admin Approved</Text>
-          </View>
-        </View>
 
         {/* Dynamic Hero Card */}
         <View style={styles.heroCard}>
@@ -606,10 +601,36 @@ export default function MobileSocietiesScreen() {
             style={styles.input}
           />
 
+          {formError ? (
+            <View style={styles.errBanner}>
+              <Text style={styles.errBannerTxt}>{formError}</Text>
+            </View>
+          ) : null}
+
           <Pressable
             style={[styles.ctaBtn, submitMutation.isPending && { opacity: 0.65 }]}
             disabled={submitMutation.isPending}
-            onPress={() => submitMutation.mutate()}
+            onPress={() => {
+              setFormError(null);
+              const authDigits = authorisedPersonMobile.replace(/\D/g, '');
+              const siteDigits = contactPersonMobile.replace(/\D/g, '');
+              if (
+                societyName.trim().length < 2 ||
+                fullAddress.trim().length < 5 ||
+                authorisedPersonName.trim().length < 2 ||
+                authDigits.length < 10 ||
+                contactPersonName.trim().length < 2 ||
+                siteDigits.length < 10
+              ) {
+                setFormError('Please fill all mandatory (*) society & contact fields with valid 10-digit mobiles.');
+                return;
+              }
+              if (!user && !useCustomerAuthStore.getState().user) {
+                setLoginOpen(true);
+                return;
+              }
+              submitMutation.mutate();
+            }}
           >
             <Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" />
             <Text style={styles.ctaText}>
@@ -792,7 +813,14 @@ export default function MobileSocietiesScreen() {
           </View>
         </Pressable>
       </Modal>
-    </SafeAreaView>
+      <CustomerLoginSheet
+        visible={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onAuthenticated={() => submitMutation.mutate()}
+        title="Login to Submit Society Plan"
+        subtitle="Verify your mobile number with OTP to send your request to TankerSeva Admin."
+      />
+    </BottomSheetScreen>
   );
 }
 
@@ -970,7 +998,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
-  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16 },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#123456',
+  },
+  errBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 8,
+  },
+  errBannerTxt: { color: '#DC2626', fontSize: 12, fontWeight: '700' },
   modalTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginBottom: 10 },
   modalOpt: {
     flexDirection: 'row',

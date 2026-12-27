@@ -8,8 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { BottomSheetScreen } from '../src/components/BottomSheetScreen';
 import { customerHttpClient as api } from '../src/services/api';
 import { CustomerLoginSheet } from '../src/components/CustomerLoginSheet';
 import { useCustomerAuthStore } from '../src/store/authStore';
@@ -109,18 +109,19 @@ export default function SubscriptionsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Water Subscriptions</Text>
-      </View>
-
+    <BottomSheetScreen
+      title="Water Subscriptions"
+      subtitle="Daily, Weekly & Monthly Water Plans"
+      onClose={() => router.back()}
+    >
       {loading ? (
-        <ActivityIndicator size="large" color="#123456" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color="#123456" style={{ marginVertical: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
           {activeSub && (
             <View style={styles.activeBanner}>
               <Text style={styles.activeTitle}>Active: {String(activeSub.planSnapshotName)}</Text>
@@ -217,7 +218,7 @@ export default function SubscriptionsScreen() {
         title="Login to Subscribe"
         subtitle="Verify your mobile number with OTP to activate your water plan."
       />
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 

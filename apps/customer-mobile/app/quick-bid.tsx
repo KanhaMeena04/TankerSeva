@@ -2,9 +2,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,9 +10,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import { BottomSheetScreen } from '../src/components/BottomSheetScreen';
 import { customerApi, customerHttpClient as api } from '../src/services/api';
 
 const SIZES = [
@@ -32,6 +30,7 @@ export default function QuickBidScreen() {
   const [capacity, setCapacity] = useState(6000);
   const [offeredPrice, setOfferedPrice] = useState('1450');
   const [searching, setSearching] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [searchingModal, setSearchingModal] = useState<{
     open: boolean;
     bookingCode: string;
@@ -45,17 +44,18 @@ export default function QuickBidScreen() {
   const savedAddresses = addrRes?.data ?? [];
 
   const handleSearchTanker = async () => {
+    setFormError(null);
     if (!address.trim()) {
-      Alert.alert('Address Required', 'Please select or enter your delivery address.');
+      setFormError('Delivery address is required.');
       return;
     }
     if (bookFor === 'OTHER' && (!recipientName.trim() || recipientPhone.replace(/\D/g, '').length < 10)) {
-      Alert.alert('Recipient Required', 'Enter recipient name and 10-digit mobile number.');
+      setFormError('Enter recipient name and 10-digit mobile number.');
       return;
     }
     const priceRupees = Number(offeredPrice);
     if (!priceRupees || priceRupees < 300) {
-      Alert.alert('Invalid Price', 'Please enter a valid offer price (min ₹300).');
+      setFormError('Please enter a valid offer price (minimum ₹300).');
       return;
     }
     setSearching(true);
@@ -81,22 +81,21 @@ export default function QuickBidScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Quick Bid • Offer Your Price</Text>
-      </View>
-
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <BottomSheetScreen
+      title="Quick Bid • Offer Your Price"
+      subtitle="Set your fare & search nearby verified tankers"
+      onClose={() => router.back()}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.label}>1. Delivery Location</Text>
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.label}>
+              1. Delivery Location <Text style={styles.reqStar}>*</Text>
+            </Text>
               <TouchableOpacity onPress={() => router.push('/profile/addresses')}>
                 <Text style={styles.addNewLink}>+ Add New</Text>
               </TouchableOpacity>
@@ -190,17 +189,31 @@ export default function QuickBidScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.label}>3. Offer Your Price (₹)</Text>
+            <Text style={styles.label}>
+              3. Offer Your Price (₹) <Text style={styles.reqStar}>*</Text>
+            </Text>
             <Text style={styles.hint}>
               Set your fare — nearby verified tanker partners can accept immediately.
             </Text>
             <TextInput
-              style={styles.priceInput}
+              style={[
+                styles.priceInput,
+                formError && (!Number(offeredPrice) || Number(offeredPrice) < 300) && styles.inputError,
+              ]}
               keyboardType="numeric"
               value={offeredPrice}
-              onChangeText={setOfferedPrice}
+              onChangeText={(t) => {
+                setOfferedPrice(t);
+                if (formError) setFormError(null);
+              }}
             />
           </View>
+
+          {formError ? (
+            <View style={styles.errBanner}>
+              <Text style={styles.errBannerTxt}>{formError}</Text>
+            </View>
+          ) : null}
 
           <TouchableOpacity
             style={styles.searchBtn}
@@ -214,7 +227,6 @@ export default function QuickBidScreen() {
             )}
           </TouchableOpacity>
         </ScrollView>
-      </KeyboardAvoidingView>
 
       <Modal visible={searchingModal.open} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -237,7 +249,7 @@ export default function QuickBidScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </BottomSheetScreen>
   );
 }
 
@@ -273,6 +285,16 @@ const styles = StyleSheet.create({
   addrChipActive: { backgroundColor: '#123456', borderColor: '#123456' },
   addrChipText: { fontSize: 12, fontWeight: '700', color: '#123456' },
   label: { fontSize: 15, fontWeight: '700', color: '#123456' },
+  reqStar: { color: '#DC2626', fontWeight: '900' },
+  inputError: { borderColor: '#DC2626', borderWidth: 1.5, backgroundColor: '#FEF2F2' },
+  errBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    borderRadius: 10,
+    padding: 10,
+  },
+  errBannerTxt: { color: '#DC2626', fontSize: 12.5, fontWeight: '700' },
   hint: { fontSize: 12, color: '#64748B', marginBottom: 10 },
   input: {
     borderWidth: 1,
