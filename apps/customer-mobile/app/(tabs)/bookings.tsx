@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
   Alert,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,7 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { API_BASE_URL, customerApi, customerHttpClient as api } from '../../src/services/api';
+import { InvoiceViewerModal } from '../../src/components/InvoiceViewerModal';
+import { customerApi, customerHttpClient as api } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -37,14 +37,14 @@ export default function CustomerBookingsTabScreen() {
   const user = useCustomerAuthStore((s) => s.user);
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [invoicePath, setInvoicePath] = useState<string | null>(null);
 
   const handleOpenInvoice = async (bookingId: string) => {
     try {
       setBusyId(bookingId);
       const res = await api.get<{ invoiceUrl: string }>(`/payments/booking-invoice/${bookingId}`);
       if (res?.data?.invoiceUrl) {
-        const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-        await Linking.openURL(`${origin}${res.data.invoiceUrl}`);
+        setInvoicePath(res.data.invoiceUrl);
       }
     } catch (err) {
       Alert.alert('Invoice', err instanceof Error ? err.message : 'Unable to open invoice');
@@ -317,6 +317,7 @@ export default function CustomerBookingsTabScreen() {
         </View>
       </ScrollView>
       </View>
+      <InvoiceViewerModal invoicePath={invoicePath} onClose={() => setInvoicePath(null)} />
     </SafeAreaView>
   );
 }

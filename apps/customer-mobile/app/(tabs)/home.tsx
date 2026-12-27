@@ -626,11 +626,11 @@ export default function CustomerHomeScreen() {
               )
               .map((pick) => (
               <View key={pick.title + pick.tag} style={styles.pickCard}>
-                <View style={[styles.pickTopVisual, { backgroundColor: '#F2FAFD', padding: 8 }]}>
+                <View style={[styles.pickTopVisual, { backgroundColor: '#FFFFFF', padding: 0, overflow: 'hidden' }]}>
                   <Image
                     source={require('../../assets/spl1 copy.png')}
                     style={{ width: '100%', height: '100%' }}
-                    resizeMode="contain"
+                    resizeMode="cover"
                   />
                   <View style={styles.pickTag}>
                     <Text style={styles.pickTagText}>{pick.tag}</Text>
@@ -1276,10 +1276,9 @@ const styles = StyleSheet.create({
   },
   claimBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   offerRightVisual: {
-    width: 112,
-    height: 112,
-    borderRadius: 18,
-    backgroundColor: COLORS.sand,
+    width: 122,
+    height: 118,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1545,16 +1544,17 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   pickTopVisual: {
-    height: 90,
-    backgroundColor: COLORS.primary,
+    height: 116,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 10,
+    padding: 0,
+    overflow: 'hidden',
   },
   pickTag: {
     position: 'absolute',
     top: 8,
-    left: 8,
+    right: 8,
     backgroundColor: COLORS.secondary,
     borderRadius: 999,
     paddingHorizontal: 8,

@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -21,8 +20,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
+import { InvoiceViewerModal } from '../../src/components/InvoiceViewerModal';
 import {
-  API_BASE_URL,
   customerApi,
   customerHttpClient,
   mobileTokenStorage,
@@ -119,22 +118,7 @@ export default function CustomerProfileScreen() {
     queryFn: () => customerApi.notifications.list(),
     enabled: Boolean(user),
   });
-  const [previewInvoice, setPreviewInvoice] = useState<{
-    id: string;
-    invoiceNumber: string;
-    invoiceUrl?: string;
-    amountMinor: number;
-    purpose: string;
-    status: string;
-    gatewayOrderId?: string;
-    createdAt?: string;
-    booking?: {
-      bookingCode?: string;
-      capacityLiters?: number;
-      totalAmountMinor?: number;
-      addressLine?: string;
-    } | null;
-  } | null>(null);
+  const [inAppInvoiceUrl, setInAppInvoiceUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || activeSheet !== 'SUPPORT') return;
@@ -502,7 +486,7 @@ export default function CustomerProfileScreen() {
             <View style={styles.heroTankerArt}>
               <Image
                 source={require('../../assets/spl4.png')}
-                style={{ width: 64, height: 64, borderRadius: 12 }}
+                style={{ width: 84, height: 84 }}
                 resizeMode="contain"
               />
             </View>
@@ -882,21 +866,13 @@ export default function CustomerProfileScreen() {
                           <View style={[styles.sheetActionRow, { marginTop: 6 }]}>
                             <Pressable
                               style={styles.outlineMiniBtn}
-                              onPress={() =>
-                                setPreviewInvoice({
-                                  id: tx.id,
-                                  invoiceNumber: invNo,
-                                  invoiceUrl: txAny.invoiceUrl,
-                                  amountMinor: tx.amountMinor,
-                                  purpose: tx.purpose,
-                                  status: tx.status,
-                                  gatewayOrderId: tx.gatewayOrderId,
-                                  createdAt: tx.createdAt,
-                                  booking: txAny.booking,
-                                })
-                              }
+                              onPress={() => {
+                                if (txAny.invoiceUrl) {
+                                  setInAppInvoiceUrl(txAny.invoiceUrl);
+                                }
+                              }}
                             >
-                              <Text style={styles.outlineMiniTxt}>Preview Invoice</Text>
+                              <Text style={styles.outlineMiniTxt}>View A4 Invoice</Text>
                             </Pressable>
                             {txAny.invoiceUrl ? (
                               <Pressable
@@ -904,10 +880,7 @@ export default function CustomerProfileScreen() {
                                   styles.outlineMiniBtn,
                                   { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
                                 ]}
-                                onPress={() => {
-                                  const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-                                  void Linking.openURL(`${origin}${txAny.invoiceUrl}`);
-                                }}
+                                onPress={() => setInAppInvoiceUrl(txAny.invoiceUrl!)}
                               >
                                 <Text style={[styles.outlineMiniTxt, { color: '#FFFFFF' }]}>
                                   Download PDF
@@ -1250,75 +1223,10 @@ export default function CustomerProfileScreen() {
         subtitle="Verify your mobile number with OTP to view your profile, wallet & unique User ID."
       />
 
-      {/* Invoice Preview Modal */}
-      <Modal
-        visible={Boolean(previewInvoice)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPreviewInvoice(null)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(18,52,86,0.55)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 18,
-          }}
-        >
-          <View
-            style={{
-              width: '100%',
-              maxWidth: 400,
-              backgroundColor: '#FFFFFF',
-              borderRadius: 20,
-              padding: 18,
-              gap: 10,
-            }}
-          >
-            <View style={styles.rowBetween}>
-              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.primary }}>
-                Invoice {previewInvoice?.invoiceNumber}
-              </Text>
-              <Pressable onPress={() => setPreviewInvoice(null)} hitSlop={8}>
-                <Ionicons name="close" size={22} color={COLORS.primary} />
-              </Pressable>
-            </View>
-            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, gap: 6 }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.primary }}>
-                Paid Amount: {previewInvoice ? formatCurrencyMinor(previewInvoice.amountMinor) : ''}
-              </Text>
-              <Text style={styles.itemSub}>
-                Booking: #{previewInvoice?.booking?.bookingCode || '-'} (
-                {previewInvoice?.purpose || 'ADVANCE'})
-              </Text>
-              {previewInvoice?.booking?.capacityLiters ? (
-                <Text style={styles.itemSub}>
-                  Tanker: {previewInvoice.booking.capacityLiters} L · Total:{' '}
-                  {formatCurrencyMinor(previewInvoice.booking.totalAmountMinor ?? previewInvoice.amountMinor)}
-                </Text>
-              ) : null}
-              {previewInvoice?.booking?.addressLine ? (
-                <Text style={styles.itemSub}>Address: {previewInvoice.booking.addressLine}</Text>
-              ) : null}
-              <Text style={styles.itemSub}>
-                Ref: {previewInvoice?.gatewayOrderId || previewInvoice?.id}
-              </Text>
-            </View>
-            {previewInvoice?.invoiceUrl ? (
-              <Pressable
-                style={styles.sheetPrimaryBtn}
-                onPress={() => {
-                  const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-                  void Linking.openURL(`${origin}${previewInvoice.invoiceUrl}`);
-                }}
-              >
-                <Text style={styles.sheetPrimaryBtnTxt}>Download / Print Invoice PDF ↗</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
+      <InvoiceViewerModal
+        invoicePath={inAppInvoiceUrl}
+        onClose={() => setInAppInvoiceUrl(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -1399,10 +1307,9 @@ const styles = StyleSheet.create({
   },
   verifiedText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   heroTankerArt: {
-    width: 74,
-    height: 58,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    width: 84,
+    height: 84,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },

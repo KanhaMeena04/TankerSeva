@@ -312,7 +312,7 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
           .join(', ')
       : '-';
     const playStoreUrl = 'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
-    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(playStoreUrl)}`;
+    const qrSrc = `https://quickchart.io/qr?size=110&text=${encodeURIComponent(playStoreUrl)}`;
 
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -325,8 +325,11 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>TankerSeva Invoice ${invoiceNo}</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #F4F7FA; margin: 0; padding: 18px; color: #123456; }
-  .card { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: #F4F7FA; margin: 0; padding: 12px; color: #123456; }
+  .card { width: 100%; max-width: 794px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); }
+  .tableWrap { width: 100%; overflow-x: auto; }
   .orig { font-size: 10px; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #123456; padding-bottom: 14px; gap: 16px; flex-wrap: wrap; }
   .brandWrap { display: flex; align-items: center; gap: 12px; }
@@ -397,6 +400,7 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
       </div>
     </div>
 
+    <div class="tableWrap">
     <table>
       <thead>
         <tr>
@@ -425,6 +429,7 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
         </tr>
       </tbody>
     </table>
+    </div>
 
     <div class="bottomGrid">
       <div class="bankBox">

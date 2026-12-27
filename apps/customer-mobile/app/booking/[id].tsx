@@ -18,8 +18,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
+import { InvoiceViewerModal } from '../../src/components/InvoiceViewerModal';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
-import { API_BASE_URL, customerApi, customerHttpClient as api } from '../../src/services/api';
+import { customerApi, customerHttpClient as api } from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -33,6 +34,7 @@ export default function MobileBookingDetailScreen() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [reviewedItemIds, setReviewedItemIds] = useState<Record<string, boolean>>({});
+  const [invoicePath, setInvoicePath] = useState<string | null>(null);
   const [showAmountDetails, setShowAmountDetails] = useState(false);
   const [openMethod, setOpenMethod] = useState<PaySection>('UPI');
   const [defaultMethod, setDefaultMethod] = useState<PaySection>('UPI');
@@ -893,8 +895,7 @@ export default function MobileBookingDetailScreen() {
                     `/payments/booking-invoice/${booking.id}`
                   );
                   if (res?.data?.invoiceUrl) {
-                    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-                    await Linking.openURL(`${origin}${res.data.invoiceUrl}`);
+                    setInvoicePath(res.data.invoiceUrl);
                   }
                 } catch (err) {
                   Alert.alert('Invoice', err instanceof Error ? err.message : 'Unable to open invoice');
@@ -1021,6 +1022,7 @@ export default function MobileBookingDetailScreen() {
           )}
         </View>
       </ScrollView>
+      <InvoiceViewerModal invoicePath={invoicePath} onClose={() => setInvoicePath(null)} />
     </BottomSheetScreen>
   );
 }

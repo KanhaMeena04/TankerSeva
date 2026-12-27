@@ -234,11 +234,11 @@ export default function AvailableTankersScreen() {
             </View>
 
             <View style={styles.cardBody}>
-              <View style={[styles.thumb, { backgroundColor: '#F2FAFD', padding: 4 }]}>
+              <View style={[styles.thumb, { backgroundColor: '#FFFFFF', padding: 0, overflow: 'hidden' }]}>
                 <Image
                   source={require('../../assets/spl1 copy.png')}
                   style={{ width: '100%', height: '100%' }}
-                  resizeMode="contain"
+                  resizeMode="cover"
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -460,12 +460,13 @@ const styles = StyleSheet.create({
   availText: { color: '#123456', fontSize: 10, fontWeight: '800' },
   cardBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: {
-    width: 66,
-    height: 66,
+    width: 88,
+    height: 88,
     borderRadius: 14,
-    backgroundColor: COLORS.sand,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   metaText: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
