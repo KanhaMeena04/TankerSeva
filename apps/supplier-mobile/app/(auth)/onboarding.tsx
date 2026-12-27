@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -129,6 +130,8 @@ export default function SupplierOnboardingScreen() {
   const [zoneId, setZoneId] = useState('');
   const [pincode, setPincode] = useState('');
   const [personalError, setPersonalError] = useState<string | null>(null);
+  const [mobileAlreadyRegistered, setMobileAlreadyRegistered] = useState(false);
+  const [checkingMobile, setCheckingMobile] = useState(false);
   const [fetchingLocation, setFetchingLocation] = useState(false);
 
   const ownerName = useMemo(
@@ -389,6 +392,8 @@ export default function SupplierOnboardingScreen() {
   const isPersonalComplete =
     firstName.trim().length >= 2 &&
     isMobileValid &&
+    !mobileAlreadyRegistered &&
+    !checkingMobile &&
     isLoginPinValid &&
     businessName.trim().length >= 2 &&
     businessAddress.trim().length >= 5 &&
@@ -435,6 +440,10 @@ export default function SupplierOnboardingScreen() {
     }
     if (!isMobileValid) {
       setPersonalError('Please enter a valid 10-digit mobile number.');
+      return false;
+    }
+    if (mobileAlreadyRegistered) {
+      setPersonalError('Mobile number already registered. Please try to login.');
       return false;
     }
     if (!isLoginPinValid) {
@@ -812,10 +821,66 @@ export default function SupplierOnboardingScreen() {
     },
   });
 
-  const handleFooterSubmit = () => {
+  useEffect(() => {
+    if (user?.mobile || !isMobileValid) {
+      setMobileAlreadyRegistered(false);
+      setCheckingMobile(false);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        setCheckingMobile(true);
+        const res = await supplierApi.auth.checkMobile({
+          mobile: normalizeMobile(mobile),
+          role: 'SUPPLIER_OWNER',
+        });
+        if (!active) return;
+        const registered = Boolean(res.data?.registered);
+        setMobileAlreadyRegistered(registered);
+        if (registered) {
+          setPersonalError('Mobile number already registered. Please try to login.');
+        } else {
+          setPersonalError((prev) =>
+            prev && prev.includes('already registered') ? null : prev
+          );
+        }
+      } catch {
+        // Ignore transient network errors during live check; submit will still validate
+      } finally {
+        if (active) setCheckingMobile(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [mobile, isMobileValid, user?.mobile]);
+
+  const handleFooterSubmit = async () => {
     setSubmitError(null);
     if (step === 'PERSONAL') {
-      if (validatePersonal()) setStep('KYC');
+      if (!validatePersonal()) return;
+      if (!user?.mobile) {
+        try {
+          setCheckingMobile(true);
+          const res = await supplierApi.auth.checkMobile({
+            mobile: normalizeMobile(mobile),
+            role: 'SUPPLIER_OWNER',
+          });
+          if (res.data?.registered) {
+            setMobileAlreadyRegistered(true);
+            setPersonalError('Mobile number already registered. Please try to login.');
+            return;
+          }
+        } catch {
+          // Proceed if check endpoint is temporarily unreachable
+        } finally {
+          setCheckingMobile(false);
+        }
+      }
+      setStep('KYC');
     } else if (step === 'KYC') {
       if (validateKyc()) setStep('TANKERS');
     } else if (step === 'TANKERS') {
@@ -1129,10 +1194,10 @@ export default function SupplierOnboardingScreen() {
                         style={[
                           styles.inputWithIcon,
                           mobile.length > 0 &&
-                            (isMobileValid
-                              ? styles.inputBorderSuccess
-                              : styles.inputBorderError),
-                          { marginBottom: 14 },
+                            (mobileAlreadyRegistered || !isMobileValid
+                              ? styles.inputBorderError
+                              : styles.inputBorderSuccess),
+                          { marginBottom: mobileAlreadyRegistered ? 8 : 14 },
                         ]}
                       >
                         <Text style={{ fontSize: 13.5, fontWeight: '700', color: SHEET_COLORS.title }}>
@@ -1142,22 +1207,72 @@ export default function SupplierOnboardingScreen() {
                           style={styles.inputInnerFlex}
                           value={mobile}
                           editable={!user?.mobile}
-                          onChangeText={(t) =>
-                            setMobile(t.replace(/\D/g, '').slice(0, 10))
-                          }
+                          onChangeText={(t) => {
+                            setMobileAlreadyRegistered(false);
+                            setMobile(t.replace(/\D/g, '').slice(0, 10));
+                          }}
                           keyboardType="number-pad"
                           maxLength={10}
                           placeholder="Enter 10-digit mobile number"
                           placeholderTextColor={SHEET_COLORS.placeholder}
                         />
-                        {isMobileValid ? (
+                        {checkingMobile ? (
+                          <ActivityIndicator size="small" color={SHEET_COLORS.indigo} />
+                        ) : isMobileValid && !mobileAlreadyRegistered ? (
                           <Ionicons
                             name="checkmark-circle"
                             size={19}
                             color={SHEET_COLORS.success}
                           />
+                        ) : mobileAlreadyRegistered ? (
+                          <Ionicons
+                            name="alert-circle"
+                            size={19}
+                            color="#DC2626"
+                          />
                         ) : null}
                       </View>
+
+                      {mobileAlreadyRegistered ? (
+                        <View
+                          style={{
+                            backgroundColor: '#FEF2F2',
+                            borderWidth: 1,
+                            borderColor: '#FCA5A5',
+                            borderRadius: 10,
+                            padding: 10,
+                            marginBottom: 14,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              flex: 1,
+                              color: '#B91C1C',
+                              fontSize: 12.5,
+                              fontWeight: '600',
+                            }}
+                          >
+                            Mobile number already registered. Please try to login.
+                          </Text>
+                          <Pressable
+                            onPress={() => router.replace('/(auth)/login')}
+                            style={{
+                              backgroundColor: '#0C2D57',
+                              paddingHorizontal: 12,
+                              paddingVertical: 7,
+                              borderRadius: 8,
+                            }}
+                          >
+                            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+                              Login →
+                            </Text>
+                          </Pressable>
+                        </View>
+                      ) : null}
 
                       <View style={styles.whatsappCard}>
                         <View style={styles.flex}>

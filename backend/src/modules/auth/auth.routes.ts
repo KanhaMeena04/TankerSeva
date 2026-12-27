@@ -19,6 +19,7 @@ import { UserModel } from '../users/user.model.js';
 import {
   changeUserPassword,
   changeUserPin,
+  checkMobileRegistered,
   loginWithPassword,
   loginWithPin,
   mapUserToDTO,
@@ -198,6 +199,25 @@ authRouter.post(
     try {
       const result = await resetPinWithOtp(req.body);
       sendSuccess(res, result, '4-digit PIN reset successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+authRouter.post(
+  '/check-mobile',
+  authRateLimiter,
+  validateBody(
+    z.object({
+      mobile: z.string().trim().min(10).max(20),
+      role: z.enum([USER_ROLES.SUPPLIER_OWNER, USER_ROLES.DRIVER, USER_ROLES.CUSTOMER]),
+    })
+  ),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await checkMobileRegistered(req.body);
+      sendSuccess(res, result);
     } catch (err) {
       next(err);
     }

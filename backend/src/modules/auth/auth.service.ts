@@ -527,3 +527,30 @@ export async function changeUserPassword(params: {
   user.tokenVersion += 1;
   await user.save();
 }
+
+export async function checkMobileRegistered(params: {
+  mobile: string;
+  role: UserRole;
+}): Promise<{ registered: boolean }> {
+  const raw = params.mobile.trim();
+  const digits = raw.replace(/\D/g, '');
+  const candidates = new Set<string>([raw]);
+  if (/^\d{10}$/.test(digits)) {
+    candidates.add(`+91${digits}`);
+    candidates.add(`91${digits}`);
+    candidates.add(digits);
+  } else if (/^91\d{10}$/.test(digits)) {
+    candidates.add(`+${digits}`);
+    candidates.add(digits.slice(2));
+  }
+
+  const existing = await UserModel.findOne({
+    mobile: { $in: [...candidates] },
+    role: params.role,
+    isDeleted: false,
+  })
+    .select('_id')
+    .lean();
+
+  return { registered: Boolean(existing) };
+}
