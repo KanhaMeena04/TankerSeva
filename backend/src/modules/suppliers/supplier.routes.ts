@@ -514,6 +514,69 @@ supplierRouter.delete(
 );
 
 supplierRouter.get(
+  '/drivers/me/profile',
+  authenticate,
+  requireRoles(USER_ROLES.DRIVER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const driver = await DriverModel.findOne({
+        _id: req.actor!.driverId,
+        isDeleted: false,
+      })
+        .populate('assignedTankerId', 'vehicleNumber capacityLiters')
+        .lean();
+      if (!driver) throw new NotFoundError('Driver');
+
+      const owner = await SupplierProfileModel.findById(driver.supplierId)
+        .select('ownerName businessName mobile')
+        .lean();
+
+      sendSuccess(res, {
+        driver: {
+          id: String(driver._id),
+          name: driver.name,
+          mobile: driver.mobile,
+          licenceNumber: driver.licenceNumber,
+          photoUrl: driver.photoFileKey || null,
+          aadhaarPhotoUrl: driver.aadhaarPhotoFileKey || null,
+          assignedTanker: driver.assignedTankerId || null,
+        },
+        owner: owner
+          ? {
+              ownerName: owner.ownerName,
+              businessName: owner.businessName,
+              mobile: owner.mobile,
+            }
+          : null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/drivers/me/photo',
+  authenticate,
+  requireRoles(USER_ROLES.DRIVER),
+  validateBody(z.object({ photoUrl: z.string().trim().min(4).max(1000) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const photoUrl = req.body.photoUrl.trim();
+      const updated = await DriverModel.findByIdAndUpdate(
+        req.actor!.driverId,
+        { $set: { photoFileKey: photoUrl } },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('Driver');
+      sendSuccess(res, { photoUrl }, 'Driver photo updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.get(
   '/drivers/me/trips',
   authenticate,
   requireRoles(USER_ROLES.DRIVER),

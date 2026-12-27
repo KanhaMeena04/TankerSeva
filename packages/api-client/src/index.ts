@@ -307,6 +307,25 @@ export function createTankerSevaApi(client: HttpClient) {
         client.post<{ subscription: SupplierSubscriptionDTO }>('/subscriptions/subscribe', { planId }),
     },
     driver: {
+      getMyProfile: () =>
+        client.get<{
+          driver: {
+            id: string;
+            name: string;
+            mobile: string;
+            licenceNumber: string;
+            photoUrl: string | null;
+            aadhaarPhotoUrl: string | null;
+            assignedTanker: { vehicleNumber?: string; capacityLiters?: number } | null;
+          };
+          owner: {
+            ownerName: string;
+            businessName: string;
+            mobile: string;
+          } | null;
+        }>('/drivers/me/profile'),
+      updateMyPhoto: (photoUrl: string) =>
+        client.patch<{ photoUrl: string }>('/drivers/me/photo', { photoUrl }),
       listMyTrips: () => client.get<BookingItemDTO[]>('/drivers/me/trips'),
       sendLocation: (
         bookingItemId: string,
