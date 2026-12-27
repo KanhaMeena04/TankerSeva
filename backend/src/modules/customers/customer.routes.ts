@@ -13,8 +13,8 @@ import { UserModel } from '../users/user.model.js';
 import { CustomerProfileModel } from './customerProfile.model.js';
 import {
   applyCustomerReferralCode,
-  ensureCustomerCode,
   ensureCustomerReferralCode,
+  generateUniqueCustomerCode,
 } from './customerReferral.service.js';
 import { CustomerWalletTxnModel } from './customerWalletTxn.model.js';
 import { customerBusinessRouter } from './customerBusiness.routes.js';
@@ -68,9 +68,18 @@ customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, 
 
     const [referralCode, customerCode] = await Promise.all([
       profile?.referralCode ? Promise.resolve(profile.referralCode) : ensureCustomerReferralCode(req.actor!.userId),
-      profile?.customerCode
+      profile?.customerCode &&
+      !(profile.customerCode.startsWith('TSCUS') && user.name.trim().toLowerCase() !== 'customer')
         ? Promise.resolve(profile.customerCode)
-        : ensureCustomerCode(req.actor!.userId, user.name, user.mobile),
+        : (async () => {
+            const nextCode = await generateUniqueCustomerCode(user.name, user.mobile);
+            await CustomerProfileModel.findOneAndUpdate(
+              { userId: req.actor!.userId },
+              { $setOnInsert: { userId: req.actor!.userId }, $set: { customerCode: nextCode } },
+              { upsert: true }
+            );
+            return nextCode;
+          })(),
     ]);
 
     sendSuccess(res, {
@@ -133,15 +142,40 @@ customerRouter.patch(
       const user = await UserModel.findByIdAndUpdate(req.actor!.userId, queryUpdate, { new: true });
       if (!user) throw new NotFoundError('Customer');
 
+      const profileSet: Record<string, unknown> = {};
       if (req.body.avatarUrl !== undefined) {
-        await CustomerProfileModel.findOneAndUpdate(
-          { userId: req.actor!.userId },
-          { $setOnInsert: { userId: req.actor!.userId }, $set: { avatarUrl: req.body.avatarUrl } },
-          { upsert: true }
-        );
+        profileSet.avatarUrl = req.body.avatarUrl;
       }
 
-      sendSuccess(res, mapUserToDTO(user), 'Profile updated');
+      if (req.body.name) {
+        const existingProf = await CustomerProfileModel.findOne({ userId: req.actor!.userId })
+          .select('customerCode')
+          .lean();
+        if (
+          !existingProf?.customerCode ||
+          (existingProf.customerCode.startsWith('TSCUS') && user.name.trim().toLowerCase() !== 'customer')
+        ) {
+          profileSet.customerCode = await generateUniqueCustomerCode(user.name, user.mobile);
+        }
+      }
+
+      let updatedProfile = null;
+      if (Object.keys(profileSet).length > 0) {
+        updatedProfile = await CustomerProfileModel.findOneAndUpdate(
+          { userId: req.actor!.userId },
+          { $setOnInsert: { userId: req.actor!.userId }, $set: profileSet },
+          { upsert: true, new: true }
+        ).lean();
+      }
+
+      sendSuccess(
+        res,
+        {
+          ...mapUserToDTO(user),
+          ...(updatedProfile?.customerCode ? { customerCode: updatedProfile.customerCode } : {}),
+        },
+        'Profile updated'
+      );
     } catch (err) {
       next(err);
     }

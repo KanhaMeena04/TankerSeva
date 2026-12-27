@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { ApiClientError } from '@tankerseva/api-client';
 import { customerApi } from '../services/api';
 import { useCustomerAuthStore } from '../store/authStore';
@@ -33,6 +34,7 @@ export function CustomerLoginSheet({
   subtitle = 'Verify your mobile number with OTP to complete bookings & subscriptions.',
 }: CustomerLoginSheetProps) {
   const setSession = useCustomerAuthStore((s) => s.setSession);
+  const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [referralCode, setReferralCode] = useState('');
@@ -92,6 +94,8 @@ export function CustomerLoginSheet({
         ...(referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
       } as Parameters<typeof customerApi.auth.verifyOtp>[0]);
       await setSession(res.data.user, res.data.tokens.accessToken, res.data.tokens.refreshToken);
+      queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile-wallet'] });
       onClose();
       onAuthenticated?.();
     } catch (err) {

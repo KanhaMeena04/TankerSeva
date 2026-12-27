@@ -23,7 +23,6 @@ import {
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
 import {
   applyCustomerReferralCode,
-  ensureCustomerCode,
   ensureCustomerReferralCode,
   generateUniqueCustomerCode,
   generateUniqueCustomerReferralCode,
@@ -206,9 +205,29 @@ export async function verifyOtpAndAuthenticate(params: {
   } else if (user.isBlocked || !user.isActive) {
     throw new ForbiddenError('Account is suspended or blocked');
   } else if (params.role === USER_ROLES.CUSTOMER) {
+    const incomingName = params.name?.trim();
+    if (incomingName && incomingName.toLowerCase() !== 'customer' && user.name !== incomingName) {
+      user.name = incomingName;
+      await user.save();
+    }
+
     await Promise.all([
       ensureCustomerReferralCode(user._id),
-      ensureCustomerCode(user._id, user.name, user.mobile),
+      (async () => {
+        const prof = await CustomerProfileModel.findOne({ userId: user._id })
+          .select('customerCode')
+          .lean();
+        if (
+          !prof?.customerCode ||
+          (prof.customerCode.startsWith('TSCUS') && user.name.trim().toLowerCase() !== 'customer')
+        ) {
+          const nextCode = await generateUniqueCustomerCode(user.name, user.mobile);
+          await CustomerProfileModel.updateOne(
+            { userId: user._id },
+            { $set: { customerCode: nextCode } }
+          );
+        }
+      })(),
     ]).catch(() => {});
   }
 
