@@ -65,6 +65,7 @@ export default function CustomerBookingsTabScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.framedWhiteCard}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
@@ -244,13 +245,15 @@ export default function CustomerBookingsTabScreen() {
         )}
         </View>
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.gold },
-  page: { flex: 1, backgroundColor: COLORS.gold },
+  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
+  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
+  page: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { padding: 14, paddingBottom: 32 },
   mainWhiteSheet: {
     backgroundColor: '#FFFFFF',

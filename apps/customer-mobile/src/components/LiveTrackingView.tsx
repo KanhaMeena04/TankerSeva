@@ -152,6 +152,7 @@ export function LiveTrackingView({
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.framedWhiteCard}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
@@ -502,16 +503,18 @@ export function LiveTrackingView({
         </View>
         </View>
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.gold },
+  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
+  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
   mainWhiteSheet: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 12,
+    padding: 4,
     gap: 12,
   },
   unifiedTrackingBox: {

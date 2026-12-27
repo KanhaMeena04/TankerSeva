@@ -407,7 +407,8 @@ export default function CustomerProfileScreen() {
   const customerCode = pProfileExtra?.customerCode ?? '';
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.framedWhiteCard}>
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
@@ -654,6 +655,7 @@ export default function CustomerProfileScreen() {
           </Pressable>
         </View>
       </ScrollView>
+      </View>
 
       {/* ==================== BOTTOM SHEET POPUP FOR ALL PROFILE TABS ==================== */}
       <Modal
@@ -1331,8 +1333,9 @@ export default function CustomerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.primary },
-  page: { flex: 1, backgroundColor: COLORS.gold },
+  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
+  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
+  page: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingBottom: 100 },
 
   heroHeader: {

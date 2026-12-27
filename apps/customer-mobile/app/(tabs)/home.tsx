@@ -288,7 +288,8 @@ export default function CustomerHomeScreen() {
   const latestBooking = bookingsRes?.data.items?.[0];
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.framedWhiteCard}>
       <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Curved Forest Green Header (Location + Bell + Profile Avatar + Search Pill) */}
         <View style={styles.mergedHeader}>
@@ -745,6 +746,7 @@ export default function CustomerHomeScreen() {
         </View>
         </View>
       </ScrollView>
+      </View>
 
       {/* Center Filter & Sort Modal */}
       <Modal
@@ -1142,8 +1144,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 14,
   },
-  safe: { flex: 1, backgroundColor: COLORS.gold },
-  page: { flex: 1, backgroundColor: COLORS.gold },
+  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 6 },
+  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
+  page: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingBottom: 100 },
   mainWhiteSheet: {
     backgroundColor: '#FFFFFF',
