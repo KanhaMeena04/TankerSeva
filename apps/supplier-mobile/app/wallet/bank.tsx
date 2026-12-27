@@ -49,6 +49,7 @@ export default function BankDetailsScreen() {
   )?.bankDetails;
 
   const [step, setStep] = useState<Step>(1);
+  const [showAddForm, setShowAddForm] = useState(false);
   const [holderName, setHolderName] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -133,7 +134,29 @@ export default function BankDetailsScreen() {
     }, 1200);
   };
 
-  const headerTitle = step === 1 ? 'Add Bank Details' : 'Bank Verification';
+  const hasDefaultBank = Boolean(serverBank?.bankName || existingBank?.bankName);
+  const isShowingAddForm = showAddForm || !hasDefaultBank;
+
+  const handleUseDefaultBank = () => {
+    if (serverBank?.bankName && !existingBank) {
+      void saveBankAccount({
+        holderName: serverBank.accountHolderName || 'Partner',
+        bankName: serverBank.bankName,
+        accountNumber: serverBank.accountNumberMasked || '0000000000',
+        ifscCode: serverBank.ifscCode || '',
+        accountType: 'SAVINGS',
+        verifiedAt: new Date().toISOString(),
+      });
+    }
+    router.replace('/wallet/withdraw');
+  };
+
+  const headerTitle =
+    step === 1
+      ? isShowingAddForm
+        ? 'Add Bank Details'
+        : 'Payout Bank Account'
+      : 'Bank Verification';
 
   return (
     <View style={styles.root}>
@@ -162,59 +185,107 @@ export default function BankDetailsScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Default Onboarding Bank Card (if exists) */}
-        {step === 1 && serverBank?.bankName ? (
+        {/* Default Onboarding Bank Card + Use Default / Add New buttons */}
+        {step === 1 && hasDefaultBank ? (
           <View
             style={{
-              backgroundColor: '#FBF5DE',
+              backgroundColor: '#FFFFFF',
               borderWidth: 1.5,
               borderColor: COLORS.primary,
-              borderRadius: 16,
-              padding: 14,
+              borderRadius: 18,
+              padding: 16,
               marginBottom: 14,
-              flexDirection: 'row',
-              alignItems: 'center',
               gap: 12,
             }}
           >
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                backgroundColor: '#FFFFFF',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MaterialCommunityIcons name="bank" size={22} color={COLORS.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.navy }}>
-                  {serverBank.bankName}
-                </Text>
-                <View
-                  style={{
-                    backgroundColor: '#FBF5DE',
-                    borderRadius: 999,
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                  }}
-                >
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.teal }}>
-                    DEFAULT
-                  </Text>
-                </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 14,
+                  backgroundColor: '#FBF5DE',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <MaterialCommunityIcons name="bank" size={24} color={COLORS.primary} />
               </View>
-              <Text style={{ fontSize: 12, color: COLORS.muted, marginTop: 2 }}>
-                {serverBank.accountHolderName} · {serverBank.accountNumberMasked} · {serverBank.ifscCode}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '900', color: COLORS.navy }}>
+                    {serverBank?.bankName || existingBank?.bankName}
+                  </Text>
+                  <View
+                    style={{
+                      backgroundColor: '#ECFDF5',
+                      borderRadius: 999,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.teal }}>
+                      DEFAULT
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ fontSize: 12.5, color: COLORS.text, fontWeight: '600', marginTop: 3 }}>
+                  {serverBank?.accountHolderName || existingBank?.holderName}
+                </Text>
+                <Text style={{ fontSize: 12, color: COLORS.muted, marginTop: 2 }}>
+                  A/C: {serverBank?.accountNumberMasked || maskAccountNumber(existingBank?.accountNumber || '')} · IFSC: {serverBank?.ifscCode || existingBank?.ifscCode}
+                </Text>
+              </View>
             </View>
+
+            {!isShowingAddForm && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable
+                  style={{
+                    flex: 1,
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: COLORS.navy,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    gap: 6,
+                  }}
+                  onPress={handleUseDefaultBank}
+                >
+                  <Ionicons name="checkmark-circle-outline" size={17} color="#FFFFFF" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
+                    Use Default Bank
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={{
+                    flex: 1,
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: '#F8FAFC',
+                    borderWidth: 1.5,
+                    borderColor: COLORS.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    gap: 5,
+                  }}
+                  onPress={() => setShowAddForm(true)}
+                >
+                  <Ionicons name="add" size={18} color={COLORS.primary} />
+                  <Text style={{ color: COLORS.primary, fontSize: 13, fontWeight: '800' }}>
+                    Add New Bank
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         ) : null}
 
-        {/* 3-Step Progress Header */}
+        {isShowingAddForm && (
+          <>
+            {/* 3-Step Progress Header */}
         <View style={styles.stepperCard}>
           {[
             { num: 1, label: 'Bank Details' },
@@ -460,9 +531,11 @@ export default function BankDetailsScreen() {
             </View>
           </View>
         )}
+          </>
+        )}
       </ScrollView>
 
-      {step !== 2 && (
+      {step !== 2 && isShowingAddForm && (
         <SafeAreaView edges={['bottom']} style={styles.bottomBar}>
           {step === 1 ? (
             <Pressable

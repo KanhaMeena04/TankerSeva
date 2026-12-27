@@ -1,13 +1,14 @@
 import type { SettlementDTO, WalletTransactionDTO } from '@tankerseva/shared-types';
 import type { LocalWithdrawalRequest } from '../store/walletLocalStore';
 
-export type WalletPeriodKey = 'THIS_MONTH' | 'THIS_WEEK' | 'TODAY' | 'ALL_TIME';
+export type WalletPeriodKey = 'THIS_MONTH' | 'THIS_WEEK' | 'TODAY' | 'CUSTOM' | 'ALL_TIME';
 export type TxTabKey = 'EARNINGS' | 'WITHDRAWALS' | 'REQUESTS';
 
 export const WALLET_PERIOD_OPTIONS: Array<{ key: WalletPeriodKey; label: string }> = [
   { key: 'THIS_MONTH', label: 'This Month' },
   { key: 'THIS_WEEK', label: 'This Week' },
   { key: 'TODAY', label: 'Today' },
+  { key: 'CUSTOM', label: 'Custom Date' },
   { key: 'ALL_TIME', label: 'All Time' },
 ];
 
@@ -53,11 +54,19 @@ export function formatTxDate(iso?: string): string {
   return `${datePart}, ${timePart.toUpperCase()}`;
 }
 
-export function inWalletPeriod(iso: string | undefined, period: WalletPeriodKey): boolean {
+export function inWalletPeriod(
+  iso: string | undefined,
+  period: WalletPeriodKey,
+  customDateIso?: string
+): boolean {
   if (period === 'ALL_TIME') return true;
   if (!iso) return false;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return false;
+  if (period === 'CUSTOM' && customDateIso) {
+    const [y, m, day] = customDateIso.split('-').map(Number);
+    return d.getFullYear() === y && d.getMonth() + 1 === m && d.getDate() === day;
+  }
   const now = new Date();
   if (period === 'TODAY') {
     return (

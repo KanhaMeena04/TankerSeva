@@ -197,7 +197,16 @@ export async function fetchSupplierOpportunities(): Promise<{
     const mappedScheduled: OpportunityRecord[] = schRows.map((row, idx) => {
       const id = String(row.id ?? `sch-${idx}`);
       const bookingCode = String(row.bookingCode ?? `SCH-${id.slice(-6).toUpperCase()}`);
-      const scheduledDate = row.scheduledDate ? String(row.scheduledDate) : '';
+      const rawDate = row.scheduledDate ? String(row.scheduledDate) : '';
+      const parsedDate = rawDate ? new Date(rawDate) : null;
+      const scheduledDate =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? parsedDate.toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+          : rawDate;
       const slotLabel = String(row.scheduledSlotLabel ?? 'Flexible Slot');
       const tankersPerDay = Number(row.tankersCount ?? 1);
       const capacityLiters = Number(row.capacityLiters ?? 10000);
@@ -217,7 +226,7 @@ export async function fetchSupplierOpportunities(): Promise<{
         deliveryTimeLabel: slotLabel,
         expectedRateMinor,
         estimatedMonthlyMinor: expectedRateMinor * tankersPerDay,
-        timeBucket: scheduledDate === todayStr ? 'TODAY' : 'THIS_WEEK',
+        timeBucket: rawDate.slice(0, 10) === todayStr ? 'TODAY' : 'THIS_WEEK',
         isLiveApi: true,
       };
     });

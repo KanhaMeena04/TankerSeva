@@ -250,8 +250,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: '#D0DCE7',
-    maxHeight: '86%',
-    paddingBottom: 24,
+    maxHeight: '90%',
+    paddingBottom: 16,
   },
   handle: {
     width: 40,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: { paddingHorizontal: 16, paddingTop: 14, gap: 12 },
+  content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32, gap: 12 },
 
   heroCard: {
     backgroundColor: '#FDF8E1',

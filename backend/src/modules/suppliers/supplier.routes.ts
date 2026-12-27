@@ -22,6 +22,7 @@ import {
 import { validateBody } from '../../middlewares/validate.js';
 import { encryptSensitiveField } from '../../utils/crypto.js';
 import { ForbiddenError, NotFoundError } from '../../utils/errors.js';
+import { UserModel } from '../users/user.model.js';
 import { sendSuccess } from '../../utils/response.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
 import { CustomerReviewModel } from '../bookings/customerReview.model.js';
@@ -122,6 +123,52 @@ supplierRouter.patch(
       );
       if (!updatedProfile) throw new NotFoundError('Supplier profile');
       sendSuccess(res, { ownerPhotoUrl: photoUrl, profilePhotoUrl: photoUrl }, 'Profile photo updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+supplierRouter.patch(
+  '/suppliers/profile',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER),
+  validateBody(
+    z.object({
+      ownerName: z.string().trim().min(2).max(100).optional(),
+      businessName: z.string().trim().min(2).max(140).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updates: Record<string, string> = {};
+      if (req.body.ownerName) updates.ownerName = req.body.ownerName.trim();
+      if (req.body.businessName) updates.businessName = req.body.businessName.trim();
+      if (Object.keys(updates).length === 0) {
+        const existing = await SupplierProfileModel.findById(req.actor!.supplierId).lean();
+        if (!existing) throw new NotFoundError('Supplier profile');
+        sendSuccess(res, { ...existing, id: String(existing._id) });
+        return;
+      }
+
+      const [updatedProfile] = await Promise.all([
+        SupplierProfileModel.findByIdAndUpdate(
+          req.actor!.supplierId,
+          { $set: updates },
+          { new: true }
+        ),
+        req.body.ownerName
+          ? UserModel.findByIdAndUpdate(req.actor!.userId, {
+              $set: { name: req.body.ownerName.trim() },
+            })
+          : Promise.resolve(null),
+      ]);
+      if (!updatedProfile) throw new NotFoundError('Supplier profile');
+      sendSuccess(
+        res,
+        { ...updatedProfile.toObject(), id: String(updatedProfile._id) },
+        'Profile updated'
+      );
     } catch (err) {
       next(err);
     }

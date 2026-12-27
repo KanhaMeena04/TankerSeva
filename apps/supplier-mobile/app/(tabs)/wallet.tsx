@@ -33,6 +33,17 @@ import {
 export default function SupplierWalletScreen() {
   const router = useRouter();
   const [period, setPeriod] = useState<WalletPeriodKey>('THIS_MONTH');
+  const [customDate, setCustomDate] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+  });
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calMonth, setCalMonth] = useState<{ year: number; month: number }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
   const [notifOpen, setNotifOpen] = useState(false);
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,7 +93,7 @@ export default function SupplierWalletScreen() {
 
   const periodStats = useMemo(() => {
     const entries = buildUnifiedWalletEntries(transactions, settlements, localRequests).filter(
-      (e) => inWalletPeriod(e.dateIso, period)
+      (e) => inWalletPeriod(e.dateIso, period, customDate)
     );
     const earningsMinor = entries
       .filter((e) => e.tab === 'EARNINGS')
@@ -95,10 +106,16 @@ export default function SupplierWalletScreen() {
       withdrawnMinor,
       netMinor: earningsMinor - withdrawnMinor,
     };
-  }, [transactions, settlements, localRequests, period]);
+  }, [transactions, settlements, localRequests, period, customDate]);
 
   const activePeriodLabel =
-    WALLET_PERIOD_OPTIONS.find((o) => o.key === period)?.label ?? 'This Month';
+    period === 'CUSTOM'
+      ? new Date(`${customDate}T00:00:00`).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : WALLET_PERIOD_OPTIONS.find((o) => o.key === period)?.label ?? 'This Month';
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -406,8 +423,13 @@ export default function SupplierWalletScreen() {
                   key={opt.key}
                   style={[styles.sheetOption, selected && styles.sheetOptionActive]}
                   onPress={() => {
-                    setPeriod(opt.key);
-                    setPeriodModalOpen(false);
+                    if (opt.key === 'CUSTOM') {
+                      setPeriodModalOpen(false);
+                      setCalendarOpen(true);
+                    } else {
+                      setPeriod(opt.key);
+                      setPeriodModalOpen(false);
+                    }
                   }}
                 >
                   <Text
@@ -424,6 +446,159 @@ export default function SupplierWalletScreen() {
                 </Pressable>
               );
             })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Past & Present Custom Date Calendar Modal */}
+      <Modal
+        visible={calendarOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCalendarOpen(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setCalendarOpen(false)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Select Date (Past or Today)</Text>
+            <Text style={styles.sheetSub}>Future dates are disabled</Text>
+
+            {(() => {
+              const today = new Date();
+              const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+              const isCurrentMonth =
+                calMonth.year === today.getFullYear() && calMonth.month === today.getMonth();
+              const monthLabel = new Date(calMonth.year, calMonth.month, 1).toLocaleDateString(
+                'en-IN',
+                { month: 'long', year: 'numeric' }
+              );
+              const firstDay = new Date(calMonth.year, calMonth.month, 1).getDay();
+              const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
+              const cells: Array<number | null> = [
+                ...Array.from({ length: firstDay }, () => null),
+                ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+              ];
+
+              return (
+                <View style={{ marginTop: 10 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 10,
+                    }}
+                  >
+                    <Pressable
+                      onPress={() =>
+                        setCalMonth((prev) =>
+                          prev.month === 0
+                            ? { year: prev.year - 1, month: 11 }
+                            : { year: prev.year, month: prev.month - 1 }
+                        )
+                      }
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="chevron-back" size={18} color={COLORS.navy} />
+                    </Pressable>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.navy }}>
+                      {monthLabel}
+                    </Text>
+                    <Pressable
+                      disabled={isCurrentMonth}
+                      onPress={() =>
+                        setCalMonth((prev) =>
+                          prev.month === 11
+                            ? { year: prev.year + 1, month: 0 }
+                            : { year: prev.year, month: prev.month + 1 }
+                        )
+                      }
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: isCurrentMonth ? 0.35 : 1,
+                      }}
+                    >
+                      <Ionicons name="chevron-forward" size={18} color={COLORS.navy} />
+                    </Pressable>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                      <Text
+                        key={d}
+                        style={{
+                          width: '14.28%',
+                          textAlign: 'center',
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: COLORS.muted,
+                        }}
+                      >
+                        {d}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {cells.map((day, idx) => {
+                      if (!day) {
+                        return <View key={`empty-${idx}`} style={{ width: '14.28%', height: 38 }} />;
+                      }
+                      const cellDate = new Date(calMonth.year, calMonth.month, day);
+                      const isFuture = cellDate > todayEnd;
+                      const iso = `${calMonth.year}-${String(calMonth.month + 1).padStart(
+                        2,
+                        '0'
+                      )}-${String(day).padStart(2, '0')}`;
+                      const selected = period === 'CUSTOM' && customDate === iso;
+
+                      return (
+                        <Pressable
+                          key={iso}
+                          disabled={isFuture}
+                          onPress={() => {
+                            setCustomDate(iso);
+                            setPeriod('CUSTOM');
+                            setCalendarOpen(false);
+                          }}
+                          style={{
+                            width: '14.28%',
+                            height: 38,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 10,
+                            backgroundColor: selected ? COLORS.primary : 'transparent',
+                            opacity: isFuture ? 0.3 : 1,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 13,
+                              fontWeight: selected ? '900' : '600',
+                              color: selected ? '#FFFFFF' : COLORS.navy,
+                            }}
+                          >
+                            {day}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              );
+            })()}
           </Pressable>
         </Pressable>
       </Modal>

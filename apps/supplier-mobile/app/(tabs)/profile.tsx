@@ -8,12 +8,14 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -83,6 +85,10 @@ export default function SupplierProfileScreen() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [referOpen, setReferOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editOwnerName, setEditOwnerName] = useState('');
+  const [editBusinessName, setEditBusinessName] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: dashRes, refetch: refetchDash } = useQuery({
@@ -237,6 +243,42 @@ export default function SupplierProfileScreen() {
         onPress: () => void doLogout(),
       },
     ]);
+  };
+
+  const openEditProfile = () => {
+    setEditOwnerName(profile?.ownerName || user?.name || '');
+    setEditBusinessName(profile?.businessName || '');
+    setEditProfileOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    const cleanOwner = editOwnerName.trim();
+    const cleanBiz = editBusinessName.trim();
+    if (cleanOwner.length < 2) {
+      Alert.alert('Invalid Name', 'Owner name must be at least 2 characters.');
+      return;
+    }
+    if (cleanBiz.length < 2) {
+      Alert.alert('Invalid Business Name', 'Business name must be at least 2 characters.');
+      return;
+    }
+    try {
+      setSavingProfile(true);
+      await supplierApi.suppliers.updateProfile({
+        ownerName: cleanOwner,
+        businessName: cleanBiz,
+      });
+      if (user) {
+        useSupplierAuthStore.setState({ user: { ...user, name: cleanOwner } });
+      }
+      await queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+      setEditProfileOpen(false);
+      Alert.alert('Profile Updated', 'Your Owner Name & Business Name have been updated.');
+    } catch (err) {
+      Alert.alert('Update Failed', err instanceof Error ? err.message : 'Unable to save profile');
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const businessMenuItems: MenuItemConfig[] = [
@@ -425,6 +467,9 @@ export default function SupplierProfileScreen() {
                   <Text style={styles.name} numberOfLines={1}>
                     {displayName}
                   </Text>
+                  <Pressable onPress={openEditProfile} hitSlop={8}>
+                    <Ionicons name="create-outline" size={17} color={COLORS.navy} />
+                  </Pressable>
                   {subscription?.status === 'ACTIVE' &&
                   !/standard/i.test(subscription.planSnapshotName || '') ? (
                     <View
@@ -572,6 +617,9 @@ export default function SupplierProfileScreen() {
               <View style={styles.infoHeaderStrip}>
                 <Ionicons name="business-outline" size={17} color={COLORS.teal} />
                 <Text style={styles.infoHeaderTitle}>Business Details</Text>
+                <Pressable onPress={openEditProfile} hitSlop={8} style={{ marginRight: 6 }}>
+                  <Ionicons name="create-outline" size={16} color={COLORS.primary} />
+                </Pressable>
                 <View
                   style={[
                     styles.verifyPill,
@@ -590,9 +638,26 @@ export default function SupplierProfileScreen() {
               </View>
 
               <View style={styles.infoBody}>
+                <DetailRow label="Owner Name" value={profile.ownerName || displayName} />
                 <DetailRow label="Business Name" value={profile.businessName} />
                 <DetailRow label="Business Type" value={profile.businessType} />
-                <DetailRow label="PAN Number" value={maskPan(profile.panNumber)} />
+                {(profile as unknown as { panMasked?: string; aadhaarMasked?: string }).panMasked ||
+                profile.panNumber ? (
+                  <DetailRow
+                    label="PAN Number"
+                    value={
+                      (profile as unknown as { panMasked?: string }).panMasked ||
+                      maskPan(profile.panNumber)
+                    }
+                  />
+                ) : (profile as unknown as { aadhaarMasked?: string }).aadhaarMasked ? (
+                  <DetailRow
+                    label="Aadhaar Number"
+                    value={(profile as unknown as { aadhaarMasked?: string }).aadhaarMasked || '—'}
+                  />
+                ) : (
+                  <DetailRow label="KYC Document" value="Submitted" />
+                )}
                 {profile.gstNumber ? (
                   <DetailRow label="GST Number" value={profile.gstNumber} />
                 ) : null}
@@ -644,6 +709,106 @@ export default function SupplierProfileScreen() {
       </ScrollView>
       <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
       <ReferAndEarnSheet visible={referOpen} onClose={() => setReferOpen(false)} />
+
+      <Modal
+        visible={editProfileOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditProfileOpen(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.45)',
+            justifyContent: 'center',
+            padding: 18,
+          }}
+          onPress={() => setEditProfileOpen(false)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: 1.5,
+              borderColor: COLORS.primary,
+              gap: 12,
+            }}
+            onPress={() => {}}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy }}>
+                Edit Profile Details
+              </Text>
+              <Pressable onPress={() => setEditProfileOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={COLORS.navy} />
+              </Pressable>
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: COLORS.navy }}>
+                Owner Name
+              </Text>
+              <TextInput
+                value={editOwnerName}
+                onChangeText={setEditOwnerName}
+                placeholder="Enter owner name"
+                placeholderTextColor={COLORS.muted}
+                style={{
+                  borderWidth: 1.2,
+                  borderColor: COLORS.border,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  height: 46,
+                  fontSize: 14,
+                  fontWeight: '600',
+                  color: COLORS.navy,
+                }}
+              />
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: COLORS.navy }}>
+                Business Name
+              </Text>
+              <TextInput
+                value={editBusinessName}
+                onChangeText={setEditBusinessName}
+                placeholder="Enter business name"
+                placeholderTextColor={COLORS.muted}
+                style={{
+                  borderWidth: 1.2,
+                  borderColor: COLORS.border,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  height: 46,
+                  fontSize: 14,
+                  fontWeight: '600',
+                  color: COLORS.navy,
+                }}
+              />
+            </View>
+
+            <Pressable
+              disabled={savingProfile}
+              onPress={() => void handleSaveProfile()}
+              style={{
+                height: 46,
+                borderRadius: 12,
+                backgroundColor: COLORS.navy,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 4,
+                opacity: savingProfile ? 0.6 : 1,
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                {savingProfile ? 'Saving...' : 'Save Changes'}
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

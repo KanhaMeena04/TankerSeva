@@ -20,6 +20,7 @@ import {
   submitBidApiIfLive,
   useBidsStore,
 } from '../../src/store/bidsStore';
+import { BidAgreementModal } from '../../src/components/BidAgreementModal';
 import { COLORS } from '../../src/theme/colors';
 import { formatInrCompact } from '../../src/utils/bookingUi';
 
@@ -36,6 +37,8 @@ export default function PlaceBidScreen() {
   const addBid = useBidsStore((s) => s.addBid);
   const hydrate = useBidsStore((s) => s.hydrate);
   const hydrated = useBidsStore((s) => s.hydrated);
+  const [agreed, setAgreed] = useState(false);
+  const [agreementOpen, setAgreementOpen] = useState(false);
 
   useEffect(() => {
     if (!hydrated) void hydrate();
@@ -272,12 +275,63 @@ export default function PlaceBidScreen() {
             </View>
           </View>
         </View>
+
+        {/* Agreement & Mandatory Consent Card */}
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <Text style={styles.sectionTitle}>Supply Agreement</Text>
+            <Pressable
+              onPress={() => setAgreementOpen(true)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: '#EDF2F7',
+                paddingHorizontal: 11,
+                paddingVertical: 7,
+                borderRadius: 10,
+              }}
+            >
+              <Ionicons name="document-text-outline" size={15} color={COLORS.primary} />
+              <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.primary }}>
+                View Agreement
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={{ fontSize: 11.5, color: '#B45309', fontWeight: '700', backgroundColor: '#FEF3C7', padding: 9, borderRadius: 10 }}>
+            Must read and agree to the Agreement before placing a bid. / बोली लगाने से पहले एग्रीमेंट को पढ़ना और सहमत होना अनिवार्य है।
+          </Text>
+
+          <Pressable
+            onPress={() => setAgreed((prev) => !prev)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                borderWidth: 1.5,
+                borderColor: COLORS.primary,
+                backgroundColor: agreed ? COLORS.primary : '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {agreed && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+            </View>
+            <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: COLORS.navy }}>
+              I have read and agree to the B2B Supply Agreement
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={styles.bottomBar}>
         <Pressable
-          disabled={submitting}
-          style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
+          disabled={submitting || !agreed}
+          style={[styles.submitBtn, (submitting || !agreed) && { opacity: 0.5 }]}
           onPress={() => void handleSubmit()}
         >
           <Text style={styles.submitBtnText}>
@@ -319,6 +373,14 @@ export default function PlaceBidScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <BidAgreementModal
+        visible={agreementOpen}
+        opportunity={opportunity}
+        agreed={agreed}
+        onAgreeChange={setAgreed}
+        onClose={() => setAgreementOpen(false)}
+      />
     </View>
   );
 }
@@ -441,8 +503,8 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
     gap: 10,
   },
-  dLabel: { fontSize: 12.5, color: COLORS.muted },
-  dVal: { fontSize: 12.5, fontWeight: '700', color: COLORS.text, textAlign: 'right' },
+  dLabel: { fontSize: 12.5, color: COLORS.muted, flexShrink: 0 },
+  dVal: { fontSize: 12.5, fontWeight: '700', color: COLORS.text, textAlign: 'right', flex: 1, flexShrink: 1 },
 
   sectionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   fieldGroup: { gap: 7 },

@@ -238,6 +238,8 @@ export function createTankerSevaApi(client: HttpClient) {
           '/suppliers/profile-photo',
           { photoUrl }
         ),
+      updateProfile: (body: { ownerName?: string; businessName?: string }) =>
+        client.patch<SupplierProfileDTO>('/suppliers/profile', body),
       uploadDocument: (body: {
         documentType: string;
         documentNumber?: string;

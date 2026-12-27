@@ -19,7 +19,9 @@ import {
   useBidsStore,
   type ContractCategory,
   type OpportunityKind,
+  type OpportunityRecord,
 } from '../../src/store/bidsStore';
+import { BidAgreementModal } from '../../src/components/BidAgreementModal';
 import { COLORS } from '../../src/theme/colors';
 import { formatInrCompact } from '../../src/utils/bookingUi';
 
@@ -46,6 +48,8 @@ export default function AvailableContractsScreen() {
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ContractCategory>('ALL');
   const [timeFilter, setTimeFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'THIS_WEEK'>('ALL');
   const [refreshing, setRefreshing] = useState(false);
+  const [agreedIds, setAgreedIds] = useState<Record<string, boolean>>({});
+  const [agreementItem, setAgreementItem] = useState<OpportunityRecord | null>(null);
 
   const bookmarkedIds = useBidsStore((s) => s.bookmarkedIds);
   const toggleBookmark = useBidsStore((s) => s.toggleBookmark);
@@ -273,6 +277,60 @@ export default function AvailableContractsScreen() {
                   </View>
                 </View>
 
+                <View style={{ backgroundColor: '#FEF3C7', borderRadius: 10, padding: 9, gap: 6 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
+                    Must read and agree to the Agreement before placing a bid. / बोली लगाने से पहले एग्रीमेंट को पढ़ना और सहमत होना अनिवार्य है।
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Pressable
+                      onPress={() =>
+                        setAgreedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                      }
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                    >
+                      <View
+                        style={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: 5,
+                          borderWidth: 1.5,
+                          borderColor: COLORS.primary,
+                          backgroundColor: agreedIds[item.id] ? COLORS.primary : '#FFFFFF',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {agreedIds[item.id] && (
+                          <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                        )}
+                      </View>
+                      <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.navy }}>
+                        I read &amp; agree
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setAgreementItem(item)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: COLORS.primary,
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Ionicons name="document-text-outline" size={14} color={COLORS.primary} />
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: COLORS.primary }}>
+                        View Agreement
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
                 <View style={styles.cardFooter}>
                   <View>
                     <Text style={styles.estLabel}>
@@ -284,7 +342,12 @@ export default function AvailableContractsScreen() {
                     </Text>
                   </View>
                   <Pressable
-                    style={({ pressed }) => [styles.bidBtn, pressed && styles.pressed]}
+                    disabled={!agreedIds[item.id]}
+                    style={({ pressed }) => [
+                      styles.bidBtn,
+                      !agreedIds[item.id] && { opacity: 0.45 },
+                      pressed && agreedIds[item.id] && styles.pressed,
+                    ]}
                     onPress={() =>
                       router.push({ pathname: '/bids/place', params: { id: item.id } })
                     }
@@ -298,6 +361,18 @@ export default function AvailableContractsScreen() {
           })
         )}
       </ScrollView>
+
+      <BidAgreementModal
+        visible={Boolean(agreementItem)}
+        opportunity={agreementItem}
+        agreed={agreementItem ? Boolean(agreedIds[agreementItem.id]) : false}
+        onAgreeChange={(next) => {
+          if (agreementItem) {
+            setAgreedIds((prev) => ({ ...prev, [agreementItem.id]: next }));
+          }
+        }}
+        onClose={() => setAgreementItem(null)}
+      />
     </View>
   );
 }
