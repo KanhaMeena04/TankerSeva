@@ -6,7 +6,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -2007,70 +2009,83 @@ export default function NewMobileBookingScreen() {
         transparent
         onRequestClose={() => setCouponModalOpen(false)}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={styles.sheetPanel}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Coupons &amp; Offers</Text>
-              <Pressable onPress={() => setCouponModalOpen(false)}>
-                <Ionicons name="close" size={22} color={COLORS.text} />
-              </Pressable>
-            </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+        >
+          <ScrollView
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={[styles.sheetPanel, { maxHeight: '85%' }]}>
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>Coupons &amp; Offers</Text>
+                <Pressable onPress={() => setCouponModalOpen(false)}>
+                  <Ionicons name="close" size={22} color={COLORS.text} />
+                </Pressable>
+              </View>
 
-            <View style={styles.couponApplyRow}>
-              <TextInput
-                value={couponInput}
-                onChangeText={setCouponInput}
-                autoCapitalize="characters"
-                placeholder="Enter promo code"
-                style={[styles.formInput, { flex: 1, marginBottom: 0 }]}
-              />
-              <Pressable
-                style={styles.applySmallBtn}
-                onPress={() => {
-                  setAppliedCoupon(couponInput.trim().toUpperCase());
-                  setCouponModalOpen(false);
-                }}
-              >
-                <Text style={styles.applySmallText}>Apply</Text>
-              </Pressable>
-            </View>
-
-            {appliedCoupon ? (
-              <Pressable
-                style={styles.removeCouponBtn}
-                onPress={() => {
-                  setAppliedCoupon('');
-                  setCouponInput('');
-                  setCouponModalOpen(false);
-                }}
-              >
-                <Text style={styles.removeCouponText}>Remove applied coupon ({appliedCoupon})</Text>
-              </Pressable>
-            ) : null}
-
-            <ScrollView style={{ maxHeight: 300, marginTop: 12 }}>
-              {publicCoupons.map((cp) => (
+              <View style={styles.couponApplyRow}>
+                <TextInput
+                  value={couponInput}
+                  onChangeText={setCouponInput}
+                  autoCapitalize="characters"
+                  placeholder="Enter promo code"
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.formInput, { flex: 1, marginBottom: 0, color: '#0F172A' }]}
+                />
                 <Pressable
-                  key={cp.id}
-                  style={styles.couponItemCard}
+                  style={styles.applySmallBtn}
                   onPress={() => {
-                    setAppliedCoupon(cp.code);
-                    setCouponInput(cp.code);
+                    setAppliedCoupon(couponInput.trim().toUpperCase());
                     setCouponModalOpen(false);
                   }}
                 >
-                  <View style={styles.couponCodePill}>
-                    <Text style={styles.couponCodeText}>{cp.code}</Text>
-                  </View>
-                  <Text style={styles.couponTitleText}>{cp.title}</Text>
-                  {cp.description ? (
-                    <Text style={styles.couponDescText}>{cp.description}</Text>
-                  ) : null}
+                  <Text style={styles.applySmallText}>Apply</Text>
                 </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
+              </View>
+
+              {appliedCoupon ? (
+                <Pressable
+                  style={styles.removeCouponBtn}
+                  onPress={() => {
+                    setAppliedCoupon('');
+                    setCouponInput('');
+                    setCouponModalOpen(false);
+                  }}
+                >
+                  <Text style={styles.removeCouponText}>Remove applied coupon ({appliedCoupon})</Text>
+                </Pressable>
+              ) : null}
+
+              <ScrollView
+                style={{ maxHeight: 260, marginTop: 12 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {publicCoupons.map((cp) => (
+                  <Pressable
+                    key={cp.id}
+                    style={styles.couponItemCard}
+                    onPress={() => {
+                      setAppliedCoupon(cp.code);
+                      setCouponInput(cp.code);
+                      setCouponModalOpen(false);
+                    }}
+                  >
+                    <View style={styles.couponCodePill}>
+                      <Text style={styles.couponCodeText}>{cp.code}</Text>
+                    </View>
+                    <Text style={styles.couponTitleText}>{cp.title}</Text>
+                    {cp.description ? (
+                      <Text style={styles.couponDescText}>{cp.description}</Text>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ==================== MODAL 7: GSTIN INPUT CREDIT ==================== */}
@@ -2080,39 +2095,50 @@ export default function NewMobileBookingScreen() {
         transparent
         onRequestClose={() => setGstModalOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.dropdownModalCard}>
-            <Text style={styles.dropdownModalTitle}>Add GSTIN for Invoice</Text>
-            <TextInput
-              value={gstinNumber}
-              onChangeText={setGstinNumber}
-              autoCapitalize="characters"
-              maxLength={15}
-              placeholder="15-digit GSTIN (e.g., 23AABCT1234D1Z5)"
-              style={styles.formInput}
-            />
-            <TextInput
-              value={gstBusinessName}
-              onChangeText={setGstBusinessName}
-              placeholder="Business / Society Registered Name"
-              style={styles.formInput}
-            />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable
-                style={[styles.changeOutlineBtn, { flex: 1, alignItems: 'center', paddingVertical: 11 }]}
-                onPress={() => setGstModalOpen(false)}
-              >
-                <Text style={styles.changeBtnText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.applySmallBtn, { flex: 1 }]}
-                onPress={() => setGstModalOpen(false)}
-              >
-                <Text style={styles.applySmallText}>Save GSTIN</Text>
-              </Pressable>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+        >
+          <ScrollView
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 18 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={[styles.dropdownModalCard, { width: '100%' }]}>
+              <Text style={styles.dropdownModalTitle}>Add GSTIN for Invoice</Text>
+              <TextInput
+                value={gstinNumber}
+                onChangeText={setGstinNumber}
+                autoCapitalize="characters"
+                maxLength={15}
+                placeholder="15-digit GSTIN (e.g., 23AABCT1234D1Z5)"
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
+              />
+              <TextInput
+                value={gstBusinessName}
+                onChangeText={setGstBusinessName}
+                placeholder="Business / Society Registered Name"
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { color: '#0F172A' }]}
+              />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable
+                  style={[styles.changeOutlineBtn, { flex: 1, alignItems: 'center', paddingVertical: 11 }]}
+                  onPress={() => setGstModalOpen(false)}
+                >
+                  <Text style={styles.changeBtnText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.applySmallBtn, { flex: 1 }]}
+                  onPress={() => setGstModalOpen(false)}
+                >
+                  <Text style={styles.applySmallText}>Save GSTIN</Text>
+                </Pressable>
+              </View>
             </View>
-          </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
       <CustomerLoginSheet
         visible={loginPopupOpen}
