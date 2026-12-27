@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BottomSheetScreen } from '../src/components/BottomSheetScreen';
 import { customerApi, customerHttpClient as api } from '../src/services/api';
+import { useCustomerAuthStore } from '../src/store/authStore';
 import { COLORS } from '../src/theme/colors';
 
 interface AllocatedSupplierInfo {
@@ -44,6 +45,7 @@ function getContractMetrics(contract: Record<string, unknown>) {
 
 export default function MyDashboardScreen() {
   const router = useRouter();
+  const user = useCustomerAuthStore((s) => s.user);
   const [contracts, setContracts] = useState<Record<string, unknown>[]>([]);
   const [invoices, setInvoices] = useState<Record<string, unknown>[]>([]);
   const [societyRequests, setSocietyRequests] = useState<Record<string, unknown>[]>([]);
@@ -53,6 +55,10 @@ export default function MyDashboardScreen() {
   const [selectedDetail, setSelectedDetail] = useState<DetailModalItem | null>(null);
 
   const loadDashboard = async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const [cRes, iRes, sRes, qRes] = await Promise.all([
@@ -72,7 +78,7 @@ export default function MyDashboardScreen() {
 
   useEffect(() => {
     void loadDashboard();
-  }, []);
+  }, [user]);
 
   const handleSignAgreement = async (quotationId: string) => {
     try {

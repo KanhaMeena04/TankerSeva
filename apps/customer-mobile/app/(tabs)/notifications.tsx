@@ -2,13 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
+import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
 export default function NotificationsScreen() {
+  const user = useCustomerAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: ['mobile-notifications'],
     queryFn: () => customerApi.notifications.list(),
+    enabled: Boolean(user),
   });
 
   const markRead = useMutation({

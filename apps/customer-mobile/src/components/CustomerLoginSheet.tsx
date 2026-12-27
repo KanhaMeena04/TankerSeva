@@ -45,6 +45,10 @@ export function CustomerLoginSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (visible && Platform.OS === 'web') {
+      const doc = (globalThis as { document?: { activeElement?: { blur?: () => void } } }).document;
+      doc?.activeElement?.blur?.();
+    }
     if (!visible) {
       setOtp('');
       setOtpSent(false);

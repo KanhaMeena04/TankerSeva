@@ -3,12 +3,15 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
+import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
 export default function MobilePaymentsScreen() {
+  const user = useCustomerAuthStore((s) => s.user);
   const { data } = useQuery({
     queryKey: ['mobile-payments'],
     queryFn: () => customerApi.payments.listMine(),
+    enabled: Boolean(user),
   });
 
   const list = data?.data ?? [];

@@ -18,6 +18,7 @@ export default function MobileSavedAddressesScreen() {
   const { data: addressesRes } = useQuery({
     queryKey: ['mobile-addresses'],
     queryFn: () => customerApi.customers.listAddresses(),
+    enabled: Boolean(user),
   });
 
   const addMutation = useMutation({

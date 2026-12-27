@@ -52,9 +52,15 @@ export const API_BASE_URL =
 export const SOCKET_URL =
   process.env.EXPO_PUBLIC_SOCKET_URL ?? 'https://tankerseva.onrender.com';
 
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: () => void) {
+  unauthorizedHandler = fn;
+}
+
 export const customerHttpClient = new HttpClient({
   baseUrl: API_BASE_URL,
   tokenStorage: mobileTokenStorage,
+  onUnauthorized: () => unauthorizedHandler?.(),
 });
 
 export const customerApi = createTankerSevaApi(customerHttpClient);

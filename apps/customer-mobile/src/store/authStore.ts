@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { UserDTO } from '@tankerseva/shared-types';
-import { customerApi, mobileTokenStorage } from '../services/api';
+import { customerApi, mobileTokenStorage, setUnauthorizedHandler } from '../services/api';
 
 interface CustomerAuthState {
   user: UserDTO | null;
@@ -43,3 +43,7 @@ export const useCustomerAuthStore = create<CustomerAuthState>((set) => ({
     }
   },
 }));
+
+setUnauthorizedHandler(() => {
+  useCustomerAuthStore.setState({ user: null, isLoading: false });
+});
