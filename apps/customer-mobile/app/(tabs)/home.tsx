@@ -664,7 +664,7 @@ export default function CustomerHomeScreen() {
           </View>
         </ScrollView>
 
-        {/* Best Plans for Society, Corporate & Hospitals */}
+        {/* Best Plans for Society, Corporate & Hospitals (Dynamic from Admin Catalog & Society Program) */}
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
         </View>
@@ -673,33 +673,53 @@ export default function CustomerHomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}
         >
-          {[
-            {
-              tag: 'DAILY COMBO',
-              title: 'Society Daily (2x 10KL)',
-              sub: '20,000 L/day • Priority morning slot & Gate PIN',
-              price: '₹3,999/day',
-              route: '/societies',
-            },
-            {
-              tag: 'WEEKLY PACK',
-              title: 'Hospital & Hotel Weekly',
-              sub: '7x 10KL assured • Potable & backup tanker SLA',
-              price: '₹12,999/wk',
-              route: '/societies',
-            },
-            {
-              tag: 'MONTHLY PLAN',
-              title: 'Smart / Premium Member',
-              sub: 'Up to 20% off delivery • Automated recurring',
-              price: 'From ₹299/mo',
-              route: '/subscriptions',
-            },
-          ].map((combo, idx) => (
+          {(() => {
+            const discountPct = societyProgram?.societyDiscountPercent ?? 12;
+            const bulkCap =
+              societyProgram?.allowedCapacitiesLiters?.[
+                societyProgram.allowedCapacitiesLiters.length - 1
+              ] ??
+              dynamicTankers[dynamicTankers.length - 1]?.capacityLiters ??
+              10000;
+            const matchedTanker =
+              dynamicTankers.find((t) => t.capacityLiters === bulkCap) ??
+              dynamicTankers[dynamicTankers.length - 1];
+            const unitMinor = matchedTanker?.fullTotalMinor ?? 215000;
+            const discountedUnitMinor = Math.round(unitMinor * (1 - discountPct / 100));
+            const kl = bulkCap >= 1000 ? `${bulkCap / 1000}KL` : `${bulkCap}L`;
+            const weeklyCount = societyProgram?.deliveriesPerWeekOptions?.[1] ?? 7;
+
+            return [
+              {
+                tag: 'DAILY COMBO',
+                title: `Society Daily (2× ${kl})`,
+                sub: `${(bulkCap * 2).toLocaleString('en-IN')} L/day • ${discountPct}% B2B discount & Gate PIN`,
+                price: `${formatCurrencyMinor(discountedUnitMinor * 2).replace(/\.00$/, '')}/day`,
+                cap: bulkCap,
+                route: '/societies' as const,
+              },
+              {
+                tag: 'WEEKLY PACK',
+                title: `Hospital & Hotel (${weeklyCount}× ${kl})`,
+                sub: `${weeklyCount} scheduled tankers/wk • Priority dispatch SLA`,
+                price: `${formatCurrencyMinor(discountedUnitMinor * weeklyCount).replace(/\.00$/, '')}/wk`,
+                cap: bulkCap,
+                route: '/societies' as const,
+              },
+              {
+                tag: 'MONTHLY B2B',
+                title: societyProgram?.heroTitle || 'Recurring Society Contract',
+                sub: `Save ${discountPct}% on every tanker • Dedicated account manager`,
+                price: `${discountPct}% OFF`,
+                cap: bulkCap,
+                route: '/societies' as const,
+              },
+            ];
+          })().map((combo, idx) => (
             <Pressable
               key={idx}
               style={{
-                width: 220,
+                width: 224,
                 backgroundColor: '#FFFFFF',
                 borderRadius: 16,
                 borderWidth: 1,
@@ -707,7 +727,7 @@ export default function CustomerHomeScreen() {
                 padding: 14,
                 justifyContent: 'space-between',
               }}
-              onPress={() => router.push({ pathname: '/booking/new', params: { capacityLiters: '10000' } } as never)}
+              onPress={() => router.push(combo.route as never)}
             >
               <View>
                 <View style={{ alignSelf: 'flex-start', backgroundColor: '#D8F5F0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginBottom: 8 }}>
