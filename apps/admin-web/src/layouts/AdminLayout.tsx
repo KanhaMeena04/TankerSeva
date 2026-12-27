@@ -16,6 +16,7 @@ import {
   MapPin,
   Megaphone,
   Menu,
+  MessageSquare,
   Search,
   Settings,
   ShieldAlert,
@@ -151,6 +152,13 @@ const NAV_ITEMS: NavItem[] = [
     icon: Crown,
     permission: PERMISSIONS.SUBSCRIPTIONS_READ,
     section: 'Finance & Growth',
+  },
+  {
+    to: '/support-chat',
+    label: 'Chat Support',
+    icon: MessageSquare,
+    permission: PERMISSIONS.SUPPORT_READ,
+    section: 'Administration',
   },
   {
     to: '/support',

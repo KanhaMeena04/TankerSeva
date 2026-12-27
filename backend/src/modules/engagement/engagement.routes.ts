@@ -17,7 +17,10 @@ import { CmsContentModel } from '../cms/cmsContent.model.js';
 import { CouponModel } from '../coupons/coupon.model.js';
 import { NotificationModel } from '../notifications/notification.model.js';
 import { ReviewModel } from '../reviews/review.model.js';
+import { SupportChatModel } from '../support/supportChat.model.js';
 import { SupportTicketModel } from '../support/supportTicket.model.js';
+import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import { SystemSettingModel } from '../admin/systemSetting.model.js';
 import { UserModel } from '../users/user.model.js';
 import { emitToAdminSupport, emitToUser } from '../../sockets/socketServer.js';
 
@@ -246,6 +249,249 @@ engagementRouter.post(
       emitToAdminSupport('support:message', eventPayload);
 
       sendSuccess(res, { ...ticket.toObject(), id: String(ticket._id) }, 'Message sent', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const DEFAULT_SUPPORT_FAQS = [
+  {
+    id: 'faq-delivery-time',
+    question: 'How long does instant tanker delivery take?',
+    answer: 'Instant water tanker deliveries typically arrive within 30 to 60 minutes depending on your city zone and traffic.',
+  },
+  {
+    id: 'faq-gate-pin',
+    question: 'Where do I find my Delivery Gate PIN?',
+    answer: 'Your 4-digit Permanent Delivery Gate PIN is shown on your Profile card and on the active tracking screen.',
+  },
+  {
+    id: 'faq-wallet',
+    question: 'How do I use my Refer & Earn wallet balance?',
+    answer: 'Your wallet balance can be applied directly on the Confirm Details screen before placing a booking (non-withdrawable).',
+  },
+];
+
+async function getDynamicSupportFaqs() {
+  const doc = await SystemSettingModel.findOne({ key: 'supportFaqs' }).lean();
+  if (Array.isArray(doc?.value) && doc.value.length > 0) {
+    return doc.value as Array<{ id: string; question: string; answer: string }>;
+  }
+  return DEFAULT_SUPPORT_FAQS;
+}
+
+// Dynamic FAQ Q&A
+engagementRouter.get('/support/faqs', authenticate, async (_req, res, next) => {
+  try {
+    const faqs = await getDynamicSupportFaqs();
+    sendSuccess(res, faqs);
+  } catch (err) {
+    next(err);
+  }
+});
+
+engagementRouter.put(
+  '/support/faqs',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUPPORT_WRITE),
+  validateBody(
+    z.object({
+      faqs: z.array(
+        z.object({
+          id: z.string().trim().min(1),
+          question: z.string().trim().min(3).max(200),
+          answer: z.string().trim().min(3).max(1000),
+        })
+      ),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await SystemSettingModel.findOneAndUpdate(
+        { key: 'supportFaqs' },
+        { $set: { value: req.body.faqs, updatedByUserId: req.actor!.userId } },
+        { upsert: true }
+      );
+      sendSuccess(res, req.body.faqs, 'Support FAQs updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Direct Real-Time Customer <-> Admin Support Chat
+engagementRouter.get(
+  '/support/chat/me',
+  authenticate,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const [user, profile, faqs] = await Promise.all([
+        UserModel.findById(req.actor!.userId).select('name mobile').lean(),
+        CustomerProfileModel.findOne({ userId: req.actor!.userId }).select('customerCode').lean(),
+        getDynamicSupportFaqs(),
+      ]);
+
+      let thread: Record<string, unknown> | null = await SupportChatModel.findOne({
+        userId: req.actor!.userId,
+      }).lean();
+      if (!thread) {
+        const created = await SupportChatModel.create({
+          userId: req.actor!.userId,
+          customerCode: profile?.customerCode ?? '',
+          userName: user?.name ?? 'Customer',
+          userMobile: user?.mobile ?? '',
+          messages: [],
+          lastMessageAt: new Date(),
+          unreadByAdminCount: 0,
+        });
+        thread = created.toObject() as unknown as Record<string, unknown>;
+      }
+
+      sendSuccess(res, {
+        thread: { ...thread, id: String(thread._id), userId: String(thread.userId) },
+        faqs,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.post(
+  '/support/chat/me/message',
+  authenticate,
+  validateBody(
+    z.object({
+      text: z.string().trim().min(1).max(2000),
+      faqId: z.string().trim().optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const [user, profile, faqs] = await Promise.all([
+        UserModel.findById(req.actor!.userId).select('name mobile').lean(),
+        CustomerProfileModel.findOne({ userId: req.actor!.userId }).select('customerCode').lean(),
+        getDynamicSupportFaqs(),
+      ]);
+
+      const userMsg = {
+        senderRole: req.actor!.role,
+        senderName: user?.name ?? 'Customer',
+        text: req.body.text,
+        createdAt: new Date(),
+      };
+
+      const matchedFaq = req.body.faqId
+        ? faqs.find((f) => f.id === req.body.faqId)
+        : undefined;
+      const botMsg = matchedFaq
+        ? {
+            senderRole: 'BOT' as const,
+            senderName: 'TankerSeva Support',
+            text: matchedFaq.answer,
+            createdAt: new Date(),
+          }
+        : null;
+
+      const pushMsgs = botMsg ? [userMsg, botMsg] : [userMsg];
+      const lastText = botMsg ? botMsg.text : userMsg.text;
+
+      const updated = await SupportChatModel.findOneAndUpdate(
+        { userId: req.actor!.userId },
+        {
+          $setOnInsert: { userId: req.actor!.userId },
+          $set: {
+            customerCode: profile?.customerCode ?? '',
+            userName: user?.name ?? 'Customer',
+            userMobile: user?.mobile ?? '',
+            lastMessageText: lastText,
+            lastMessageAt: new Date(),
+          },
+          $push: { messages: { $each: pushMsgs } },
+          $inc: { unreadByAdminCount: botMsg ? 0 : 1 },
+        },
+        { upsert: true, new: true }
+      );
+
+      const payload = {
+        userId: req.actor!.userId,
+        customerCode: updated.customerCode ?? '',
+        userName: updated.userName,
+        userMobile: updated.userMobile,
+        messages: pushMsgs,
+        thread: { ...updated.toObject(), id: String(updated._id), userId: String(updated.userId) },
+      };
+
+      emitToUser(req.actor!.userId, 'support:chat_message', payload);
+      emitToAdminSupport('support:chat_message', payload);
+
+      sendSuccess(res, payload.thread, 'Message sent', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.get(
+  '/support/chats',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUPPORT_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const threads = await SupportChatModel.find().sort({ lastMessageAt: -1 }).lean();
+      sendSuccess(
+        res,
+        threads.map((t) => ({ ...t, id: String(t._id), userId: String(t.userId) }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.post(
+  '/support/chats/:userId/reply',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUPPORT_WRITE),
+  validateBody(z.object({ text: z.string().trim().min(1).max(2000) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const adminUser = await UserModel.findById(req.actor!.userId).select('name').lean();
+      const adminMsg = {
+        senderRole: req.actor!.role,
+        senderName: adminUser?.name || 'TankerSeva Support',
+        text: req.body.text,
+        createdAt: new Date(),
+      };
+
+      const updated = await SupportChatModel.findOneAndUpdate(
+        { userId: req.params.userId },
+        {
+          $push: { messages: adminMsg },
+          $set: {
+            lastMessageText: adminMsg.text,
+            lastMessageAt: new Date(),
+            unreadByAdminCount: 0,
+          },
+        },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('Support chat');
+
+      const payload = {
+        userId: String(updated.userId),
+        customerCode: updated.customerCode ?? '',
+        userName: updated.userName,
+        userMobile: updated.userMobile,
+        messages: [adminMsg],
+        thread: { ...updated.toObject(), id: String(updated._id), userId: String(updated.userId) },
+      };
+
+      emitToUser(String(updated.userId), 'support:chat_message', payload);
+      emitToAdminSupport('support:chat_message', payload);
+
+      sendSuccess(res, payload.thread, 'Reply sent', 201);
     } catch (err) {
       next(err);
     }

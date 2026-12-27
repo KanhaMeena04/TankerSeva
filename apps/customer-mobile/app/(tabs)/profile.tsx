@@ -591,6 +591,14 @@ export default function CustomerProfileScreen() {
                     router.push('/dashboard' as never);
                     return;
                   }
+                  if (m.key === 'SUPPORT') {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                      return;
+                    }
+                    router.push('/support-chat' as never);
+                    return;
+                  }
                   setActiveSheet(m.key);
                 }}
                 style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}

@@ -14,6 +14,7 @@ import {
   SettingsAdminPage,
   SupportAdminPage,
 } from './pages/GovernancePages';
+import { ChatSupportPage } from './pages/ChatSupportPage';
 import { SocietyPlansPage } from './pages/SocietyPlansPage';
 import { B2BManagementPage } from './pages/B2BManagementPage';
 import { DynamicConfigPage } from './pages/DynamicConfigPage';
@@ -71,6 +72,7 @@ export function App() {
             <Route path="/cms" element={<CmsManagerPage />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
+            <Route path="/support-chat" element={<ChatSupportPage />} />
             <Route path="/support" element={<SupportAdminPage />} />
             <Route path="/admin-users" element={<AdminUsersPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />
