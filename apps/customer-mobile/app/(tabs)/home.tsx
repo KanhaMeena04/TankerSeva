@@ -549,10 +549,7 @@ export default function CustomerHomeScreen() {
                   title: t.title,
                   deliveryType: t.capacityLiters >= 10000 ? ('SCHEDULED' as const) : ('EXPRESS' as const),
                   freeDelivery: t.deliveryChargeMinor === 0,
-                  imageUrl:
-                    t.imageUrl ||
-                    cmsBanners[idx]?.imageUrl ||
-                    'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+                  imageUrl: t.imageUrl || undefined,
                   priceMinor: t.fullTotalMinor,
                   eta: t.deliveryTimeLabel,
                 }))
@@ -564,9 +561,7 @@ export default function CustomerHomeScreen() {
                     title: meta.title,
                     deliveryType: cap >= 10000 ? ('SCHEDULED' as const) : ('EXPRESS' as const),
                     freeDelivery: true,
-                    imageUrl:
-                      cmsBanners[idx]?.imageUrl ||
-                      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+                    imageUrl: undefined,
                     priceMinor: meta.fallbackMinor,
                     eta: '30 - 45 mins',
                   };
@@ -589,11 +584,15 @@ export default function CustomerHomeScreen() {
               )
               .map((pick) => (
               <View key={pick.title + pick.tag} style={styles.pickCard}>
-                <View style={styles.pickTopVisual}>
+                <View style={[styles.pickTopVisual, { backgroundColor: '#F2FAFD', padding: 8 }]}>
                   <Image
-                    source={{ uri: pick.imageUrl }}
-                    style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-                    resizeMode="cover"
+                    source={
+                      pick.imageUrl
+                        ? { uri: pick.imageUrl }
+                        : require('../../assets/spl1.png')
+                    }
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="contain"
                   />
                   <View style={styles.pickTag}>
                     <Text style={styles.pickTagText}>{pick.tag}</Text>

@@ -13,6 +13,7 @@ import { sendPaginated, sendSuccess } from '../../utils/response.js';
 import {
   acceptSupplierOffer,
   assignDriverToBookingItem,
+  dispatchNextSupplierOffer,
   rejectSupplierOffer,
 } from '../allocations/allocation.service.js';
 import { BookingAssignmentModel } from '../allocations/bookingAssignment.model.js';
@@ -21,6 +22,7 @@ import { BookingItemModel } from './bookingItem.model.js';
 import { ScheduledBookingBidModel } from './scheduledBookingBid.model.js';
 import { CityModel } from '../cities/city.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
+import { UserModel } from '../users/user.model.js';
 import { generateCode } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import {
@@ -365,15 +367,36 @@ bookingRouter.post(
       address: z.string().trim().min(3).max(300),
       capacityLiters: z.number().int().min(1000).max(50000),
       offeredPriceMinor: z.number().int().min(30000),
+      cityId: objectIdSchema.optional(),
+      coordinates: z.tuple([z.number(), z.number()]).optional(),
+      bookFor: z.enum(['SELF', 'OTHER']).optional(),
+      recipientName: z.string().trim().max(100).optional(),
+      recipientPhone: z.string().trim().max(20).optional(),
     })
   ),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const city = await CityModel.findOne({ isActive: true });
+      const [city, customerUser] = await Promise.all([
+        req.body.cityId
+          ? CityModel.findById(req.body.cityId)
+          : CityModel.findOne({ isActive: true, isDeleted: false }),
+        UserModel.findById(req.actor!.userId).select('name mobile').lean(),
+      ]);
       if (!city) {
         sendSuccess(res, { bookingCode: generateCode('BID') }, 'Quick bid queued', 201);
         return;
       }
+
+      const contactName =
+        req.body.bookFor === 'OTHER' && req.body.recipientName
+          ? req.body.recipientName
+          : customerUser?.name || 'Customer';
+      const contactMobile =
+        req.body.bookFor === 'OTHER' && req.body.recipientPhone
+          ? req.body.recipientPhone
+          : customerUser?.mobile || '+919999999999';
+      const coords =
+        req.body.coordinates ?? (city.center?.coordinates as [number, number]) ?? [75.8577, 22.7196];
 
       const booking = await BookingModel.create({
         bookingCode: generateCode('BID'),
@@ -384,9 +407,9 @@ bookingRouter.post(
           label: 'Quick Bid',
           houseOrFlat: req.body.address,
           cityId: city._id,
-          location: { type: 'Point', coordinates: city.center?.coordinates ?? [77.5946, 12.9716] },
-          contactName: 'Customer',
-          contactMobile: '+919999999999',
+          location: { type: 'Point', coordinates: coords },
+          contactName,
+          contactMobile,
         },
         totalAmountMinor: req.body.offeredPriceMinor,
         advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
@@ -401,10 +424,11 @@ bookingRouter.post(
           balanceAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
         },
         paymentCollectionMethod: 'CASH_ON_DELIVERY',
-        status: 'CONFIRMED',
+        status: 'SEARCHING_SUPPLIER',
+        notes: `Quick Bid Offer: ₹${Math.round(req.body.offeredPriceMinor / 100)}`,
       });
 
-      await BookingItemModel.create({
+      const item = await BookingItemModel.create({
         bookingId: booking._id,
         customerId: booking.customerId,
         cityId: booking.cityId,
@@ -428,6 +452,8 @@ bookingRouter.post(
           supplierEarningMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.1),
         },
       });
+
+      await dispatchNextSupplierOffer(String(item._id)).catch(() => {});
 
       sendSuccess(res, { id: String(booking._id), bookingCode: booking.bookingCode }, 'Quick bid broadcast to nearby tankers', 201);
     } catch (err) {
