@@ -12,6 +12,7 @@
       "distribution": "internal",
       "env": {
         "EAS_SKIP_DOCTOR": "1",
+        "EAS_BUILD_DISABLE_MAVEN_CACHE": "1",
         "EXPO_PUBLIC_API_BASE_URL": "https://tankerseva.onrender.com/api/v1",
         "EXPO_PUBLIC_SOCKET_URL": "https://tankerseva.onrender.com"
       },
@@ -23,6 +24,7 @@
       "autoIncrement": true,
       "env": {
         "EAS_SKIP_DOCTOR": "1",
+        "EAS_BUILD_DISABLE_MAVEN_CACHE": "1",
         "EXPO_PUBLIC_API_BASE_URL": "https://tankerseva.onrender.com/api/v1",
         "EXPO_PUBLIC_SOCKET_URL": "https://tankerseva.onrender.com"
       }
