@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -500,7 +500,11 @@ export default function CustomerProfileScreen() {
             </View>
 
             <View style={styles.heroTankerArt}>
-              <MaterialCommunityIcons name="tanker-truck" size={44} color="#FFFFFF" />
+              <Image
+                source={require('../../assets/spl4.png')}
+                style={{ width: 64, height: 64, borderRadius: 12 }}
+                resizeMode="contain"
+              />
             </View>
           </View>
         </View>

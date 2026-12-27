@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -233,8 +234,12 @@ export default function AvailableTankersScreen() {
             </View>
 
             <View style={styles.cardBody}>
-              <View style={styles.thumb}>
-                <MaterialCommunityIcons name="tanker-truck" size={32} color={COLORS.primary} />
+              <View style={[styles.thumb, { backgroundColor: '#F2FAFD', padding: 4 }]}>
+                <Image
+                  source={require('../../assets/spl1 copy.png')}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="contain"
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{opt.title}</Text>

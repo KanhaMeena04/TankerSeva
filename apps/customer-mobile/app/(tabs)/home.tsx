@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -467,14 +467,15 @@ export default function CustomerHomeScreen() {
                         resizeMode="cover"
                       />
                     ) : (
-                      <>
-                        <MaterialCommunityIcons
-                          name="tanker-truck"
-                          size={50}
-                          color={COLORS.primary}
-                        />
-                        <Text style={styles.offerVisualCap}>TankerSeva</Text>
-                      </>
+                      <Image
+                        source={
+                          banner.idx % 2 === 0
+                            ? require('../../assets/spl4.png')
+                            : require('../../assets/spl3.png')
+                        }
+                        style={{ width: '100%', height: '100%', borderRadius: 14 }}
+                        resizeMode="contain"
+                      />
                     )}
                   </View>
                 </Pressable>
@@ -627,7 +628,7 @@ export default function CustomerHomeScreen() {
               <View key={pick.title + pick.tag} style={styles.pickCard}>
                 <View style={[styles.pickTopVisual, { backgroundColor: '#F2FAFD', padding: 8 }]}>
                   <Image
-                    source={require('../../assets/spl1.png')}
+                    source={require('../../assets/spl1 copy.png')}
                     style={{ width: '100%', height: '100%' }}
                     resizeMode="contain"
                   />

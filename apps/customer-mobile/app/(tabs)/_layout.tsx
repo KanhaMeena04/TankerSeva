@@ -171,12 +171,14 @@ const styles = StyleSheet.create({
   iconPill: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 999,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconPillActive: {
     backgroundColor: COLORS.primary,
+    borderRadius: 999,
   },
   tabLabel: {
     fontSize: 11,
