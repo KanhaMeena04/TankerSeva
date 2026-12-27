@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "TankerSeva A Better Everyday",
+    "name": "TankerSeva",
     "slug": "tankerseva-customer",
-    "version": "1.0.0",
+    "version": "3.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tankerseva-customer",
@@ -21,7 +21,8 @@
     },
     "android": {
       "package": "in.fouroclocktechnologies.tankerseva.customer",
-      "versionCode": 3,
+      "versionCode": 4,
+      "softwareKeyboardLayoutMode": "resize",
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAdezYYmmFzsMWzbSYkr1UtHBan7HitQK0"

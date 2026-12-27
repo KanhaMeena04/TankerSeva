@@ -1522,7 +1522,7 @@ export default function NewMobileBookingScreen() {
         onRequestClose={() => setAddressFormOpen(false)}
       >
         <View style={styles.sheetBackdrop}>
-          <View style={styles.sheetPanel}>
+          <View style={[styles.sheetPanel, { maxHeight: '85%' }]}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Deliver To</Text>
               <Pressable onPress={() => setAddressFormOpen(false)}>
@@ -1534,8 +1534,8 @@ export default function NewMobileBookingScreen() {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
-              contentContainerStyle={{ paddingBottom: 24 }}
-              style={{ maxHeight: 540 }}
+              contentContainerStyle={{ paddingBottom: 36 }}
+              style={{ flexShrink: 1 }}
             >
               <View style={styles.infoBannerYellow}>
                 <Ionicons name="information-circle-outline" size={16} color="#92400E" />

@@ -110,11 +110,15 @@ export function CustomerLoginSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.kbWrap}
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1, backgroundColor: 'rgba(18, 52, 86, 0.52)' }}
+      >
+        <ScrollView
+          contentContainerStyle={styles.overlayScroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <Pressable style={styles.sheet} onPress={() => {}}>
             <View style={styles.header}>
@@ -222,29 +226,29 @@ export function CustomerLoginSheet({
               </TouchableOpacity>
             </ScrollView>
           </Pressable>
-        </KeyboardAvoidingView>
-      </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(18, 52, 86, 0.52)',
+  overlayScroll: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 18,
+    paddingVertical: 24,
   },
-  kbWrap: { width: '100%', maxWidth: 420 },
   sheet: {
+    width: '100%',
+    maxWidth: 420,
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: '#123456',
     paddingTop: 18,
     paddingBottom: 22,
-    maxHeight: '88%',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.22,
