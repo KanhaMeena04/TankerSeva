@@ -8,7 +8,9 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -639,8 +641,11 @@ export default function CustomerProfileScreen() {
         transparent
         onRequestClose={() => setActiveSheet(null)}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={styles.sheetPanel}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.sheetBackdrop}
+        >
+          <View style={[styles.sheetPanel, { maxHeight: '88%' }]}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{sheetTitle}</Text>
               <Pressable
@@ -652,7 +657,12 @@ export default function CustomerProfileScreen() {
               </Pressable>
             </View>
 
-            <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 24 }}
+              showsVerticalScrollIndicator={false}
+            >
               {/* 1. MY BOOKINGS POPUP */}
               {activeSheet === 'BOOKINGS' && (
                 <View style={{ gap: 10 }}>
@@ -1210,7 +1220,7 @@ export default function CustomerProfileScreen() {
               )}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <CustomerLoginSheet
