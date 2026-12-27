@@ -486,7 +486,7 @@ export default function CustomerProfileScreen() {
             <View style={styles.heroTankerArt}>
               <Image
                 source={require('../../assets/spl4.png')}
-                style={{ width: 84, height: 84 }}
+                style={{ width: 102, height: 102 }}
                 resizeMode="contain"
               />
             </View>
@@ -1307,8 +1307,8 @@ const styles = StyleSheet.create({
   },
   verifiedText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   heroTankerArt: {
-    width: 84,
-    height: 84,
+    width: 102,
+    height: 102,
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',

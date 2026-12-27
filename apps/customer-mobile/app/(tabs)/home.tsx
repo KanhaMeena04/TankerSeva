@@ -626,11 +626,11 @@ export default function CustomerHomeScreen() {
               )
               .map((pick) => (
               <View key={pick.title + pick.tag} style={styles.pickCard}>
-                <View style={[styles.pickTopVisual, { backgroundColor: '#FFFFFF', padding: 0, overflow: 'hidden' }]}>
+                <View style={[styles.pickTopVisual, { backgroundColor: '#FFFFFF', padding: 4, overflow: 'hidden' }]}>
                   <Image
                     source={require('../../assets/spl1 copy.png')}
                     style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
+                    resizeMode="contain"
                   />
                   <View style={styles.pickTag}>
                     <Text style={styles.pickTagText}>{pick.tag}</Text>
@@ -1276,8 +1276,8 @@ const styles = StyleSheet.create({
   },
   claimBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   offerRightVisual: {
-    width: 122,
-    height: 118,
+    width: 144,
+    height: 136,
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
