@@ -522,6 +522,10 @@ export default function NewMobileBookingScreen() {
         bookingType,
         waterCategory: 'STANDARD',
         items,
+        deliveryLocation: {
+          type: 'Point',
+          coordinates: quoteCoordinates,
+        },
         scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
         scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? slotCode : undefined,
         couponCode: appliedCoupon || undefined,
@@ -988,6 +992,12 @@ export default function NewMobileBookingScreen() {
           {quoteError && (
             <Text style={styles.quoteErrorText}>
               {(quoteError as Error).message || 'Pricing unavailable for selected location/city.'}
+            </Text>
+          )}
+
+          {createMutation.isError && (
+            <Text style={styles.quoteErrorText}>
+              {(createMutation.error as Error)?.message || 'Could not create booking. Please try again.'}
             </Text>
           )}
 
