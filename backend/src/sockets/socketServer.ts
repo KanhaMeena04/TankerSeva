@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
-import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
+import { ADMIN_ROLES, SOCKET_EVENTS } from '@tankerseva/shared-constants';
 import { isAllowedOrigin } from '../config/cors.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
@@ -45,7 +45,11 @@ export function initSocketServer(httpServer: HttpServer): Server {
 
   ioInstance.on('connection', (socket) => {
     const userId = String(socket.data.userId);
+    const role = String(socket.data.role || '');
     socket.join(`user:${userId}`);
+    if ((ADMIN_ROLES as readonly string[]).includes(role)) {
+      socket.join('admin:support');
+    }
     logger.debug({ userId, socketId: socket.id }, 'Socket connected');
 
     socket.on(SOCKET_EVENTS.JOIN_BOOKING_ROOM, (bookingId: string) => {
@@ -88,4 +92,8 @@ export function emitToBooking(bookingId: string, event: string, payload: unknown
 
 export function emitToSupplier(supplierId: string, event: string, payload: unknown): void {
   ioInstance?.to(`supplier:${supplierId}`).emit(event, payload);
+}
+
+export function emitToAdminSupport(event: string, payload: unknown): void {
+  ioInstance?.to('admin:support').emit(event, payload);
 }

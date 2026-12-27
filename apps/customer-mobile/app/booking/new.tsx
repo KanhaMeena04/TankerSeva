@@ -72,6 +72,7 @@ export default function NewMobileBookingScreen() {
   }>();
   const user = useCustomerAuthStore((s) => s.user);
   const [loginPopupOpen, setLoginPopupOpen] = useState(false);
+  const [useWallet, setUseWallet] = useState(false);
   const dateOptions = useMemo(() => getDateOptions(), []);
 
   const initialCap = Number(params.capacity);
@@ -485,7 +486,7 @@ export default function NewMobileBookingScreen() {
         );
       }
 
-      const res = await customerApi.bookings.create({
+      const res = await (customerApi.bookings.create as (payload: unknown) => Promise<{ data: { id: string } }>)({
         cityId: activeCity.id,
         bookingType,
         waterCategory: 'STANDARD',
@@ -493,6 +494,7 @@ export default function NewMobileBookingScreen() {
         scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
         scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? slotCode : undefined,
         couponCode: appliedCoupon || undefined,
+        useWallet,
         notes: preferredNotesParts.length > 0 ? preferredNotesParts.join(' | ') : undefined,
         deliveryAddress: {
           label: selectedAddress.label || 'Home',
@@ -533,6 +535,20 @@ export default function NewMobileBookingScreen() {
   const currentStep = addressListOpen || mapPickerOpen || addressFormOpen ? 1 : 2;
   const remainingPercent = aggregatedBreakdown ? Math.max(0, 100 - aggregatedBreakdown.advancePercent) : 75;
 
+  const { data: walletProfileRes } = useQuery({
+    queryKey: ['mobile-customer-profile-wallet'],
+    queryFn: () => customerApi.customers.getProfile(),
+    enabled: Boolean(user),
+  });
+  const walletBalanceMinor = Number(
+    (walletProfileRes?.data as { walletBalanceMinor?: number } | undefined)?.walletBalanceMinor ?? 0
+  );
+  const walletAppliedMinor =
+    useWallet && quote ? Math.min(walletBalanceMinor, quote.totalMinor) : 0;
+  const netTotalMinor = quote ? Math.max(0, quote.totalMinor - walletAppliedMinor) : 0;
+  const netAdvanceMinor = quote ? Math.max(0, quote.advanceAmountMinor - walletAppliedMinor) : 0;
+  const netRemainingMinor = Math.max(0, netTotalMinor - netAdvanceMinor);
+
   return (
     <BottomSheetScreen
       title="Confirm details"
@@ -545,9 +561,9 @@ export default function NewMobileBookingScreen() {
               Advance Payable ({aggregatedBreakdown?.advancePercent ?? 25}%)
             </Text>
             <Text style={styles.footerTotalText}>
-              {quote ? formatCurrencyMinor(quote.advanceAmountMinor) : '--'}
+              {quote ? formatCurrencyMinor(netAdvanceMinor) : '--'}
               <Text style={styles.footerSubTotal}>
-                {quote ? `  / Total ${formatCurrencyMinor(quote.totalMinor)}` : ''}
+                {quote ? `  / Total ${formatCurrencyMinor(netTotalMinor)}` : ''}
               </Text>
             </Text>
           </View>
@@ -996,25 +1012,65 @@ export default function NewMobileBookingScreen() {
                 </View>
               )}
 
+              {walletBalanceMinor > 0 && (
+                <Pressable
+                  onPress={() => setUseWallet((prev) => !prev)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: useWallet ? '#EAF4FF' : '#F8FAFC',
+                    borderWidth: 1,
+                    borderColor: useWallet ? '#123456' : '#E2E8F0',
+                    borderRadius: 12,
+                    padding: 10,
+                    marginVertical: 6,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }}>
+                      Use TankerSeva Wallet ({formatCurrencyMinor(walletBalanceMinor)})
+                    </Text>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+                      Optional · Non-withdrawable booking credit
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name={useWallet ? 'checkbox' : 'square-outline'}
+                    size={22}
+                    color="#123456"
+                  />
+                </Pressable>
+              )}
+
+              {walletAppliedMinor > 0 && (
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceKey}>Wallet Credit Applied</Text>
+                  <Text style={[styles.priceVal, { color: '#059669', fontWeight: '800' }]}>
+                    -{formatCurrencyMinor(walletAppliedMinor)}
+                  </Text>
+                </View>
+              )}
+
               <View style={styles.totalDivider} />
 
               <View style={styles.priceLine}>
                 <Text style={styles.totalKey}>Total Amount</Text>
-                <Text style={styles.totalVal}>{formatCurrencyMinor(quote.totalMinor)}</Text>
+                <Text style={styles.totalVal}>{formatCurrencyMinor(netTotalMinor)}</Text>
               </View>
 
               <View style={styles.priceLine}>
                 <Text style={styles.advKey}>
                   Pay Advance Now ({aggregatedBreakdown.advancePercent}%)
                 </Text>
-                <Text style={styles.advVal}>{formatCurrencyMinor(quote.advanceAmountMinor)}</Text>
+                <Text style={styles.advVal}>{formatCurrencyMinor(netAdvanceMinor)}</Text>
               </View>
 
               <View style={styles.priceLine}>
                 <Text style={styles.remKey}>
                   Remaining on Delivery ({remainingPercent}%)
                 </Text>
-                <Text style={styles.remVal}>{formatCurrencyMinor(quote.remainingAmountMinor)}</Text>
+                <Text style={styles.remVal}>{formatCurrencyMinor(netRemainingMinor)}</Text>
               </View>
 
               {aggregatedBreakdown.discountMinor > 0 && (

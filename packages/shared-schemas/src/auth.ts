@@ -35,6 +35,7 @@ export const verifyOtpSchema = z.object({
     .default(USER_ROLES.CUSTOMER),
   name: z.string().trim().min(2).max(100).optional(),
   language: z.enum(SUPPORTED_LANGUAGES).optional(),
+  referralCode: z.string().trim().max(24).optional(),
 });
 
 export const passwordLoginSchema = z.object({

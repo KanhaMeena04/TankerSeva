@@ -18,6 +18,8 @@ import { CouponModel } from '../coupons/coupon.model.js';
 import { NotificationModel } from '../notifications/notification.model.js';
 import { ReviewModel } from '../reviews/review.model.js';
 import { SupportTicketModel } from '../support/supportTicket.model.js';
+import { UserModel } from '../users/user.model.js';
+import { emitToAdminSupport, emitToUser } from '../../sockets/socketServer.js';
 
 export const engagementRouter = Router();
 
@@ -105,6 +107,7 @@ engagementRouter.post(
   ),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      const user = await UserModel.findById(req.actor!.userId).select('name').lean();
       const ticket = await SupportTicketModel.create({
         ticketCode: generateCode('TKT'),
         userId: req.actor!.userId,
@@ -114,8 +117,18 @@ engagementRouter.post(
         subject: req.body.subject,
         description: req.body.description,
         priority: req.body.priority,
+        messages: [
+          {
+            senderRole: req.actor!.role,
+            senderName: user?.name || 'Customer',
+            text: req.body.description,
+            createdAt: new Date(),
+          },
+        ],
       });
-      sendSuccess(res, { ...ticket.toObject(), id: String(ticket._id) }, 'Support ticket created', 201);
+      const payload = { ...ticket.toObject(), id: String(ticket._id) };
+      emitToAdminSupport('support:ticket_created', payload);
+      sendSuccess(res, payload, 'Support ticket created', 201);
     } catch (err) {
       next(err);
     }
@@ -182,7 +195,57 @@ engagementRouter.patch(
         { new: true }
       );
       if (!updated) throw new NotFoundError('Support ticket');
-      sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Ticket updated');
+      const payload = { ...updated.toObject(), id: String(updated._id) };
+      emitToUser(String(updated.userId), 'support:ticket_updated', payload);
+      emitToAdminSupport('support:ticket_updated', payload);
+      sendSuccess(res, payload, 'Ticket updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.post(
+  '/support/tickets/:id/messages',
+  authenticate,
+  validateBody(z.object({ text: z.string().trim().min(1).max(2000) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const ticket = await SupportTicketModel.findById(req.params.id);
+      if (!ticket) throw new NotFoundError('Support ticket');
+
+      const isAdmin = req.actor!.role !== 'CUSTOMER' && req.actor!.role !== 'SUPPLIER_OWNER' && req.actor!.role !== 'DRIVER';
+      if (!isAdmin && String(ticket.userId) !== req.actor!.userId) {
+        throw new NotFoundError('Support ticket');
+      }
+
+      const sender = await UserModel.findById(req.actor!.userId).select('name').lean();
+      const msg = {
+        senderRole: req.actor!.role,
+        senderName: sender?.name || (isAdmin ? 'Support Team' : 'Customer'),
+        text: req.body.text,
+        createdAt: new Date(),
+      };
+
+      ticket.messages.push(msg);
+      if (isAdmin && ticket.status === SUPPORT_TICKET_STATUSES.OPEN) {
+        ticket.status = SUPPORT_TICKET_STATUSES.IN_PROGRESS;
+      }
+      if (isAdmin) {
+        ticket.resolutionNotes = req.body.text;
+      }
+      await ticket.save();
+
+      const eventPayload = {
+        ticketId: String(ticket._id),
+        ticketCode: ticket.ticketCode,
+        status: ticket.status,
+        message: msg,
+      };
+      emitToUser(String(ticket.userId), 'support:message', eventPayload);
+      emitToAdminSupport('support:message', eventPayload);
+
+      sendSuccess(res, { ...ticket.toObject(), id: String(ticket._id) }, 'Message sent', 201);
     } catch (err) {
       next(err);
     }

@@ -21,6 +21,7 @@ import { dispatchNextSupplierOffer } from '../allocations/allocation.service.js'
 import { BookingAssignmentModel } from '../allocations/bookingAssignment.model.js';
 import { CouponModel } from '../coupons/coupon.model.js';
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import { CustomerWalletTxnModel } from '../customers/customerWalletTxn.model.js';
 import { DriverModel } from '../drivers/driver.model.js';
 import { dispatchNotification } from '../notifications/notification.service.js';
 import { calculateBookingQuote } from '../pricing/pricing.service.js';
@@ -164,6 +165,7 @@ export async function createBooking(params: {
   scheduledSlotCode?: string;
   couponCode?: string;
   notes?: string;
+  useWallet?: boolean;
   idempotencyKey?: string;
   isManualAdminBooking?: boolean;
   createdByAdminId?: string;
@@ -203,6 +205,29 @@ export async function createBooking(params: {
     couponCode: params.couponCode,
   });
 
+  let walletUsedMinor = 0;
+  let updatedWalletBalanceMinor = 0;
+  if (params.useWallet && quote.totalMinor > 0) {
+    const profile = await CustomerProfileModel.findOne({ userId: params.customerId }).lean();
+    const available = Math.max(0, Number(profile?.walletBalanceMinor ?? 0));
+    if (available > 0) {
+      const toDeduct = Math.min(available, quote.totalMinor);
+      const updatedProfile = await CustomerProfileModel.findOneAndUpdate(
+        { userId: params.customerId, walletBalanceMinor: { $gte: toDeduct } },
+        { $inc: { walletBalanceMinor: -toDeduct } },
+        { new: true }
+      );
+      if (updatedProfile) {
+        walletUsedMinor = toDeduct;
+        updatedWalletBalanceMinor = updatedProfile.walletBalanceMinor ?? 0;
+      }
+    }
+  }
+
+  const finalTotalMinor = Math.max(0, quote.totalMinor - walletUsedMinor);
+  const finalAdvanceMinor = Math.max(0, quote.advanceAmountMinor - walletUsedMinor);
+  const finalRemainingMinor = Math.max(0, finalTotalMinor - finalAdvanceMinor);
+
   const booking = await BookingModel.create({
     bookingCode: generateCode('TSB'),
     customerId: params.customerId,
@@ -216,16 +241,29 @@ export async function createBooking(params: {
     scheduledSlotLabel,
     scheduledSlotStartAt,
     deliveryAddress: params.deliveryAddress,
-    totalAmountMinor: quote.totalMinor,
-    advanceAmountMinor: quote.advanceAmountMinor,
-    remainingAmountMinor: quote.remainingAmountMinor,
+    totalAmountMinor: finalTotalMinor,
+    advanceAmountMinor: finalAdvanceMinor,
+    remainingAmountMinor: finalRemainingMinor,
     discountMinor: quote.discountMinor,
+    walletUsedMinor,
     couponCode: params.couponCode?.toUpperCase(),
     isManualAdminBooking: Boolean(params.isManualAdminBooking),
     createdByAdminId: params.createdByAdminId,
     notes: params.notes,
     idempotencyKey: params.idempotencyKey,
   });
+
+  if (walletUsedMinor > 0) {
+    await CustomerWalletTxnModel.create({
+      userId: params.customerId,
+      type: 'DEBIT',
+      category: 'BOOKING_USAGE',
+      amountMinor: walletUsedMinor,
+      balanceAfterMinor: updatedWalletBalanceMinor,
+      bookingId: booking._id,
+      description: `Wallet balance applied to booking ${booking.bookingCode}`,
+    }).catch(() => {});
+  }
 
   await Promise.all(
     quote.items.map((qItem) =>

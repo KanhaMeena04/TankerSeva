@@ -21,6 +21,11 @@ import {
   verifyPassword,
 } from '../../utils/crypto.js';
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import {
+  applyCustomerReferralCode,
+  ensureCustomerReferralCode,
+  generateUniqueCustomerReferralCode,
+} from '../customers/customerReferral.service.js';
 import { UserModel, type IUser } from '../users/user.model.js';
 import { OtpSessionModel } from './otpSession.model.js';
 import { RefreshTokenModel } from './refreshToken.model.js';
@@ -137,6 +142,7 @@ export async function verifyOtpAndAuthenticate(params: {
   role: UserRole;
   name?: string;
   language?: SupportedLanguage;
+  referralCode?: string;
 }): Promise<{ user: UserDTO; tokens: AuthTokens }> {
   const session = await OtpSessionModel.findOne({
     mobile: params.mobile,
@@ -183,10 +189,19 @@ export async function verifyOtpAndAuthenticate(params: {
     });
 
     if (params.role === USER_ROLES.CUSTOMER) {
-      await CustomerProfileModel.create({ userId: user._id });
+      const referralCode = await generateUniqueCustomerReferralCode();
+      await CustomerProfileModel.create({ userId: user._id, referralCode });
+      if (params.referralCode?.trim()) {
+        await applyCustomerReferralCode({
+          userId: String(user._id),
+          referralCode: params.referralCode,
+        }).catch(() => {});
+      }
     }
   } else if (user.isBlocked || !user.isActive) {
     throw new ForbiddenError('Account is suspended or blocked');
+  } else if (params.role === USER_ROLES.CUSTOMER) {
+    await ensureCustomerReferralCode(user._id).catch(() => {});
   }
 
   const tokens = await issueAuthTokens(user);

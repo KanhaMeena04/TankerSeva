@@ -46,6 +46,7 @@ export interface IBooking extends Document {
   remainingPaidMinor: number;
   couponCode?: string;
   discountMinor: number;
+  walletUsedMinor: number;
   isManualAdminBooking: boolean;
   createdByAdminId?: mongoose.Types.ObjectId;
   notes?: string;
@@ -105,6 +106,7 @@ const bookingSchema = new Schema<IBooking>(
     remainingPaidMinor: { type: Number, default: 0, min: 0 },
     couponCode: { type: String },
     discountMinor: { type: Number, default: 0, min: 0 },
+    walletUsedMinor: { type: Number, default: 0, min: 0 },
     isManualAdminBooking: { type: Boolean, default: false },
     createdByAdminId: { type: Schema.Types.ObjectId, ref: 'User' },
     notes: { type: String },

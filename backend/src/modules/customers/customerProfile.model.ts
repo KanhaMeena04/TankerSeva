@@ -56,6 +56,12 @@ export interface ICustomerProfile extends Document {
   businessSites: IBusinessSite[];
   defaultCityId?: mongoose.Types.ObjectId;
   fixedDeliveryPin: string;
+  referralCode?: string;
+  referredByUserId?: mongoose.Types.ObjectId;
+  referredByCode?: string;
+  walletBalanceMinor: number;
+  referralEarningsMinor: number;
+  referralCount: number;
   savedAddresses: ISavedAddress[];
   totalBookingsCount: number;
   createdAt: Date;
@@ -130,6 +136,12 @@ const customerProfileSchema = new Schema<ICustomerProfile>(
     businessSites: [businessSiteSchema],
     defaultCityId: { type: Schema.Types.ObjectId, ref: 'City' },
     fixedDeliveryPin: { type: String, default: () => generateNumericOtp(4) },
+    referralCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true, index: true },
+    referredByUserId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    referredByCode: { type: String, uppercase: true, trim: true },
+    walletBalanceMinor: { type: Number, default: 0, min: 0 },
+    referralEarningsMinor: { type: Number, default: 0, min: 0 },
+    referralCount: { type: Number, default: 0, min: 0 },
     savedAddresses: [savedAddressSchema],
     totalBookingsCount: { type: Number, default: 0 },
   },

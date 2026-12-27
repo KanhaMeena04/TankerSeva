@@ -25,7 +25,7 @@ import {
 import type { AuditLogDTO, SupportTicketDTO, UserDTO } from '@tankerseva/shared-types';
 import { PageHeader, StatCard, StatusPill, type PillTone } from '../components/AdminUi';
 import { DataTable } from '../components/DataTable';
-import { adminApi } from '../services/api';
+import { adminApi, adminHttpClient } from '../services/api';
 
 export function CustomersAdminPage() {
   const queryClient = useQueryClient();
@@ -104,6 +104,7 @@ export function SupportAdminPage() {
   const { data } = useQuery({
     queryKey: ['admin-tickets'],
     queryFn: () => adminApi.admin.listTickets(),
+    refetchInterval: 3500,
   });
 
   const resolveMutation = useMutation({
@@ -111,6 +112,18 @@ export function SupportAdminPage() {
       adminApi.admin.resolveTicket(id, { status, resolutionNotes: notes }),
     onSuccess: () => {
       setActiveTicket(null);
+      void queryClient.invalidateQueries({ queryKey: ['admin-tickets'] });
+    },
+  });
+
+  const sendChatMutation = useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) =>
+      adminHttpClient.post<SupportTicketDTO>(`/engagement/support/tickets/${id}/messages`, { text }),
+    onSuccess: (res, vars) => {
+      setReplyText((prev) => ({ ...prev, [vars.id]: '' }));
+      if (res?.data) {
+        setActiveTicket(res.data);
+      }
       void queryClient.invalidateQueries({ queryKey: ['admin-tickets'] });
     },
   });
@@ -306,6 +319,38 @@ export function SupportAdminPage() {
               {activeTicket.description}
             </p>
 
+            {/* Live Support Chat Thread */}
+            {Array.isArray((activeTicket as unknown as { messages?: Array<{ senderRole: string; senderName: string; text: string; createdAt?: string }> }).messages) &&
+              (activeTicket as unknown as { messages: Array<{ senderRole: string; senderName: string; text: string; createdAt?: string }> }).messages.length > 0 && (
+                <div className="mt-3 max-h-48 space-y-2 overflow-y-auto rounded-xl border border-[#E2EAE6] bg-[#F8FAFC] p-3">
+                  {(activeTicket as unknown as { messages: Array<{ senderRole: string; senderName: string; text: string; createdAt?: string }> }).messages.map((m, idx) => {
+                    const isCustomerSide =
+                      m.senderRole === 'CUSTOMER' ||
+                      m.senderRole === 'SUPPLIER_OWNER' ||
+                      m.senderRole === 'DRIVER';
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex flex-col ${isCustomerSide ? 'items-start' : 'items-end'}`}
+                      >
+                        <div
+                          className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${
+                            isCustomerSide
+                              ? 'border border-[#DCE6E2] bg-white text-slate-800'
+                              : 'bg-[#064E3B] text-white'
+                          }`}
+                        >
+                          <div className="mb-0.5 text-[10px] font-bold opacity-75">
+                            {m.senderName} ({m.senderRole})
+                          </div>
+                          <div>{m.text}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
             {activeTicket.resolutionNotes && (
               <div className="mt-3 rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] p-3 text-xs text-[#065F46]">
                 <strong>Previous Note:</strong> {activeTicket.resolutionNotes}
@@ -315,15 +360,28 @@ export function SupportAdminPage() {
             {activeTicket.status !== 'CLOSED' && (
               <div className="mt-4 space-y-3">
                 <textarea
-                  rows={3}
-                  placeholder="Write reply or resolution notes..."
+                  rows={2}
+                  placeholder="Write live chat reply or resolution notes..."
                   value={replyText[activeTid] ?? ''}
                   onChange={(e) =>
                     setReplyText((prev) => ({ ...prev, [activeTid]: e.target.value }))
                   }
-                  className="w-full rounded-xl p-3 text-xs"
+                  className="w-full rounded-xl border border-[#DCE6E2] p-3 text-xs outline-none"
                 />
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={sendChatMutation.isPending || !(replyText[activeTid] ?? '').trim()}
+                    onClick={() =>
+                      sendChatMutation.mutate({
+                        id: activeTid,
+                        text: (replyText[activeTid] ?? '').trim(),
+                      })
+                    }
+                    className="rounded-xl bg-[#123456] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    {sendChatMutation.isPending ? 'Sending...' : 'Send Live Chat Reply'}
+                  </button>
                   <button
                     type="button"
                     disabled={resolveMutation.isPending}
@@ -336,7 +394,7 @@ export function SupportAdminPage() {
                     }
                     className="rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
-                    Send Reply (In Progress)
+                    Mark In Progress
                   </button>
                   <button
                     type="button"

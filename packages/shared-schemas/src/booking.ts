@@ -74,6 +74,7 @@ export const priceQuoteRequestSchema = z.object({
 export const createBookingSchema = priceQuoteRequestSchema.extend({
   deliveryAddress: deliveryAddressSchema,
   notes: z.string().trim().max(400).optional(),
+  useWallet: z.boolean().optional(),
 });
 
 export const verifyDeliveryOtpSchema = z.object({

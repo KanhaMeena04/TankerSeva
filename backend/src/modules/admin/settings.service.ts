@@ -17,6 +17,9 @@ export interface PlatformBusinessConfig {
   serviceHoursLabel: string;
   peakHourDefaultChargeMinor: number;
   peakHoursLabel: string;
+  customerReferralReferrerRewardMinor: number;
+  customerReferralWelcomeRewardMinor: number;
+  customerReferralEnabled: boolean;
 }
 
 export const DEFAULT_INSTANT_DELIVERY_WINDOWS = [
@@ -99,6 +102,9 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
         'serviceHoursLabel',
         'peakHourDefaultChargeMinor',
         'peakHoursLabel',
+        'customerReferralReferrerRewardMinor',
+        'customerReferralWelcomeRewardMinor',
+        'customerReferralEnabled',
       ],
     },
   }).lean();
@@ -149,6 +155,16 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
       typeof map.get('peakHoursLabel') === 'string' && String(map.get('peakHoursLabel')).trim()
         ? String(map.get('peakHoursLabel')).trim()
         : 'Peak hours (7 AM – 10 AM & 6 PM – 9 PM)',
+    customerReferralReferrerRewardMinor: Number(
+      map.get('customerReferralReferrerRewardMinor') ?? 5000
+    ),
+    customerReferralWelcomeRewardMinor: Number(
+      map.get('customerReferralWelcomeRewardMinor') ?? 5000
+    ),
+    customerReferralEnabled:
+      map.get('customerReferralEnabled') === undefined
+        ? true
+        : Boolean(map.get('customerReferralEnabled')),
   };
 }
 

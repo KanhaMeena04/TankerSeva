@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { io } from 'socket.io-client';
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +18,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { customerApi } from '../../src/services/api';
+import {
+  customerApi,
+  customerHttpClient,
+  mobileTokenStorage,
+  SOCKET_URL,
+} from '../../src/services/api';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -28,6 +34,7 @@ type ProfileSheetType =
   | 'SUPPORT'
   | 'REFER'
   | 'EDIT_PROFILE'
+  | 'NOTIFICATIONS'
   | null;
 
 export default function CustomerProfileScreen() {
@@ -44,9 +51,12 @@ export default function CustomerProfileScreen() {
   const [addrName, setAddrName] = useState(user?.name ?? '');
   const [addrMobile, setAddrMobile] = useState((user?.mobile ?? '').replace(/^\+91/, ''));
 
-  // Support Ticket Form State (inside Help & Support bottom sheet)
+  // Support Ticket & Live Chat State (inside Help & Support bottom sheet)
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketDesc, setTicketDesc] = useState('');
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
+  const [chatText, setChatText] = useState('');
+  const [applyRefInput, setApplyRefInput] = useState('');
 
   // Edit Profile Form State (inside Settings bottom sheet)
   const [editName, setEditName] = useState(user?.name ?? '');
@@ -82,11 +92,41 @@ export default function CustomerProfileScreen() {
     enabled: Boolean(user && activeSheet === 'PAYMENTS'),
   });
 
-  const { data: ticketsRes, isLoading: loadingTickets } = useQuery({
+  const { data: ticketsRes, isLoading: loadingTickets, refetch: refetchTickets } = useQuery({
     queryKey: ['mobile-my-tickets'],
     queryFn: () => customerApi.support.listMyTickets(),
     enabled: Boolean(user && activeSheet === 'SUPPORT'),
   });
+
+  const { data: notificationsRes, refetch: refetchNotifications } = useQuery({
+    queryKey: ['mobile-profile-notifications'],
+    queryFn: () => customerApi.notifications.list(),
+    enabled: Boolean(user && activeSheet === 'NOTIFICATIONS'),
+  });
+
+  useEffect(() => {
+    if (!user || activeSheet !== 'SUPPORT') return;
+    let active = true;
+    let sock: ReturnType<typeof io> | null = null;
+    void (async () => {
+      const token = await mobileTokenStorage.getAccessToken();
+      if (!active || !token) return;
+      sock = io(SOCKET_URL, {
+        auth: { token },
+        transports: ['websocket', 'polling'],
+      });
+      sock.on('support:message', () => {
+        void refetchTickets();
+      });
+      sock.on('support:ticket_updated', () => {
+        void refetchTickets();
+      });
+    })();
+    return () => {
+      active = false;
+      sock?.disconnect();
+    };
+  }, [user, activeSheet, refetchTickets]);
 
   const addAddressMutation = useMutation({
     mutationFn: async () => {
@@ -145,6 +185,36 @@ export default function CustomerProfileScreen() {
       Alert.alert('Ticket Submitted', 'Support team will respond shortly.');
     },
     onError: (err) => Alert.alert('Support Error', (err as Error).message),
+  });
+
+  const sendSupportMsgMutation = useMutation({
+    mutationFn: async ({ ticketId, text }: { ticketId: string; text: string }) =>
+      customerHttpClient.post(`/engagement/support/tickets/${ticketId}/messages`, { text }),
+    onSuccess: async () => {
+      setChatText('');
+      await queryClient.invalidateQueries({ queryKey: ['mobile-my-tickets'] });
+    },
+    onError: (err) => Alert.alert('Message Error', (err as Error).message),
+  });
+
+  const applyReferralMutation = useMutation({
+    mutationFn: async () => {
+      if (applyRefInput.trim().length < 3) throw new Error('Enter a valid referral code');
+      return customerHttpClient.post<{ welcomeRewardMinor: number; walletBalanceMinor: number }>(
+        '/customers/referral/apply',
+        { referralCode: applyRefInput.trim().toUpperCase() }
+      );
+    },
+    onSuccess: async (res) => {
+      setApplyRefInput('');
+      await queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] });
+      await queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile-wallet'] });
+      Alert.alert(
+        'Referral Applied!',
+        `Bonus ₹${Math.round((res.data?.welcomeRewardMinor ?? 0) / 100)} added to your booking wallet.`
+      );
+    },
+    onError: (err) => Alert.alert('Referral Error', (err as Error).message),
   });
 
   const updateProfileMutation = useMutation({
@@ -259,10 +329,12 @@ export default function CustomerProfileScreen() {
         : activeSheet === 'PAYMENTS'
           ? 'Payments & Receipts'
           : activeSheet === 'SUPPORT'
-            ? 'Help & Support'
+            ? 'Help & Live Support'
             : activeSheet === 'REFER'
               ? 'Refer & Earn'
-              : 'Edit Profile';
+              : activeSheet === 'NOTIFICATIONS'
+                ? 'Notifications'
+                : 'Edit Profile';
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
@@ -296,7 +368,7 @@ export default function CustomerProfileScreen() {
               />
             </View>
             <View style={styles.topRightIcons}>
-              <Pressable onPress={() => router.push('/(tabs)/notifications')}>
+              <Pressable onPress={() => setActiveSheet('NOTIFICATIONS')}>
                 <Ionicons name="notifications-outline" size={21} color="#FFFFFF" />
                 <View style={styles.notifDot} />
               </Pressable>
@@ -700,44 +772,248 @@ export default function CustomerProfileScreen() {
                   {loadingTickets ? (
                     <ActivityIndicator size="small" color={COLORS.primary} />
                   ) : (
-                    (ticketsRes?.data ?? []).map((t) => (
-                      <View key={t.id} style={styles.itemCard}>
-                        <View style={styles.rowBetween}>
-                          <Text style={styles.itemTitle}>{t.subject}</Text>
-                          <View style={styles.statusChip}>
-                            <Text style={styles.statusChipTxt}>{t.status}</Text>
-                          </View>
+                    (ticketsRes?.data ?? []).map((t) => {
+                      const tAny = t as unknown as {
+                        messages?: Array<{
+                          senderRole: string;
+                          senderName: string;
+                          text: string;
+                          createdAt?: string;
+                        }>;
+                      };
+                      const isExpanded = activeTicketId === t.id;
+                      const msgs = tAny.messages ?? [];
+                      return (
+                        <View key={t.id} style={styles.itemCard}>
+                          <Pressable
+                            onPress={() => setActiveTicketId(isExpanded ? null : t.id)}
+                            style={styles.rowBetween}
+                          >
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.itemTitle}>{t.subject}</Text>
+                              <Text style={styles.itemSub} numberOfLines={isExpanded ? 10 : 2}>
+                                {t.description}
+                              </Text>
+                            </View>
+                            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                              <View style={styles.statusChip}>
+                                <Text style={styles.statusChipTxt}>{t.status}</Text>
+                              </View>
+                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#123456' }}>
+                                {isExpanded ? 'Hide Chat ▲' : `Live Chat (${msgs.length}) ▼`}
+                              </Text>
+                            </View>
+                          </Pressable>
+
+                          {isExpanded && (
+                            <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 10, gap: 8 }}>
+                              {msgs.length === 0 ? (
+                                <Text style={{ fontSize: 11.5, color: '#64748B' }}>
+                                  Connected to TankerSeva Support. Send a message below.
+                                </Text>
+                              ) : (
+                                msgs.map((m, idx) => {
+                                  const isMe = m.senderRole === 'CUSTOMER';
+                                  return (
+                                    <View
+                                      key={idx}
+                                      style={{
+                                        alignSelf: isMe ? 'flex-end' : 'flex-start',
+                                        maxWidth: '85%',
+                                        backgroundColor: isMe ? '#123456' : '#EAF4FF',
+                                        borderRadius: 12,
+                                        paddingHorizontal: 11,
+                                        paddingVertical: 7,
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 10, fontWeight: '700', color: isMe ? '#CBD5E1' : '#475569' }}>
+                                        {isMe ? 'You' : m.senderName || 'Support Team'}
+                                      </Text>
+                                      <Text style={{ fontSize: 12.5, color: isMe ? '#FFFFFF' : '#0F172A', marginTop: 1 }}>
+                                        {m.text}
+                                      </Text>
+                                    </View>
+                                  );
+                                })
+                              )}
+
+                              {t.status !== 'CLOSED' && (
+                                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 4 }}>
+                                  <TextInput
+                                    value={chatText}
+                                    onChangeText={setChatText}
+                                    placeholder="Type message to support..."
+                                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                                  />
+                                  <Pressable
+                                    style={{
+                                      backgroundColor: '#123456',
+                                      borderRadius: 10,
+                                      paddingHorizontal: 14,
+                                      paddingVertical: 11,
+                                    }}
+                                    disabled={sendSupportMsgMutation.isPending || !chatText.trim()}
+                                    onPress={() =>
+                                      sendSupportMsgMutation.mutate({
+                                        ticketId: t.id,
+                                        text: chatText.trim(),
+                                      })
+                                    }
+                                  >
+                                    <Ionicons name="send" size={16} color="#FFFFFF" />
+                                  </Pressable>
+                                </View>
+                              )}
+                            </View>
+                          )}
                         </View>
-                        <Text style={styles.itemSub}>{t.description}</Text>
-                      </View>
-                    ))
+                      );
+                    })
                   )}
                 </View>
               )}
 
-              {/* 5. REFER & EARN POPUP */}
-              {activeSheet === 'REFER' && (
-                <View style={styles.referBox}>
-                  <Ionicons name="gift" size={44} color="#EA580C" />
-                  <Text style={styles.referTitle}>Invite Friends &amp; Earn ₹50</Text>
-                  <Text style={styles.referSub}>
-                    Earn ₹50 on every referral! Complete 30 referrals to unlock 1 FREE Water Tanker.
-                  </Text>
-                  <View style={{ backgroundColor: '#F2FAFD', borderWidth: 1, borderColor: '#D9E8EF', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 12 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456', letterSpacing: 1 }}>
-                      Code: TS-{String(user?.id ?? 'TANKER').slice(-6).toUpperCase()}
-                    </Text>
-                  </View>
-                  <Pressable
-                    style={styles.sheetPrimaryBtn}
-                    onPress={() =>
-                      void Share.share({
-                        message: `Book verified water tankers on TankerSeva! Use my referral code TS-${String(user?.id ?? 'TANKER').slice(-6).toUpperCase()} to get started.`,
-                      })
+              {/* 5. REFER & EARN + NON-WITHDRAWABLE WALLET POPUP */}
+              {activeSheet === 'REFER' && (() => {
+                const pData = profileRes?.data as
+                  | {
+                      referralCode?: string;
+                      referredByCode?: string | null;
+                      walletBalanceMinor?: number;
+                      referralCount?: number;
+                      referralConfig?: {
+                        referrerRewardMinor?: number;
+                        welcomeRewardMinor?: number;
+                      };
                     }
-                  >
-                    <Text style={styles.sheetPrimaryBtnTxt}>Share Invite Link →</Text>
-                  </Pressable>
+                  | undefined;
+                const myRefCode = pData?.referralCode || `TSC${String(user?.id ?? 'TANKER').slice(-6).toUpperCase()}`;
+                const walletMinor = pData?.walletBalanceMinor ?? 0;
+                const refCount = pData?.referralCount ?? 0;
+                const rewardRupees = Math.round((pData?.referralConfig?.referrerRewardMinor ?? 5000) / 100);
+                const welcomeRupees = Math.round((pData?.referralConfig?.welcomeRewardMinor ?? 5000) / 100);
+                const appUrl = 'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
+
+                return (
+                  <View style={styles.referBox}>
+                    <View style={{ width: '100%', backgroundColor: '#EAF4FF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#123456', marginBottom: 12 }}>
+                      <View style={styles.rowBetween}>
+                        <View>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
+                            TANKERSEVA BOOKING WALLET
+                          </Text>
+                          <Text style={{ fontSize: 22, fontWeight: '900', color: '#123456', marginTop: 2 }}>
+                            {formatCurrencyMinor(walletMinor)}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                            {refCount} Friends Referred
+                          </Text>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginTop: 2 }}>
+                            Use on bookings · Non-withdrawable
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    <Ionicons name="gift" size={40} color="#123456" />
+                    <Text style={styles.referTitle}>
+                      Invite Friends &amp; Earn ₹{rewardRupees}
+                    </Text>
+                    <Text style={styles.referSub}>
+                      Share your unique code! You earn ₹{rewardRupees} &amp; your friend gets ₹{welcomeRupees} in their TankerSeva booking wallet.
+                    </Text>
+
+                    <Pressable
+                      onPress={() =>
+                        Alert.alert('Referral Code', `Your unique referral code is ${myRefCode}`)
+                      }
+                      style={{
+                        backgroundColor: '#F2FAFD',
+                        borderWidth: 1.5,
+                        borderColor: '#123456',
+                        borderStyle: 'dashed',
+                        borderRadius: 12,
+                        paddingHorizontal: 18,
+                        paddingVertical: 10,
+                        marginBottom: 12,
+                      }}
+                    >
+                      <Text style={{ fontSize: 15, fontWeight: '900', color: '#123456', letterSpacing: 1.2 }}>
+                        {myRefCode}
+                      </Text>
+                    </Pressable>
+
+                    {!pData?.referredByCode && (
+                      <View style={{ width: '100%', flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                        <TextInput
+                          value={applyRefInput}
+                          onChangeText={(t) => setApplyRefInput(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                          placeholder="Have a friend's code?"
+                          autoCapitalize="characters"
+                          style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                        />
+                        <Pressable
+                          style={{
+                            backgroundColor: '#123456',
+                            borderRadius: 10,
+                            paddingHorizontal: 14,
+                            justifyContent: 'center',
+                          }}
+                          disabled={applyReferralMutation.isPending}
+                          onPress={() => applyReferralMutation.mutate()}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>
+                            {applyReferralMutation.isPending ? '...' : 'Apply'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
+
+                    <Pressable
+                      style={[styles.sheetPrimaryBtn, { width: '100%' }]}
+                      onPress={() =>
+                        void Share.share({
+                          message:
+                            `💧 Need a verified water tanker at your doorstep?\n\n` +
+                            `Book BIS-verified water tankers with live GPS tracking & instant delivery on TankerSeva!\n\n` +
+                            `🎁 Use my Referral Code: *${myRefCode}* & get ₹${welcomeRupees} wallet bonus on signup!\n` +
+                            `📲 Download now: ${appUrl}`,
+                        })
+                      }
+                    >
+                      <Text style={styles.sheetPrimaryBtnTxt}>Share Invite Link →</Text>
+                    </Pressable>
+                  </View>
+                );
+              })()}
+
+              {/* NOTIFICATIONS BOTTOM POPUP (Consistent with Home) */}
+              {activeSheet === 'NOTIFICATIONS' && (
+                <View style={{ gap: 10 }}>
+                  {(notificationsRes?.data ?? []).length === 0 ? (
+                    <Text style={styles.emptyTxt}>No notifications yet.</Text>
+                  ) : (
+                    (notificationsRes?.data ?? []).map((n) => (
+                      <Pressable
+                        key={n.id}
+                        style={[
+                          styles.itemCard,
+                          !n.isRead && { backgroundColor: '#EAF4FF', borderColor: '#123456' },
+                        ]}
+                        onPress={async () => {
+                          if (!n.isRead) {
+                            await customerApi.notifications.markRead(n.id);
+                            void refetchNotifications();
+                          }
+                        }}
+                      >
+                        <Text style={styles.itemTitle}>{n.title}</Text>
+                        <Text style={styles.itemSub}>{n.body}</Text>
+                      </Pressable>
+                    ))
+                  )}
                 </View>
               )}
 

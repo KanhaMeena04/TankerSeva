@@ -61,6 +61,7 @@ import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription
 import { SupplierDocumentModel } from '../suppliers/supplierDocument.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import { CustomerWalletTxnModel } from '../customers/customerWalletTxn.model.js';
 import { DriverModel } from '../drivers/driver.model.js';
 import { onboardSupplier } from '../suppliers/supplier.service.js';
 import { TankerModel } from '../tankers/tanker.model.js';
@@ -70,7 +71,12 @@ import { WalletTransactionModel } from '../wallets/walletTransaction.model.js';
 import { getOrCreateWallet } from '../wallets/wallet.service.js';
 import { ServiceZoneModel } from '../zones/serviceZone.model.js';
 import { AuditLogModel } from './auditLog.model.js';
-import { getAdminSettingsOverview, saveAdminSettings } from './settings.service.js';
+import { SystemSettingModel } from './systemSetting.model.js';
+import {
+  getAdminSettingsOverview,
+  getPlatformBusinessConfig,
+  saveAdminSettings,
+} from './settings.service.js';
 
 export const adminRouter = Router();
 adminRouter.use(authenticate);
@@ -1923,6 +1929,27 @@ adminRouter.get(
       ]);
 
       const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
+      const userMap = new Map(users.map((u) => [String(u._id), u]));
+      const referredUsersByReferrer = new Map<
+        string,
+        Array<{ id: string; name: string; mobile: string; createdAt: Date }>
+      >();
+      for (const p of profiles) {
+        if (p.referredByUserId) {
+          const refId = String(p.referredByUserId);
+          const refUser = userMap.get(String(p.userId));
+          if (refUser) {
+            const list = referredUsersByReferrer.get(refId) ?? [];
+            list.push({
+              id: String(refUser._id),
+              name: refUser.name,
+              mobile: refUser.mobile,
+              createdAt: refUser.createdAt,
+            });
+            referredUsersByReferrer.set(refId, list);
+          }
+        }
+      }
       const bookingsByUser = new Map<string, typeof bookings>();
       for (const b of bookings) {
         const key = String(b.customerId);
@@ -1948,6 +1975,12 @@ adminRouter.get(
           email: u.email ?? '',
           isActive: u.isActive,
           createdAt: u.createdAt,
+          referralCode: prof?.referralCode ?? '',
+          referredByCode: prof?.referredByCode ?? '',
+          walletBalanceMinor: prof?.walletBalanceMinor ?? 0,
+          referralEarningsMinor: prof?.referralEarningsMinor ?? 0,
+          referralCount: prof?.referralCount ?? 0,
+          referredUsers: referredUsersByReferrer.get(uid) ?? [],
           savedAddresses: prof?.savedAddresses ?? [],
           totalBookings: userBookings.length,
           activeBookings,
@@ -1987,6 +2020,135 @@ adminRouter.patch(
         return;
       }
       sendSuccess(res, { id: String(updated._id), isActive: updated.isActive }, 'Customer status updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/customers/:id/wallet',
+  requireAdminPermissions(PERMISSIONS.CUSTOMERS_WRITE),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          type: z.enum(['CREDIT', 'DEBIT']),
+          amountMinor: z.number().int().min(100),
+          description: z.string().trim().min(2).max(200),
+        })
+        .parse(req.body);
+
+      const delta = body.type === 'CREDIT' ? body.amountMinor : -body.amountMinor;
+      const filter: Record<string, unknown> = { userId: req.params.id };
+      if (body.type === 'DEBIT') {
+        filter.walletBalanceMinor = { $gte: body.amountMinor };
+      }
+
+      const updated = await CustomerProfileModel.findOneAndUpdate(
+        filter,
+        {
+          $setOnInsert: { userId: req.params.id },
+          $inc: { walletBalanceMinor: delta },
+        },
+        { upsert: body.type === 'CREDIT', new: true }
+      );
+
+      if (!updated) {
+        sendSuccess(res, null, 'Insufficient wallet balance or customer not found', 400);
+        return;
+      }
+
+      await CustomerWalletTxnModel.create({
+        userId: req.params.id,
+        type: body.type,
+        category: 'ADMIN_ADJUSTMENT',
+        amountMinor: body.amountMinor,
+        balanceAfterMinor: updated.walletBalanceMinor ?? 0,
+        description: body.description,
+        adminUserId: req.actor!.userId,
+      });
+
+      sendSuccess(
+        res,
+        { walletBalanceMinor: updated.walletBalanceMinor ?? 0 },
+        `Wallet ${body.type === 'CREDIT' ? 'credited' : 'debited'} successfully`
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/customer-referral-settings',
+  requireAdminPermissions(PERMISSIONS.CUSTOMERS_READ),
+  async (_req, res, next) => {
+    try {
+      const cfg = await getPlatformBusinessConfig();
+      sendSuccess(res, {
+        enabled: cfg.customerReferralEnabled ?? true,
+        referrerRewardMinor: cfg.customerReferralReferrerRewardMinor ?? 5000,
+        welcomeRewardMinor: cfg.customerReferralWelcomeRewardMinor ?? 5000,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.patch(
+  '/customer-referral-settings',
+  requireAdminPermissions(PERMISSIONS.CUSTOMERS_WRITE),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          enabled: z.boolean().optional(),
+          referrerRewardMinor: z.number().int().min(0).max(500000).optional(),
+          welcomeRewardMinor: z.number().int().min(0).max(500000).optional(),
+        })
+        .parse(req.body);
+
+      const updates: Array<Promise<unknown>> = [];
+      if (body.enabled !== undefined) {
+        updates.push(
+          SystemSettingModel.findOneAndUpdate(
+            { key: 'customerReferralEnabled' },
+            { $set: { value: body.enabled, updatedByUserId: req.actor!.userId } },
+            { upsert: true }
+          )
+        );
+      }
+      if (body.referrerRewardMinor !== undefined) {
+        updates.push(
+          SystemSettingModel.findOneAndUpdate(
+            { key: 'customerReferralReferrerRewardMinor' },
+            { $set: { value: body.referrerRewardMinor, updatedByUserId: req.actor!.userId } },
+            { upsert: true }
+          )
+        );
+      }
+      if (body.welcomeRewardMinor !== undefined) {
+        updates.push(
+          SystemSettingModel.findOneAndUpdate(
+            { key: 'customerReferralWelcomeRewardMinor' },
+            { $set: { value: body.welcomeRewardMinor, updatedByUserId: req.actor!.userId } },
+            { upsert: true }
+          )
+        );
+      }
+      await Promise.all(updates);
+      const cfg = await getPlatformBusinessConfig();
+      sendSuccess(
+        res,
+        {
+          enabled: cfg.customerReferralEnabled ?? true,
+          referrerRewardMinor: cfg.customerReferralReferrerRewardMinor ?? 5000,
+          welcomeRewardMinor: cfg.customerReferralWelcomeRewardMinor ?? 5000,
+        },
+        'Customer referral settings updated'
+      );
     } catch (err) {
       next(err);
     }

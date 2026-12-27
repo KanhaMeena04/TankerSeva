@@ -8,8 +8,14 @@ import { generateNumericOtp } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { mapUserToDTO } from '../auth/auth.service.js';
+import { getPlatformBusinessConfig } from '../admin/settings.service.js';
 import { UserModel } from '../users/user.model.js';
 import { CustomerProfileModel } from './customerProfile.model.js';
+import {
+  applyCustomerReferralCode,
+  ensureCustomerReferralCode,
+} from './customerReferral.service.js';
+import { CustomerWalletTxnModel } from './customerWalletTxn.model.js';
 import { customerBusinessRouter } from './customerBusiness.routes.js';
 
 export const customerRouter = Router();
@@ -30,9 +36,14 @@ const addAddressSchema = deliveryAddressSchema.extend({
 
 customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
-    const [user, profile] = await Promise.all([
+    const [user, profile, config, walletTxns] = await Promise.all([
       UserModel.findById(req.actor!.userId),
       CustomerProfileModel.findOne({ userId: req.actor!.userId }).lean(),
+      getPlatformBusinessConfig(),
+      CustomerWalletTxnModel.find({ userId: req.actor!.userId })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
     ]);
     if (!user) throw new NotFoundError('Customer');
 
@@ -53,11 +64,47 @@ customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, 
       );
     }
 
-    sendSuccess(res, { user: mapUserToDTO(user), addresses, fixedDeliveryPin });
+    const referralCode = profile?.referralCode || (await ensureCustomerReferralCode(req.actor!.userId));
+
+    sendSuccess(res, {
+      user: mapUserToDTO(user),
+      addresses,
+      fixedDeliveryPin,
+      referralCode,
+      referredByCode: profile?.referredByCode ?? null,
+      walletBalanceMinor: profile?.walletBalanceMinor ?? 0,
+      referralEarningsMinor: profile?.referralEarningsMinor ?? 0,
+      referralCount: profile?.referralCount ?? 0,
+      referralConfig: {
+        enabled: config.customerReferralEnabled ?? true,
+        referrerRewardMinor: config.customerReferralReferrerRewardMinor ?? 5000,
+        welcomeRewardMinor: config.customerReferralWelcomeRewardMinor ?? 5000,
+      },
+      walletTransactions: walletTxns.map((t) => ({
+        ...t,
+        id: String(t._id),
+      })),
+    });
   } catch (err) {
     next(err);
   }
 });
+
+customerRouter.post(
+  '/referral/apply',
+  validateBody(z.object({ referralCode: z.string().trim().min(3).max(24) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const result = await applyCustomerReferralCode({
+        userId: req.actor!.userId,
+        referralCode: req.body.referralCode,
+      });
+      sendSuccess(res, result, 'Referral code applied! Bonus added to your wallet.');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 customerRouter.patch(
   '/profile',

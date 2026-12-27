@@ -35,6 +35,7 @@ export function CustomerLoginSheet({
   const setSession = useCustomerAuthStore((s) => s.setSession);
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devHint, setDevHint] = useState<string | null>(null);
@@ -88,7 +89,8 @@ export function CustomerLoginSheet({
         otp: otp.trim(),
         role: 'CUSTOMER',
         name: name.trim() || undefined,
-      });
+        ...(referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
+      } as Parameters<typeof customerApi.auth.verifyOtp>[0]);
       await setSession(res.data.user, res.data.tokens.accessToken, res.data.tokens.refreshToken);
       onClose();
       onAuthenticated?.();
@@ -129,6 +131,17 @@ export function CustomerLoginSheet({
                 onChangeText={setName}
                 placeholder="Enter your name"
                 placeholderTextColor="#94A3B8"
+              />
+
+              <Text style={styles.label}>Referral Code (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={referralCode}
+                editable={!otpSent}
+                onChangeText={(t) => setReferralCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14))}
+                placeholder="Enter friend's referral code (e.g. TSC...)"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="characters"
               />
 
               <Text style={styles.label}>Mobile Number *</Text>

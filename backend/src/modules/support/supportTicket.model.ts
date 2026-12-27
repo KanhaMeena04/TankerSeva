@@ -6,6 +6,13 @@ import {
   type UserRole,
 } from '@tankerseva/shared-constants';
 
+export interface ISupportMessage {
+  senderRole: UserRole;
+  senderName: string;
+  text: string;
+  createdAt: Date;
+}
+
 export interface ISupportTicket extends Document {
   ticketCode: string;
   userId: mongoose.Types.ObjectId;
@@ -15,6 +22,7 @@ export interface ISupportTicket extends Document {
   category: string;
   subject: string;
   description: string;
+  messages: ISupportMessage[];
   status: SupportTicketStatus;
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   assignedToUserId?: mongoose.Types.ObjectId;
@@ -34,6 +42,14 @@ const supportTicketSchema = new Schema<ISupportTicket>(
     category: { type: String, required: true },
     subject: { type: String, required: true },
     description: { type: String, required: true },
+    messages: [
+      {
+        senderRole: { type: String, enum: Object.values(USER_ROLES), required: true },
+        senderName: { type: String, required: true },
+        text: { type: String, required: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     status: {
       type: String,
       enum: Object.values(SUPPORT_TICKET_STATUSES),

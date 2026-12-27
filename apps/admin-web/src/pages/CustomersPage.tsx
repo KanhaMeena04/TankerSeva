@@ -5,11 +5,13 @@ import {
   Calendar,
   CheckCircle2,
   Eye,
+  Gift,
   IndianRupee,
   MapPin,
   Phone,
   RotateCcw,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
@@ -32,6 +34,13 @@ interface RecentBookingItem {
   createdAt: string;
 }
 
+interface ReferredUserItem {
+  id: string;
+  name: string;
+  mobile: string;
+  createdAt: string;
+}
+
 interface CustomerRow {
   id: string;
   name: string;
@@ -39,12 +48,24 @@ interface CustomerRow {
   email: string;
   isActive: boolean;
   createdAt: string;
+  referralCode?: string;
+  referredByCode?: string;
+  walletBalanceMinor?: number;
+  referralEarningsMinor?: number;
+  referralCount?: number;
+  referredUsers?: ReferredUserItem[];
   savedAddresses: SavedAddressItem[];
   totalBookings: number;
   activeBookings: number;
   completedBookings: number;
   cancelledBookings: number;
   recentBookings: RecentBookingItem[];
+}
+
+interface CustomerReferralSettings {
+  enabled: boolean;
+  referrerRewardMinor: number;
+  welcomeRewardMinor: number;
 }
 
 const AVATAR_TONES = [
@@ -59,12 +80,60 @@ export function CustomersPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
   const [selected, setSelected] = useState<CustomerRow | null>(null);
+  const [walletType, setWalletType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
+  const [walletRupees, setWalletRupees] = useState('');
+  const [walletReason, setWalletReason] = useState('');
+  const [refEnabled, setRefEnabled] = useState(true);
+  const [referrerRupees, setReferrerRupees] = useState('50');
+  const [welcomeRupees, setWelcomeRupees] = useState('50');
 
   const { data: customersRaw, isLoading } = useQuery({
     queryKey: ['admin-customers'],
     queryFn: async () => (await adminHttpClient.get<CustomerRow[]>('/admin/customers')).data,
   });
   const customers = Array.isArray(customersRaw) ? customersRaw : [];
+
+  const { data: refSettings } = useQuery({
+    queryKey: ['admin-customer-referral-settings'],
+    queryFn: async () => {
+      const res = await adminHttpClient.get<CustomerReferralSettings>(
+        '/admin/customer-referral-settings'
+      );
+      if (res.data) {
+        setRefEnabled(res.data.enabled);
+        setReferrerRupees(String(Math.round((res.data.referrerRewardMinor ?? 5000) / 100)));
+        setWelcomeRupees(String(Math.round((res.data.welcomeRewardMinor ?? 5000) / 100)));
+      }
+      return res.data;
+    },
+  });
+
+  const saveRefMutation = useMutation({
+    mutationFn: () =>
+      adminHttpClient.patch('/admin/customer-referral-settings', {
+        enabled: refEnabled,
+        referrerRewardMinor: Math.max(0, Math.round(Number(referrerRupees || 0) * 100)),
+        welcomeRewardMinor: Math.max(0, Math.round(Number(welcomeRupees || 0) * 100)),
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-customer-referral-settings'] }),
+  });
+
+  const walletMutation = useMutation({
+    mutationFn: ({ id, type, amountMinor, description }: { id: string; type: 'CREDIT' | 'DEBIT'; amountMinor: number; description: string }) =>
+      adminHttpClient.post<{ walletBalanceMinor: number }>(`/admin/customers/${id}/wallet`, {
+        type,
+        amountMinor,
+        description,
+      }),
+    onSuccess: (res, vars) => {
+      setWalletRupees('');
+      setWalletReason('');
+      if (selected && selected.id === vars.id && res?.data) {
+        setSelected({ ...selected, walletBalanceMinor: res.data.walletBalanceMinor });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+    },
+  });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
@@ -136,6 +205,22 @@ export function CustomersPage() {
           <MapPin className="h-3.5 w-3.5 text-slate-400" />
           {row.original.savedAddresses.length} saved
         </span>
+      ),
+    },
+    {
+      header: 'Referral & Wallet',
+      cell: ({ row }) => (
+        <div className="space-y-0.5 text-xs">
+          <div className="font-mono font-bold text-[#0F172A]">
+            {row.original.referralCode || '—'}{' '}
+            <span className="font-sans text-[10px] font-semibold text-slate-500">
+              ({row.original.referralCount ?? 0} ref)
+            </span>
+          </div>
+          <div className="font-bold text-[#059669]">
+            Wallet: ₹{Math.round((row.original.walletBalanceMinor ?? 0) / 100).toLocaleString('en-IN')}
+          </div>
+        </div>
       ),
     },
     {
@@ -249,6 +334,62 @@ export function CustomersPage() {
         />
       </div>
 
+      {/* Dynamic Customer Refer & Earn Settings */}
+      <div className="rounded-2xl border border-[#DCE6E2] bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAFBF1] text-[#059669]">
+              <Gift className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-[#0F172A]">
+                Customer Refer &amp; Earn Settings (Dynamic)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Non-withdrawable booking wallet credits for referrer &amp; new customer
+                {refSettings ? ` · Active: ${refSettings.enabled ? 'ON' : 'OFF'}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE6E2] px-3 py-1.5 text-xs font-bold text-slate-700">
+              <input
+                type="checkbox"
+                checked={refEnabled}
+                onChange={(e) => setRefEnabled(e.target.checked)}
+              />
+              Enabled
+            </label>
+            <div className="flex items-center gap-1 rounded-xl border border-[#DCE6E2] px-2.5 py-1 text-xs">
+              <span className="font-semibold text-slate-500">Referrer ₹</span>
+              <input
+                type="number"
+                value={referrerRupees}
+                onChange={(e) => setReferrerRupees(e.target.value)}
+                className="w-16 font-bold text-[#0F172A] outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1 rounded-xl border border-[#DCE6E2] px-2.5 py-1 text-xs">
+              <span className="font-semibold text-slate-500">New User ₹</span>
+              <input
+                type="number"
+                value={welcomeRupees}
+                onChange={(e) => setWelcomeRupees(e.target.value)}
+                className="w-16 font-bold text-[#0F172A] outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={saveRefMutation.isPending}
+              onClick={() => saveRefMutation.mutate()}
+              className="rounded-xl bg-[#064E3B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#053E2F] disabled:opacity-50"
+            >
+              {saveRefMutation.isPending ? 'Saving...' : 'Save Rules'}
+            </button>
+          </div>
+        </div>
+      </div>
+
       {isLoading ? (
         <div className="rounded-2xl border border-[#E2EAE6] bg-white p-12 text-center text-sm text-slate-400">
           Loading customers...
@@ -320,6 +461,92 @@ export function CustomersPage() {
                 <p className="text-xl font-extrabold text-[#B91C1C]">{selected.cancelledBookings}</p>
                 <p className="text-[11px] font-medium text-slate-600">Cancelled</p>
               </div>
+            </div>
+
+            {/* Referral & Non-Withdrawable Wallet Controls */}
+            <div className="mt-5 rounded-xl border border-[#DCE6E2] bg-[#F8FAFC] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wallet className="h-4 w-4 text-[#059669]" />
+                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                    Booking Wallet &amp; Referrals
+                  </span>
+                </div>
+                <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-extrabold text-[#065F46]">
+                  Balance: ₹{Math.round((selected.walletBalanceMinor ?? 0) / 100).toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-600">
+                <span>
+                  Referral Code:{' '}
+                  <strong className="font-mono text-[#0F172A]">{selected.referralCode || '—'}</strong>
+                </span>
+                <span>
+                  Referred By:{' '}
+                  <strong className="font-mono text-[#0F172A]">{selected.referredByCode || 'Direct'}</strong>
+                </span>
+                <span>
+                  Total Referrals: <strong className="text-[#0F172A]">{selected.referralCount ?? 0}</strong>
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select
+                  value={walletType}
+                  onChange={(e) => setWalletType(e.target.value as 'CREDIT' | 'DEBIT')}
+                  className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1.5 text-xs font-bold"
+                >
+                  <option value="CREDIT">+ Credit ₹</option>
+                  <option value="DEBIT">- Debit ₹</option>
+                </select>
+                <input
+                  type="number"
+                  placeholder="Amount ₹"
+                  value={walletRupees}
+                  onChange={(e) => setWalletRupees(e.target.value)}
+                  className="w-24 rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Reason / note"
+                  value={walletReason}
+                  onChange={(e) => setWalletReason(e.target.value)}
+                  className="min-w-[160px] flex-1 rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={walletMutation.isPending || Number(walletRupees) <= 0}
+                  onClick={() =>
+                    walletMutation.mutate({
+                      id: selected.id,
+                      type: walletType,
+                      amountMinor: Math.round(Number(walletRupees) * 100),
+                      description: walletReason.trim() || `Admin ${walletType.toLowerCase()}`,
+                    })
+                  }
+                  className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#053E2F] disabled:opacity-50"
+                >
+                  Apply
+                </button>
+              </div>
+
+              {(selected.referredUsers ?? []).length > 0 && (
+                <div className="mt-3 border-t border-[#E2E8F0] pt-2.5">
+                  <p className="text-[11px] font-extrabold uppercase text-slate-500">
+                    Users Referred ({selected.referredUsers?.length})
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {selected.referredUsers?.map((ru) => (
+                      <span
+                        key={ru.id}
+                        className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                      >
+                        {ru.name} ({ru.mobile})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="mt-5">

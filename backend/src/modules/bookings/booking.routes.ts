@@ -52,6 +52,7 @@ bookingRouter.post(
         scheduledSlotCode: req.body.scheduledSlotCode,
         couponCode: req.body.couponCode,
         notes: req.body.notes,
+        useWallet: Boolean(req.body.useWallet),
         idempotencyKey,
       });
       sendSuccess(res, booking, 'Booking created', 201);
