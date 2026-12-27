@@ -209,7 +209,7 @@ export default function MobileSocietiesScreen() {
     <BottomSheetScreen
       title="Societies & Bulk Plans"
       subtitle="Priority Association Supply · Admin Approved"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
     >
       <ScrollView
         style={styles.page}

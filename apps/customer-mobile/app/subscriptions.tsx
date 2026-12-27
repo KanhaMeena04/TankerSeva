@@ -112,7 +112,7 @@ export default function SubscriptionsScreen() {
     <BottomSheetScreen
       title="Water Subscriptions"
       subtitle="Daily, Weekly & Monthly Water Plans"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
     >
       {loading ? (
         <ActivityIndicator size="large" color="#123456" style={{ marginVertical: 40 }} />

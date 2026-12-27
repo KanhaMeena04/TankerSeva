@@ -588,7 +588,7 @@ export default function NewMobileBookingScreen() {
     <BottomSheetScreen
       title="Confirm details"
       subtitle="Select delivery address, tanker & schedule"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
       footer={
         <View style={styles.stickyFooter}>
           <View style={styles.footerPriceCol}>

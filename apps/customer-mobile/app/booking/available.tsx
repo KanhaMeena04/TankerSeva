@@ -154,7 +154,7 @@ export default function AvailableTankersScreen() {
     <BottomSheetScreen
       title="Available Tankers"
       subtitle="Choose from nearby verified suppliers"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
     >
       <ScrollView
         style={styles.page}

@@ -95,7 +95,7 @@ export default function B2BScreen() {
     <BottomSheetScreen
       title="Business & B2B Water"
       subtitle="Society, Hospital, Hotel & Corporate Contracts"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
     >
       <ScrollView
         contentContainerStyle={styles.content}

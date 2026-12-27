@@ -84,7 +84,7 @@ export default function QuickBidScreen() {
     <BottomSheetScreen
       title="Quick Bid • Offer Your Price"
       subtitle="Set your fare & search nearby verified tankers"
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
     >
       <ScrollView
         contentContainerStyle={styles.content}
