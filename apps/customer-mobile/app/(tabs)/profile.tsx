@@ -315,15 +315,6 @@ export default function CustomerProfileScreen() {
       sub: 'View transactions, invoices and receipts',
     },
     {
-      key: 'SUBSCRIPTIONS' as never,
-      icon: 'ribbon-outline',
-      rightIcon: 'ribbon',
-      rightColor: '#123456',
-      rightBg: '#E0F2FE',
-      title: 'Water Subscriptions',
-      sub: 'Basic, Smart & Premium recurring plans',
-    },
-    {
       key: 'DASHBOARD' as never,
       icon: 'stats-chart-outline',
       rightIcon: 'stats-chart',
@@ -626,7 +617,7 @@ export default function CustomerProfileScreen() {
                 style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
               >
                 <View style={styles.menuIcon}>
-                  <Ionicons name={m.icon} size={19} color={COLORS.primary} />
+                  <Ionicons name={m.icon} size={19} color="#0F172A" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.menuTitle}>{m.title}</Text>
@@ -1496,7 +1487,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#D8F5F0',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

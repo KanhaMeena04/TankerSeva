@@ -323,7 +323,7 @@ export default function MobileBookingDetailScreen() {
       <BottomSheetScreen
         title={`Payments · Step 3 of 3`}
         subtitle={`100% Secure Cashfree Checkout · Order #${booking.bookingCode}`}
-        onClose={() => router.replace('/booking/new')}
+        onClose={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
       >
         <ScrollView
           style={{ flex: 1 }}

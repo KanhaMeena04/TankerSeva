@@ -393,6 +393,7 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
 
+        <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.bodyPad}>
           {/* Dynamic Hero Banners Carousel (from Admin Panel) */}
           <ScrollView
@@ -489,7 +490,6 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
 
-        <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.mainWhiteSheet}>
         {/* Unified Quick Actions Container with Blue Border */}
         <View style={styles.quickActionsContainer}>
@@ -498,8 +498,8 @@ export default function CustomerHomeScreen() {
               style={styles.actionCard}
               onPress={() => router.push('/booking/new?type=INSTANT')}
             >
-              <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
-                <Ionicons name="flash" size={20} color={COLORS.secondary} />
+              <View style={styles.actionIcon}>
+                <Ionicons name="flash" size={20} color="#0F172A" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Instant Booking</Text>
@@ -511,8 +511,8 @@ export default function CustomerHomeScreen() {
               style={styles.actionCard}
               onPress={() => router.push('/booking/new?type=SCHEDULED')}
             >
-              <View style={[styles.actionIcon, { backgroundColor: COLORS.sand }]}>
-                <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
+              <View style={styles.actionIcon}>
+                <Ionicons name="calendar-outline" size={20} color="#0F172A" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Schedule Booking</Text>
@@ -526,8 +526,8 @@ export default function CustomerHomeScreen() {
               style={styles.actionCard}
               onPress={() => router.push('/societies')}
             >
-              <View style={[styles.actionIcon, { backgroundColor: '#D8F5F0' }]}>
-                <Ionicons name="business-outline" size={20} color={COLORS.primary} />
+              <View style={styles.actionIcon}>
+                <Ionicons name="business-outline" size={20} color="#0F172A" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Society &amp; Corporate</Text>
@@ -539,8 +539,8 @@ export default function CustomerHomeScreen() {
               style={styles.actionCard}
               onPress={() => router.push('/subscriptions' as never)}
             >
-              <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-                <Ionicons name="ribbon-outline" size={20} color="#009F9A" />
+              <View style={styles.actionIcon}>
+                <Ionicons name="ribbon-outline" size={20} color="#0F172A" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Water Plans</Text>
@@ -554,8 +554,8 @@ export default function CustomerHomeScreen() {
             style={[styles.societyCenterTab, { marginBottom: 0 }]}
             onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
           >
-            <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-              <Ionicons name="flash-outline" size={20} color="#123456" />
+            <View style={styles.actionIcon}>
+              <Ionicons name="flash-outline" size={20} color="#0F172A" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
@@ -666,9 +666,6 @@ export default function CustomerHomeScreen() {
         {/* Best Plans for Society, Corporate & Hospitals */}
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
-          <Pressable onPress={() => router.push('/subscriptions' as never)}>
-            <Text style={styles.viewAll}>View Plans →</Text>
-          </Pressable>
         </View>
         <ScrollView
           horizontal
@@ -1463,6 +1460,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

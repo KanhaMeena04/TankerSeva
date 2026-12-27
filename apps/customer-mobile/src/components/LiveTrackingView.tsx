@@ -181,13 +181,6 @@ export function LiveTrackingView({
           </View>
 
           <View style={styles.topRightGroup}>
-            <Pressable
-              style={styles.topIconBtn}
-              onPress={() => router.push('/(tabs)/notifications')}
-            >
-              <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
-              <View style={styles.notifDot} />
-            </Pressable>
             <Pressable style={styles.avatarCircle} onPress={() => router.push('/(tabs)/profile')}>
               <Ionicons name="person" size={17} color="#FFFFFF" />
             </Pressable>

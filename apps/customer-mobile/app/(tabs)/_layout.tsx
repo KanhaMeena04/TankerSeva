@@ -46,7 +46,7 @@ function RichBottomTabBar({ state, navigation }: TabBarProps) {
 
   const renderTab = (tab: TabMeta) => {
     const focused = currentRoute === tab.routeName;
-    const iconColor = focused ? COLORS.primary : '#475569';
+    const iconColor = focused ? '#FFFFFF' : '#475569';
     return (
       <Pressable
         key={tab.routeName}
@@ -169,14 +169,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   iconPill: {
-    width: 38,
-    height: 30,
-    borderRadius: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconPillActive: {
-    backgroundColor: '#D8F5F0',
+    backgroundColor: COLORS.primary,
   },
   tabLabel: {
     fontSize: 11,
