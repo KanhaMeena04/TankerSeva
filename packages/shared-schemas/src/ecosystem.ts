@@ -210,6 +210,10 @@ export const updateB2BContractStatusSchema = z.object({
     B2B_CONTRACT_STATUSES.EXPIRED,
   ]),
   allocatedSupplierIds: z.array(objectIdSchema).optional(),
+  managerName: z.string().trim().max(100).optional(),
+  managerMobile: z.string().trim().max(20).optional(),
+  deliveryTimeWindow: z.string().trim().max(80).optional(),
+  trackingStatus: z.string().trim().max(60).optional(),
   notes: z.string().trim().max(400).optional(),
 });
 

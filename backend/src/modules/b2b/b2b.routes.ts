@@ -24,6 +24,8 @@ import { createSignedFileToken } from '../../services/storage.service.js';
 import { generateCode } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
+import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
+import { UserModel } from '../users/user.model.js';
 import {
   B2BContractModel,
   B2BEnquiryModel,
@@ -159,7 +161,46 @@ b2bRouter.get(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const list = await B2BContractModel.find({ customerId: req.actor!.userId }).sort({ createdAt: -1 }).lean();
-      sendSuccess(res, list.map((c) => ({ ...c, id: String(c._id) })));
+      const allSupIds = Array.from(
+        new Set(list.flatMap((c) => (c.allocatedSupplierIds ?? []).map((id) => String(id))))
+      );
+      const supProfiles =
+        allSupIds.length > 0
+          ? await SupplierProfileModel.find({ _id: { $in: allSupIds } })
+              .select('userId businessName')
+              .lean()
+          : [];
+      const supUserIds = supProfiles.map((s) => s.userId).filter(Boolean);
+      const supUsers =
+        supUserIds.length > 0
+          ? await UserModel.find({ _id: { $in: supUserIds } }).select('name mobile').lean()
+          : [];
+      const userMap = new Map(supUsers.map((u) => [String(u._id), u]));
+      const supMap = new Map(
+        supProfiles.map((s) => {
+          const u = userMap.get(String(s.userId));
+          return [
+            String(s._id),
+            {
+              id: String(s._id),
+              businessName: s.businessName || u?.name || 'Verified Supplier',
+              ownerName: u?.name || s.businessName || 'Supplier Partner',
+              mobile: u?.mobile || '',
+            },
+          ];
+        })
+      );
+
+      sendSuccess(
+        res,
+        list.map((c) => ({
+          ...c,
+          id: String(c._id),
+          allocatedSuppliers: (c.allocatedSupplierIds ?? [])
+            .map((id) => supMap.get(String(id)))
+            .filter(Boolean),
+        }))
+      );
     } catch (err) {
       next(err);
     }

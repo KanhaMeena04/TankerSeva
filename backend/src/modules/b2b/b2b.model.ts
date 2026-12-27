@@ -166,6 +166,10 @@ export interface IB2BContract extends Document {
   agreementPdfFileKey?: string;
   agreementPdfUrl?: string;
   agreementPdfName?: string;
+  managerName?: string;
+  managerMobile?: string;
+  deliveryTimeWindow?: string;
+  trackingStatus?: string;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -201,6 +205,10 @@ const b2bContractSchema = new Schema<IB2BContract>(
     agreementPdfFileKey: { type: String },
     agreementPdfUrl: { type: String },
     agreementPdfName: { type: String },
+    managerName: { type: String },
+    managerMobile: { type: String },
+    deliveryTimeWindow: { type: String },
+    trackingStatus: { type: String },
     notes: { type: String },
   },
   { timestamps: true, collection: 'b2b_contracts' }
