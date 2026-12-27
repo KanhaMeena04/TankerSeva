@@ -307,7 +307,7 @@ export function LiveTrackingView({
         <View style={styles.twoCol}>
           <View style={[styles.card, styles.otpCardTint, { flex: 1.05 }]}>
             <View style={styles.cardMiniHeader}>
-              <Ionicons name="shield-checkmark" size={16} color="#0878C9" />
+              <Ionicons name="shield-checkmark" size={16} color="#123456" />
               <Text style={styles.smallCardTitle}>Delivery OTP</Text>
             </View>
 
@@ -323,7 +323,7 @@ export function LiveTrackingView({
 
           <View style={[styles.card, { flex: 0.95 }]}>
             <View style={styles.cardMiniHeader}>
-              <Ionicons name="cash-outline" size={16} color="#0878C9" />
+              <Ionicons name="cash-outline" size={16} color="#123456" />
               <Text style={styles.smallCardTitle}>Payable Amount</Text>
             </View>
 
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   brandLogoRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   brandLogo: { width: 22, height: 22, borderRadius: 6 },
   brandTitle: { fontSize: 17, fontWeight: '900', color: COLORS.primary },
-  brandTitleCopper: { color: '#0878C9' },
+  brandTitleCopper: { color: '#123456' },
   brandSub: { fontSize: 10, color: COLORS.muted, fontWeight: '600' },
   topRightGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatarCircle: {
@@ -524,13 +524,13 @@ const styles = StyleSheet.create({
   tankerArtBadge: { fontSize: 10, fontWeight: '800', color: COLORS.primary },
   tankerTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   tankerCap: { fontSize: 11, color: COLORS.muted, marginTop: 2 },
-  priceOrange: { fontSize: 18, fontWeight: '900', color: '#0878C9', marginTop: 4 },
+  priceOrange: { fontSize: 18, fontWeight: '900', color: '#123456', marginTop: 4 },
   rightEtaCol: { alignItems: 'flex-end', gap: 6 },
   greenStatusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepCircleDone: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  stepCircleDone: { backgroundColor: '#123456', borderColor: '#123456' },
   stepCircleCurrent: {
     backgroundColor: COLORS.primary,
     borderColor: '#86EFAC',
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
   otpDigit: { fontSize: 17, fontWeight: '900', color: COLORS.text },
   smallHint: { fontSize: 10, color: COLORS.muted, marginTop: 8, lineHeight: 14 },
 
-  payableBig: { fontSize: 20, fontWeight: '900', color: '#0878C9' },
+  payableBig: { fontSize: 20, fontWeight: '900', color: '#123456' },
   payDeliveryPill: {
     marginTop: 8,
     flexDirection: 'row',
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 999,
     paddingVertical: 13,
   },

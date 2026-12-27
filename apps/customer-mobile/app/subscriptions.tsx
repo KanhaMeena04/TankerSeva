@@ -107,7 +107,7 @@ export default function SubscriptionsScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#0878C9" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color="#123456" style={{ marginTop: 40 }} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           {activeSub && (
@@ -165,7 +165,7 @@ export default function SubscriptionsScreen() {
                     paddingHorizontal: 10,
                     paddingVertical: 6,
                     borderRadius: 8,
-                    backgroundColor: frequency === f ? '#0878C9' : '#F2FAFD',
+                    backgroundColor: frequency === f ? '#123456' : '#F2FAFD',
                     borderWidth: 1,
                     borderColor: '#D9E8EF',
                   }}
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
   },
   backText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
@@ -223,13 +223,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D9E8EF',
   },
-  tier: { fontSize: 11, fontWeight: '700', color: '#0878C9' },
+  tier: { fontSize: 11, fontWeight: '700', color: '#123456' },
   planName: { fontSize: 18, fontWeight: '700', color: '#123456', marginTop: 4 },
-  price: { fontSize: 20, fontWeight: '800', color: '#0878C9', marginVertical: 8 },
+  price: { fontSize: 20, fontWeight: '800', color: '#123456', marginVertical: 8 },
   benefit: { fontSize: 13, color: '#64748B', marginBottom: 4 },
   cta: {
     marginTop: 12,
-    backgroundColor: '#009F9A',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',

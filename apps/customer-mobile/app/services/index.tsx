@@ -12,7 +12,7 @@ export const SERVICE_CATEGORIES = [
     id: 'water-tanker',
     name: 'Water Tanker',
     icon: 'water-outline' as const,
-    color: '#0878C9',
+    color: '#123456',
     bg: '#E0F2FE',
     subcategories: [
       { title: 'Instant Water Tanker', desc: '3000L, 6000L & 10000L fast delivery', route: '/booking/new?type=INSTANT' },
@@ -36,7 +36,7 @@ export const SERVICE_CATEGORIES = [
     id: 'ro-service',
     name: 'RO Service & AMC',
     icon: 'funnel-outline' as const,
-    color: '#2563EB',
+    color: '#123456',
     bg: '#EEF2FF',
     subcategories: [
       { title: 'RO General Service & Filter Change', desc: 'Sediment, carbon & membrane replacement', route: '/b2b' },
@@ -99,7 +99,7 @@ export default function ServicesCatalogScreen() {
         id: c.slug,
         name: c.name,
         icon: (c.icon || 'water-outline') as keyof typeof Ionicons.glyphMap,
-        color: c.color || '#0878C9',
+        color: c.color || '#123456',
         bg: c.bg || '#E0F2FE',
         subcategories: c.subcategories.map((s) => ({
           title: s.title,

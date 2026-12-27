@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 18,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
     ...Platform.select({
       ios: {
-        shadowColor: '#0878C9',
+        shadowColor: '#123456',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.36,
         shadowRadius: 10,
@@ -241,6 +241,6 @@ const styles = StyleSheet.create({
   centerLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0878C9',
+    color: '#123456',
   },
 });

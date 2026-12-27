@@ -1,5 +1,5 @@
 export const COLORS = {
-  primary: '#0878C9',
+  primary: '#123456',
   aqua: '#25BCEB',
   navy: '#123456',
   teal: '#009F9A',
@@ -13,5 +13,5 @@ export const COLORS = {
   muted: '#64748B',
   border: '#D9E8EF',
   danger: '#DC2626',
-  warning: '#0878C9',
+  warning: '#123456',
 } as const;

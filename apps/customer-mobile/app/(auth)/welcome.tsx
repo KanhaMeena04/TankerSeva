@@ -535,7 +535,7 @@ export default function CustomerWelcomeScreen() {
                   <View style={styles.nameRow}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.fieldLabel}>
-                        First Name <Text style={{ color: '#0878C9' }}>*</Text>
+                        First Name <Text style={{ color: '#123456' }}>*</Text>
                       </Text>
                       <TextInput
                         value={firstName}
@@ -560,7 +560,7 @@ export default function CustomerWelcomeScreen() {
                   </View>
 
                   <Text style={styles.fieldLabel}>
-                    Mobile Number <Text style={{ color: '#0878C9' }}>*</Text>
+                    Mobile Number <Text style={{ color: '#123456' }}>*</Text>
                   </Text>
                   <View style={[styles.mobileWrap, otpSent && styles.inputLocked]}>
                     <Text style={styles.countryPrefix}>+91</Text>
@@ -616,7 +616,7 @@ export default function CustomerWelcomeScreen() {
 
                     {devHint && (
                       <Pressable style={styles.devBanner} onPress={() => setOtp(devHint)}>
-                        <Ionicons name="key-outline" size={15} color="#0878C9" />
+                        <Ionicons name="key-outline" size={15} color="#123456" />
                         <Text style={styles.devText}>
                           Test OTP: {devHint} (Tap to auto-fill)
                         </Text>
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
     width: 112,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#0077B6',
+    backgroundColor: '#123456',
     marginTop: 4,
     marginBottom: 10,
     transform: [{ rotate: '-1deg' }],
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   headingHighlight: {
-    color: '#0878C9',
+    color: '#123456',
   },
   subtitle: {
     marginTop: 10,
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
   },
   footerNavRow: {
     flexDirection: 'row',
@@ -965,11 +965,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   nextPillBtn: {
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 999,
     paddingVertical: 14,
     paddingHorizontal: 32,
-    shadowColor: '#0878C9',
+    shadowColor: '#123456',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -977,11 +977,11 @@ const styles = StyleSheet.create({
   },
   fullGetStartedBtn: {
     width: '100%',
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 999,
     paddingVertical: 15,
     alignItems: 'center',
-    shadowColor: '#0878C9',
+    shadowColor: '#123456',
     shadowOpacity: 0.3,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -1109,7 +1109,7 @@ const styles = StyleSheet.create({
   countryPrefix: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0878C9',
+    color: '#123456',
     marginRight: 8,
     paddingRight: 8,
     borderRightWidth: 1,
@@ -1125,15 +1125,15 @@ const styles = StyleSheet.create({
   changeMobLink: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0878C9',
+    color: '#123456',
     paddingLeft: 8,
   },
   popupPrimaryBtn: {
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
-    shadowColor: '#0878C9',
+    shadowColor: '#123456',
     shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -1167,11 +1167,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '700',
-    color: '#0878C9',
+    color: '#123456',
   },
   otpInput: {
     borderWidth: 1.5,
-    borderColor: '#0878C9',
+    borderColor: '#123456',
     backgroundColor: '#F2FAFD',
     borderRadius: 14,
     paddingHorizontal: 14,
@@ -1196,7 +1196,7 @@ const styles = StyleSheet.create({
   resendTxt: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0878C9',
+    color: '#123456',
   },
   successCircle: {
     width: 72,

@@ -488,13 +488,13 @@ export default function CustomerHomeScreen() {
           onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
         >
           <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
-            <Ionicons name="flash-outline" size={20} color="#0878C9" />
+            <Ionicons name="flash-outline" size={20} color="#123456" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
             <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#0878C9" />
+          <Ionicons name="chevron-forward" size={18} color="#123456" />
         </Pressable>
 
         {/* Popular Picks Horizontal Cards */}
@@ -659,7 +659,7 @@ export default function CustomerHomeScreen() {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456' }}>{combo.price}</Text>
-                <View style={{ backgroundColor: '#0878C9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }}>
+                <View style={{ backgroundColor: '#123456', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Book Now</Text>
                 </View>
               </View>

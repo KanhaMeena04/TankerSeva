@@ -63,7 +63,7 @@ export default function MyDashboardScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#0878C9" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color="#123456" style={{ marginTop: 40 }} />
       ) : !active ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>No Active Bulk Contract Yet</Text>
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
   },
   backText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: '#D8F5F0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: '800', color: '#009F9A' },
   progressTrack: { height: 8, backgroundColor: '#E2E8F0', borderRadius: 999, overflow: 'hidden' },
-  progressFill: { height: 8, backgroundColor: '#0878C9', borderRadius: 999 },
+  progressFill: { height: 8, backgroundColor: '#123456', borderRadius: 999 },
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
   statBox: {
     flex: 1,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   statNum: { fontSize: 18, fontWeight: '800', color: '#123456' },
   statLbl: { fontSize: 11, color: '#64748B', marginTop: 2 },
   cta: {
-    backgroundColor: '#009F9A',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 18,

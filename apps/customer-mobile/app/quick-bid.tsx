@@ -219,7 +219,7 @@ export default function QuickBidScreen() {
       <Modal visible={searchingModal.open} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <ActivityIndicator size="large" color="#0878C9" />
+            <ActivityIndicator size="large" color="#123456" />
             <Text style={styles.modalTitle}>Searching Nearby Tankers</Text>
             <Text style={styles.modalSub}>
               Request {searchingModal.bookingCode} ({capacity.toLocaleString()} L) sent to nearby
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     gap: 12,
   },
   backText: { color: '#FFF', fontSize: 15, fontWeight: '600' },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9E8EF',
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  addNewLink: { fontSize: 13, fontWeight: '700', color: '#0878C9' },
+  addNewLink: { fontSize: 13, fontWeight: '700', color: '#123456' },
   addrChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9E8EF',
     backgroundColor: '#F8FAFC',
   },
-  addrChipActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  addrChipActive: { backgroundColor: '#123456', borderColor: '#123456' },
   addrChipText: { fontSize: 12, fontWeight: '700', color: '#123456' },
   label: { fontSize: 15, fontWeight: '700', color: '#123456' },
   hint: { fontSize: 12, color: '#64748B', marginBottom: 10 },
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
   },
-  toggleBtnActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  toggleBtnActive: { backgroundColor: '#123456', borderColor: '#123456' },
   toggleText: { fontSize: 12, fontWeight: '700', color: '#123456' },
   sizeRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   sizeBtn: {
@@ -305,12 +305,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
   },
-  sizeBtnActive: { backgroundColor: '#0878C9', borderColor: '#0878C9' },
+  sizeBtnActive: { backgroundColor: '#123456', borderColor: '#123456' },
   sizeLabel: { fontSize: 14, fontWeight: '700', color: '#123456' },
   sizeSub: { fontSize: 11, color: '#64748B', marginTop: 2 },
   priceInput: {
     borderWidth: 1.5,
-    borderColor: '#0878C9',
+    borderColor: '#123456',
     borderRadius: 10,
     padding: 12,
     fontSize: 22,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   searchBtn: {
-    backgroundColor: '#009F9A',
+    backgroundColor: '#123456',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 18, fontWeight: '800', color: '#123456' },
   modalSub: { fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 19 },
   modalBtn: {
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,

@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
-  availText: { color: '#0878C9', fontSize: 10, fontWeight: '800' },
+  availText: { color: '#123456', fontSize: 10, fontWeight: '800' },
   cardBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: {
     width: 66,

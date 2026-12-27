@@ -204,7 +204,7 @@ export default function MobileBookingDetailScreen() {
                 <Ionicons
                   name={showAmountDetails ? 'chevron-up' : 'chevron-down'}
                   size={16}
-                  color="#1D4ED8"
+                  color="#123456"
                 />
               </View>
               <Text style={styles.subTotalHint}>
@@ -241,7 +241,7 @@ export default function MobileBookingDetailScreen() {
               {discountTotal > 0 && (
                 <View style={styles.invRow}>
                   <Text style={styles.invKey}>Coupon Discount</Text>
-                  <Text style={[styles.invVal, { color: '#0878C9' }]}>
+                  <Text style={[styles.invVal, { color: '#123456' }]}>
                     -{formatCurrencyMinor(discountTotal)}
                   </Text>
                 </View>
@@ -298,7 +298,7 @@ export default function MobileBookingDetailScreen() {
                 <View style={styles.gpayRow}>
                   <Text style={styles.gpayText}>Google Pay / Instant UPI</Text>
                   <View style={styles.upiLogoBadge}>
-                    <MaterialCommunityIcons name="contactless-payment" size={18} color="#1D4ED8" />
+                    <MaterialCommunityIcons name="contactless-payment" size={18} color="#123456" />
                     <Text style={styles.upiBadgeLabel}>UPI</Text>
                   </View>
                 </View>
@@ -514,7 +514,7 @@ export default function MobileBookingDetailScreen() {
               <Text style={styles.invKey}>
                 Coupon Discount{booking.couponCode ? ` (${booking.couponCode})` : ''}
               </Text>
-              <Text style={[styles.invVal, { color: '#0878C9' }]}>
+              <Text style={[styles.invVal, { color: '#123456' }]}>
                 -{formatCurrencyMinor(discountTotal)}
               </Text>
             </View>
@@ -528,7 +528,7 @@ export default function MobileBookingDetailScreen() {
             <Text style={styles.invKey}>
               Advance ({booking.advancePaidMinor > 0 ? 'Paid' : 'Due Now'})
             </Text>
-            <Text style={[styles.invVal, { color: '#0878C9' }]}>
+            <Text style={[styles.invVal, { color: '#123456' }]}>
               {formatCurrencyMinor(booking.advanceAmountMinor)}
             </Text>
           </View>
@@ -678,9 +678,9 @@ const styles = StyleSheet.create({
     borderColor: '#DBEAFE',
   },
   totalDropRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  totalBlueLabel: { fontSize: 14, fontWeight: '800', color: '#1D4ED8' },
+  totalBlueLabel: { fontSize: 14, fontWeight: '800', color: '#123456' },
   subTotalHint: { fontSize: 11, color: '#475569', marginTop: 2 },
-  totalBlueAmount: { fontSize: 18, fontWeight: '900', color: '#1D4ED8' },
+  totalBlueAmount: { fontSize: 18, fontWeight: '900', color: '#123456' },
 
   expandedInvoiceCard: {
     backgroundColor: '#FFFFFF',
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#BBF7D0',
   },
-  offerGreenTitle: { fontSize: 14, fontWeight: '800', color: '#0878C9' },
+  offerGreenTitle: { fontSize: 14, fontWeight: '800', color: '#123456' },
   offerGreenSub: { fontSize: 11, color: '#166534', marginTop: 2 },
   payIconCluster: { flexDirection: 'row', gap: 4 },
   miniPayChip: {
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  miniPayChipTxt: { fontSize: 10, fontWeight: '900', color: '#1D4ED8' },
+  miniPayChipTxt: { fontSize: 10, fontWeight: '900', color: '#123456' },
 
   payOptionCard: {
     backgroundColor: '#FFFFFF',
@@ -755,9 +755,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  upiBadgeLabel: { fontSize: 11, fontWeight: '900', color: '#1D4ED8' },
+  upiBadgeLabel: { fontSize: 11, fontWeight: '900', color: '#123456' },
   goldPayBtn: {
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 10,
     paddingVertical: 13,
     alignItems: 'center',

@@ -107,7 +107,7 @@ export default function B2BScreen() {
                   paddingHorizontal: 10,
                   paddingVertical: 6,
                   borderRadius: 8,
-                  backgroundColor: businessCategory === cat.id ? '#0878C9' : '#F2FAFD',
+                  backgroundColor: businessCategory === cat.id ? '#123456' : '#F2FAFD',
                   borderWidth: 1,
                   borderColor: '#D9E8EF',
                 }}
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
   },
   backText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   title: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
@@ -253,13 +253,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   cta: {
-    backgroundColor: '#009F9A',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
   },
   acceptBtn: {
-    backgroundColor: '#009F9A',
+    backgroundColor: '#123456',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,

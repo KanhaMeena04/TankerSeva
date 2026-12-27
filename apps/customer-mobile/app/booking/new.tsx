@@ -950,7 +950,7 @@ export default function NewMobileBookingScreen() {
               {aggregatedBreakdown.discountMinor > 0 && (
                 <View style={styles.priceLine}>
                   <Text style={styles.priceKey}>Coupon Discount ({appliedCoupon})</Text>
-                  <Text style={[styles.priceVal, { color: '#0878C9', fontWeight: '800' }]}>
+                  <Text style={[styles.priceVal, { color: '#123456', fontWeight: '800' }]}>
                     -{formatCurrencyMinor(aggregatedBreakdown.discountMinor)}
                   </Text>
                 </View>
@@ -979,7 +979,7 @@ export default function NewMobileBookingScreen() {
 
               {aggregatedBreakdown.discountMinor > 0 && (
                 <View style={styles.savedStrip}>
-                  <Ionicons name="pricetag" size={14} color="#0878C9" />
+                  <Ionicons name="pricetag" size={14} color="#123456" />
                   <Text style={styles.savedStripText}>
                     You&apos;ll Save {formatCurrencyMinor(aggregatedBreakdown.discountMinor)} on this order
                   </Text>
@@ -1077,9 +1077,9 @@ export default function NewMobileBookingScreen() {
             </View>
 
             <Pressable style={styles.addNewAddrBtn} onPress={openAddNewAddressFlow}>
-              <Ionicons name="add" size={20} color="#1D4ED8" />
+              <Ionicons name="add" size={20} color="#123456" />
               <Text style={styles.addNewAddrText}>Add New</Text>
-              <Ionicons name="chevron-forward" size={18} color="#1D4ED8" style={{ marginLeft: 'auto' }} />
+              <Ionicons name="chevron-forward" size={18} color="#123456" style={{ marginLeft: 'auto' }} />
             </Pressable>
 
             <Text style={styles.savedSectionHeading}>Saved addresses</Text>
@@ -1236,9 +1236,9 @@ export default function NewMobileBookingScreen() {
               disabled={locatingMap}
             >
               {locatingMap ? (
-                <ActivityIndicator size="small" color="#1D4ED8" />
+                <ActivityIndicator size="small" color="#123456" />
               ) : (
-                <Ionicons name="locate" size={17} color="#1D4ED8" />
+                <Ionicons name="locate" size={17} color="#123456" />
               )}
               <Text style={styles.useCurrentLocText}>Use my current location</Text>
             </Pressable>
@@ -1249,7 +1249,7 @@ export default function NewMobileBookingScreen() {
             <Text style={styles.deliverToLabel}>Deliver To</Text>
             <View style={styles.mapDeliverCard}>
               <View style={styles.mapLocIcon}>
-                <Ionicons name="location-outline" size={18} color="#1D4ED8" />
+                <Ionicons name="location-outline" size={18} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.mapLocTitle} numberOfLines={1}>
@@ -1378,12 +1378,12 @@ export default function NewMobileBookingScreen() {
                       <Ionicons
                         name={t.icon}
                         size={15}
-                        color={active ? '#1D4ED8' : COLORS.muted}
+                        color={active ? '#123456' : COLORS.muted}
                       />
                       <Text
                         style={[
                           styles.addrTypeChipText,
-                          active && { color: '#1D4ED8', fontWeight: '800' },
+                          active && { color: '#123456', fontWeight: '800' },
                         ]}
                       >
                         {t.label}
@@ -1897,7 +1897,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepDone: { borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: '#D8F5F0' },
-  stepActive: { backgroundColor: '#1D4ED8' },
+  stepActive: { backgroundColor: '#123456' },
   stepIdle: { borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   stepNumActive: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   stepNumIdle: { color: '#64748B', fontSize: 12, fontWeight: '700' },
@@ -1930,7 +1930,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: '#FFFFFF',
   },
-  changeBtnText: { fontSize: 12, fontWeight: '800', color: '#1D4ED8' },
+  changeBtnText: { fontSize: 12, fontWeight: '800', color: '#123456' },
   addrBox: {
     backgroundColor: '#F8FAFC',
     borderRadius: 12,
@@ -1953,7 +1953,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  defaultChipText: { fontSize: 10, fontWeight: '800', color: '#1D4ED8' },
+  defaultChipText: { fontSize: 10, fontWeight: '800', color: '#123456' },
   addrFullText: { fontSize: 13, color: '#334155', lineHeight: 18, marginTop: 6 },
   addrPhoneRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   addrPhoneText: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
@@ -1989,7 +1989,7 @@ const styles = StyleSheet.create({
   tankerSavingsTag: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0878C9',
+    color: '#123456',
     backgroundColor: '#D8F5F0',
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -2017,7 +2017,7 @@ const styles = StyleSheet.create({
     width: 17,
     height: 17,
     borderRadius: 9,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2118,8 +2118,8 @@ const styles = StyleSheet.create({
   totalDivider: { height: 1, backgroundColor: '#E5E7EB', marginVertical: 4 },
   totalKey: { fontSize: 15, fontWeight: '900', color: COLORS.text },
   totalVal: { fontSize: 16, fontWeight: '900', color: COLORS.text },
-  advKey: { fontSize: 13, fontWeight: '700', color: '#0878C9' },
-  advVal: { fontSize: 14, fontWeight: '900', color: '#0878C9' },
+  advKey: { fontSize: 13, fontWeight: '700', color: '#123456' },
+  advVal: { fontSize: 14, fontWeight: '900', color: '#123456' },
   remKey: { fontSize: 12, color: COLORS.muted },
   remVal: { fontSize: 12, fontWeight: '700', color: COLORS.muted },
   savedStrip: {
@@ -2131,7 +2131,7 @@ const styles = StyleSheet.create({
     padding: 9,
     marginTop: 4,
   },
-  savedStripText: { fontSize: 12, fontWeight: '800', color: '#0878C9' },
+  savedStripText: { fontSize: 12, fontWeight: '800', color: '#123456' },
   mutedSmall: { fontSize: 12, color: COLORS.muted },
 
   trustRow: {
@@ -2157,7 +2157,7 @@ const styles = StyleSheet.create({
   gstActionLink: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#1D4ED8',
+    color: '#123456',
     textDecorationLine: 'underline',
     marginTop: 4,
   },
@@ -2190,7 +2190,7 @@ const styles = StyleSheet.create({
   footerTotalText: { fontSize: 19, fontWeight: '900', color: COLORS.text },
   footerSubTotal: { fontSize: 11, fontWeight: '600', color: COLORS.muted },
   continueBtn: {
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 13,
@@ -2231,7 +2231,7 @@ const styles = StyleSheet.create({
     borderColor: '#DBEAFE',
     marginBottom: 14,
   },
-  addNewAddrText: { fontSize: 14, fontWeight: '800', color: '#1D4ED8' },
+  addNewAddrText: { fontSize: 14, fontWeight: '800', color: '#123456' },
   savedSectionHeading: { fontSize: 12, fontWeight: '700', color: COLORS.muted, marginBottom: 8 },
   emptySavedText: { fontSize: 13, color: COLORS.muted, textAlign: 'center', paddingVertical: 18 },
   savedAddrCard: {
@@ -2262,7 +2262,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  selectedPillText: { fontSize: 10, fontWeight: '800', color: '#1D4ED8' },
+  selectedPillText: { fontSize: 10, fontWeight: '800', color: '#123456' },
   savedAddrLines: { fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 17 },
   savedAddrPhone: { fontSize: 12, color: COLORS.text, fontWeight: '600', marginTop: 4 },
   addrActionsStrip: { flexDirection: 'row', gap: 8, marginTop: 8 },
@@ -2305,7 +2305,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   mapSearchInput: { flex: 1, fontSize: 13, color: COLORS.text, paddingVertical: 0 },
-  mapSearchGo: { fontSize: 13, fontWeight: '800', color: '#1D4ED8', paddingHorizontal: 6 },
+  mapSearchGo: { fontSize: 13, fontWeight: '800', color: '#123456', paddingHorizontal: 6 },
   useCurrentLocBtn: {
     position: 'absolute',
     bottom: 14,
@@ -2322,7 +2322,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  useCurrentLocText: { fontSize: 13, fontWeight: '800', color: '#1D4ED8' },
+  useCurrentLocText: { fontSize: 13, fontWeight: '800', color: '#123456' },
   mapBottomPanel: {
     padding: 16,
     backgroundColor: '#FFFFFF',
@@ -2351,7 +2351,7 @@ const styles = StyleSheet.create({
   mapLocTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
   mapLocSub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
   proceedBlueBtn: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#123456',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -2400,7 +2400,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: '#FFFFFF',
   },
-  smallChangeBtnText: { fontSize: 12, fontWeight: '700', color: '#2563EB' },
+  smallChangeBtnText: { fontSize: 12, fontWeight: '700', color: '#123456' },
   typeChipRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   addrTypeChip: {
     flexDirection: 'row',
@@ -2413,7 +2413,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: '#FFFFFF',
   },
-  addrTypeChipActive: { borderColor: '#2563EB', backgroundColor: '#EFF6FF' },
+  addrTypeChipActive: { borderColor: '#123456', backgroundColor: '#EFF6FF' },
   addrTypeChipText: { fontSize: 13, fontWeight: '600', color: COLORS.text },
   defaultToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   defaultToggleText: { fontSize: 13, fontWeight: '700', color: COLORS.text },

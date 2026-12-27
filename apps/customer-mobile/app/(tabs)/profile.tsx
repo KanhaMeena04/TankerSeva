@@ -190,7 +190,7 @@ export default function CustomerProfileScreen() {
       key: 'BOOKINGS',
       icon: 'calendar-outline',
       rightIcon: 'calendar',
-      rightColor: '#0878C9',
+      rightColor: '#123456',
       rightBg: '#D8F5F0',
       title: 'My Bookings',
       sub: 'View, track and manage all your bookings',
@@ -217,7 +217,7 @@ export default function CustomerProfileScreen() {
       key: 'SUBSCRIPTIONS' as never,
       icon: 'ribbon-outline',
       rightIcon: 'ribbon',
-      rightColor: '#0878C9',
+      rightColor: '#123456',
       rightBg: '#E0F2FE',
       title: 'Water Subscriptions',
       sub: 'Basic, Smart & Premium recurring plans',
@@ -235,7 +235,7 @@ export default function CustomerProfileScreen() {
       key: 'SUPPORT',
       icon: 'headset-outline',
       rightIcon: 'chatbubbles',
-      rightColor: '#0878C9',
+      rightColor: '#123456',
       rightBg: '#D8F5F0',
       title: 'Help & Support',
       sub: 'Get help, raise a ticket or chat with us',
@@ -359,7 +359,7 @@ export default function CustomerProfileScreen() {
                     )
                   }
                 >
-                  <Ionicons name="copy-outline" size={15} color="#0878C9" />
+                  <Ionicons name="copy-outline" size={15} color="#123456" />
                 </Pressable>
               </View>
             </View>
@@ -370,7 +370,7 @@ export default function CustomerProfileScreen() {
                   label: 'Total\nBookings',
                   value: stats.total,
                   icon: 'layers-outline' as const,
-                  color: '#0878C9',
+                  color: '#123456',
                   bg: '#D8F5F0',
                 },
                 {
@@ -384,7 +384,7 @@ export default function CustomerProfileScreen() {
                   label: 'Completed\nBookings',
                   value: stats.completed,
                   icon: 'checkmark-circle-outline' as const,
-                  color: '#0878C9',
+                  color: '#123456',
                   bg: '#D8F5F0',
                 },
                 {
@@ -724,7 +724,7 @@ export default function CustomerProfileScreen() {
                     Earn ₹50 on every referral! Complete 30 referrals to unlock 1 FREE Water Tanker.
                   </Text>
                   <View style={{ backgroundColor: '#F2FAFD', borderWidth: 1, borderColor: '#D9E8EF', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 12 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0878C9', letterSpacing: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#123456', letterSpacing: 1 }}>
                       Code: TS-{String(user?.id ?? 'TANKER').slice(-6).toUpperCase()}
                     </Text>
                   </View>
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
   brandCenter: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   brandLogo: { width: 22, height: 22, borderRadius: 6 },
   brandTitle: { fontSize: 17, fontWeight: '900', color: '#FFFFFF' },
-  brandCopper: { color: '#0878C9' },
+  brandCopper: { color: '#123456' },
   topRightIcons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   notifDot: {
     position: 'absolute',
@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     borderWidth: 2,
     borderColor: '#FFFFFF',
     alignItems: 'center',

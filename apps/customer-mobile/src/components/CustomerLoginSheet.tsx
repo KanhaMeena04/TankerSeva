@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   btn: {
     height: 50,
     borderRadius: 14,
-    backgroundColor: '#0878C9',
+    backgroundColor: '#123456',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

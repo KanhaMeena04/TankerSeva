@@ -643,7 +643,7 @@ export default function MobileSocietiesScreen() {
                         style={[
                           styles.planBadgeText,
                           p.status === 'APPROVED'
-                            ? { color: '#0878C9' }
+                            ? { color: '#123456' }
                             : p.status === 'REJECTED'
                               ? { color: '#B91C1C' }
                               : { color: '#92400E' },
