@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   ScrollView,
   Share,
   StyleSheet,
@@ -11,23 +12,30 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { customerHttpClient as api } from '../src/services/api';
+import { customerApi, customerHttpClient as api } from '../src/services/api';
 
 export default function MyDashboardScreen() {
   const router = useRouter();
   const [contracts, setContracts] = useState<Record<string, unknown>[]>([]);
   const [invoices, setInvoices] = useState<Record<string, unknown>[]>([]);
+  const [societyRequests, setSocietyRequests] = useState<Record<string, unknown>[]>([]);
+  const [quotations, setQuotations] = useState<Record<string, unknown>[]>([]);
+  const [signingId, setSigningId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = async () => {
     try {
       setLoading(true);
-      const [cRes, iRes] = await Promise.all([
+      const [cRes, iRes, sRes, qRes] = await Promise.all([
         api.get<Record<string, unknown>[]>('/b2b/contracts/me').catch(() => ({ data: [] as Record<string, unknown>[] })),
         api.get<Record<string, unknown>[]>('/b2b/invoices/me').catch(() => ({ data: [] as Record<string, unknown>[] })),
+        customerApi.societies.listMine().catch(() => ({ data: [] })),
+        api.get<Record<string, unknown>[]>('/b2b/quotations/me').catch(() => ({ data: [] as Record<string, unknown>[] })),
       ]);
       setContracts(cRes?.data ?? []);
       setInvoices(iRes?.data ?? []);
+      setSocietyRequests((sRes?.data ?? []) as unknown as Record<string, unknown>[]);
+      setQuotations(qRes?.data ?? []);
     } finally {
       setLoading(false);
     }
@@ -36,6 +44,25 @@ export default function MyDashboardScreen() {
   useEffect(() => {
     void loadDashboard();
   }, []);
+
+  const handleSignAgreement = async (quotationId: string) => {
+    try {
+      setSigningId(quotationId);
+      await api.post(`/b2b/quotations/${quotationId}/respond`, {
+        action: 'ACCEPT',
+        remarks: 'Agreement signed by customer from My Dashboard',
+      });
+      Alert.alert(
+        'Agreement Signed!',
+        'Your bulk supply agreement is now signed and your contract is active.'
+      );
+      await loadDashboard();
+    } catch (err) {
+      Alert.alert('Sign Agreement', err instanceof Error ? err.message : 'Unable to sign agreement');
+    } finally {
+      setSigningId(null);
+    }
+  };
 
   const active = contracts[0];
   const totalPaid = invoices
@@ -64,7 +91,7 @@ export default function MyDashboardScreen() {
 
       {loading ? (
         <ActivityIndicator size="large" color="#123456" style={{ marginTop: 40 }} />
-      ) : !active ? (
+      ) : !active && societyRequests.length === 0 && quotations.length === 0 ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>No Active Bulk Contract Yet</Text>
           <Text style={styles.emptySub}>
@@ -76,7 +103,145 @@ export default function MyDashboardScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          {/* Contract Progress Card */}
+          {/* Pending / Submitted Society Plan Requests */}
+          {societyRequests.length > 0 && (
+            <View style={styles.card}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.cardTitle}>Society &amp; Bulk Requests</Text>
+                <TouchableOpacity onPress={() => router.push('/societies')}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#123456' }}>+ New Request</Text>
+                </TouchableOpacity>
+              </View>
+              {societyRequests.map((req) => {
+                const st = String(req.status ?? 'PENDING_APPROVAL');
+                const isPending = st === 'PENDING_APPROVAL';
+                const isApproved = st === 'APPROVED';
+                return (
+                  <View
+                    key={String(req.id ?? req.requestCode)}
+                    style={{
+                      backgroundColor: '#F8FAFC',
+                      borderRadius: 12,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: '#E2E8F0',
+                      gap: 4,
+                    }}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#123456' }}>
+                        #{String(req.requestCode)}
+                      </Text>
+                      <View
+                        style={[
+                          styles.badge,
+                          isPending
+                            ? { backgroundColor: '#FEF3C7' }
+                            : isApproved
+                              ? { backgroundColor: '#D8F5F0' }
+                              : { backgroundColor: '#FEE2E2' },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.badgeText,
+                            isPending
+                              ? { color: '#B45309' }
+                              : isApproved
+                                ? { color: '#009F9A' }
+                                : { color: '#DC2626' },
+                          ]}
+                        >
+                          {isPending ? 'Pending Admin Approval' : st}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>
+                      {String(req.societyName ?? '')}
+                    </Text>
+                    <Text style={styles.subText}>
+                      {(Number(req.capacityLiters ?? 0) / 1000).toFixed(0)} KL •{' '}
+                      {String(req.deliveriesPerWeek ?? 1)}x/week • ₹
+                      {(Number(req.estimatedMonthlyMinor ?? 0) / 100).toLocaleString('en-IN')}/mo
+                    </Text>
+                    {isPending && (
+                      <Text style={{ fontSize: 11, color: '#B45309', fontWeight: '600', marginTop: 2 }}>
+                        Waiting for Admin approval &amp; agreement. Once sent, you can sign below to start service.
+                      </Text>
+                    )}
+                    {req.adminRemarks ? (
+                      <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                        Admin Note: {String(req.adminRemarks)}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Agreements Sent by Admin for Customer Signature */}
+          {quotations.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Agreements &amp; Quotations</Text>
+              {quotations.map((q) => {
+                const qStatus = String(q.status ?? 'SENT');
+                const canSign = qStatus === 'SENT' || qStatus === 'PENDING';
+                return (
+                  <View
+                    key={String(q.id)}
+                    style={{
+                      backgroundColor: '#F8FAFC',
+                      borderRadius: 12,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      gap: 6,
+                    }}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#123456' }}>
+                        Agreement #{String(q.quotationNumber ?? String(q.id).slice(-6))}
+                      </Text>
+                      <View style={styles.badge}>
+                        <Text style={styles.badgeText}>{canSign ? 'Sign Agreement' : qStatus}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.subText}>
+                      {String(q.dailyTankerCount ?? 1)}x {String(q.tankerCapacityLiters ?? 6000)}L/day • ₹
+                      {(Number(q.monthlyEstimateMinor ?? 0) / 100).toLocaleString('en-IN')}/mo
+                    </Text>
+                    {q.agreementPdfUrl ? (
+                      <TouchableOpacity
+                        onPress={() => void Linking.openURL(String(q.agreementPdfUrl))}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0284C7' }}>
+                          View / Download Agreement PDF ↗
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {canSign && (
+                      <TouchableOpacity
+                        style={[styles.cta, signingId === String(q.id) && { opacity: 0.6 }]}
+                        disabled={signingId === String(q.id)}
+                        onPress={() => void handleSignAgreement(String(q.id))}
+                      >
+                        <Text style={styles.ctaText}>
+                          {signingId === String(q.id)
+                            ? 'Signing Agreement...'
+                            : 'Sign Agreement to Start Service →'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {active && (
+            <>
+              {/* Contract Progress Card */}
           <View style={styles.card}>
             <View style={styles.rowBetween}>
               <Text style={styles.cardTitle}>{String(active.contractNumber)}</Text>
@@ -143,6 +308,8 @@ export default function MyDashboardScreen() {
               <Text style={styles.ctaText}>Share Agreement Summary</Text>
             </TouchableOpacity>
           </View>
+            </>
+          )}
         </ScrollView>
       )}
     </SafeAreaView>

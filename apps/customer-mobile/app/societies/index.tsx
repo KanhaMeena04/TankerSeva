@@ -74,6 +74,11 @@ export default function MobileSocietiesScreen() {
   const [notes, setNotes] = useState('');
   const [loginOpen, setLoginOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  const [thankYouModal, setThankYouModal] = useState<{
+    requestCode: string;
+    societyName: string;
+  } | null>(null);
 
   const { data: citiesRes } = useQuery({
     queryKey: ['mobile-cities'],
@@ -158,16 +163,23 @@ export default function MobileSocietiesScreen() {
       if (authorisedPersonName.trim().length < 2) {
         throw new Error('Enter Authorised Person name');
       }
-      const authMob = authorisedPersonMobile.replace(/\D/g, '');
-      if (authMob.length < 10) throw new Error('Enter valid 10-digit Authorised Person mobile');
+      const normalizeMobile = (raw: string) => {
+        const last10 = raw.replace(/\D/g, '').slice(-10);
+        return /^[6-9]\d{9}$/.test(last10) ? `+91${last10}` : null;
+      };
+      const formattedAuthMob = normalizeMobile(authorisedPersonMobile);
+      if (!formattedAuthMob) {
+        throw new Error('Enter valid 10-digit Authorised Person mobile (starting with 6-9)');
+      }
       if (contactPersonName.trim().length < 2) {
         throw new Error('Enter Site Contact / Gate Manager name');
       }
-      const siteMob = contactPersonMobile.replace(/\D/g, '');
-      if (siteMob.length < 10) throw new Error('Enter valid 10-digit Site Contact mobile');
+      const formattedSiteMob = normalizeMobile(contactPersonMobile);
+      if (!formattedSiteMob) {
+        throw new Error('Enter valid 10-digit Site Contact mobile (starting with 6-9)');
+      }
 
-      const fmtPhone = (digits: string) => (digits.length === 10 ? `+91${digits}` : `+${digits}`);
-      const parsedUnits = Number(totalFlatsOrUnits);
+      const parsedUnits = Number(totalFlatsOrUnits.replace(/\D/g, ''));
 
       return customerApi.societies.createRequest({
         cityId: activeCity.id,
@@ -177,13 +189,13 @@ export default function MobileSocietiesScreen() {
           Number.isFinite(parsedUnits) && parsedUnits > 0 ? Math.round(parsedUnits) : undefined,
         fullAddress: fullAddress.trim(),
         localityName: localityName.trim() || undefined,
-        pincode: pincode.trim() || undefined,
+        pincode: pincode.replace(/\D/g, '').trim() || undefined,
         gateInstructions: gateInstructions.trim() || undefined,
         authorisedPersonName: authorisedPersonName.trim(),
         authorisedDesignation: authorisedDesignation.trim() || undefined,
-        authorisedPersonMobile: fmtPhone(authMob),
+        authorisedPersonMobile: formattedAuthMob,
         contactPersonName: contactPersonName.trim(),
-        contactPersonMobile: fmtPhone(siteMob),
+        contactPersonMobile: formattedSiteMob,
         deliveriesPerWeek,
         capacityLiters: tankerSize,
         tankersPerDelivery,
@@ -194,15 +206,22 @@ export default function MobileSocietiesScreen() {
     },
     onSuccess: async (res) => {
       await queryClient.invalidateQueries({ queryKey: ['mobile-my-society-plans'] });
-      Alert.alert(
-        'Priority Request Submitted',
-        `Request #${res.data.requestCode} has been sent to TankerSeva Admin for verification & approval. It is NOT broadcasted directly to suppliers.`
-      );
+      const submittedName = societyName.trim() || res.data.societyName;
+      setThankYouModal({
+        requestCode: res.data.requestCode,
+        societyName: submittedName,
+      });
+      setAttemptedSubmit(false);
+      setFormError(null);
       setSocietyName('');
       setFullAddress('');
       setNotes('');
     },
-    onError: (err) => Alert.alert('Society Request', (err as Error).message),
+    onError: (err) => {
+      const msg = (err as Error).message || 'Unable to submit request. Please check your details.';
+      setFormError(msg);
+      Alert.alert('Society Request', msg);
+    },
   });
 
   return (
@@ -482,12 +501,18 @@ export default function MobileSocietiesScreen() {
           </View>
 
           <Text style={styles.sectionBlockTitle}>Society / Association Details</Text>
+          <Text style={styles.fieldLbl}>
+            Society / Association Name <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             value={societyName}
             onChangeText={setSocietyName}
-            placeholder="Society / Apartment / Association Name *"
+            placeholder="Society / Apartment / Association Name"
             placeholderTextColor="#94A3B8"
-            style={styles.input}
+            style={[
+              styles.input,
+              attemptedSubmit && societyName.trim().length < 2 && styles.inputErr,
+            ]}
           />
 
           <View style={styles.twoColRow}>
@@ -501,7 +526,7 @@ export default function MobileSocietiesScreen() {
             />
             <TextInput
               value={totalFlatsOrUnits}
-              onChangeText={setTotalFlatsOrUnits}
+              onChangeText={(t) => setTotalFlatsOrUnits(t.replace(/\D/g, ''))}
               keyboardType="number-pad"
               placeholder="Flats/Units"
               placeholderTextColor="#94A3B8"
@@ -509,13 +534,20 @@ export default function MobileSocietiesScreen() {
             />
           </View>
 
+          <Text style={styles.fieldLbl}>
+            Complete Society Address <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             value={fullAddress}
             onChangeText={setFullAddress}
             multiline
-            placeholder="Complete Society Address (Block, Street, Main Road, City) *"
+            placeholder="Complete Society Address (Block, Street, Main Road, City)"
             placeholderTextColor="#94A3B8"
-            style={[styles.input, { minHeight: 68, textAlignVertical: 'top' }]}
+            style={[
+              styles.input,
+              { minHeight: 68, textAlignVertical: 'top' },
+              attemptedSubmit && fullAddress.trim().length < 5 && styles.inputErr,
+            ]}
           />
 
           <View style={styles.twoColRow}>
@@ -528,7 +560,7 @@ export default function MobileSocietiesScreen() {
             />
             <TextInput
               value={pincode}
-              onChangeText={setPincode}
+              onChangeText={(t) => setPincode(t.replace(/\D/g, ''))}
               keyboardType="number-pad"
               maxLength={6}
               placeholder="Pincode"
@@ -548,49 +580,86 @@ export default function MobileSocietiesScreen() {
           <Text style={[styles.sectionBlockTitle, { marginTop: 8 }]}>
             Authorised Person &amp; Site Contact Details
           </Text>
+          <Text style={styles.fieldLbl}>
+            Authorised Person Name <Text style={styles.reqStar}>*</Text>
+          </Text>
           <TextInput
             value={authorisedPersonName}
             onChangeText={setAuthorisedPersonName}
-            placeholder="Authorised Person Name (Secretary / Manager) *"
+            placeholder="Authorised Person Name (Secretary / Manager)"
             placeholderTextColor="#94A3B8"
-            style={styles.input}
+            style={[
+              styles.input,
+              attemptedSubmit && authorisedPersonName.trim().length < 2 && styles.inputErr,
+            ]}
           />
           <View style={styles.twoColRow}>
-            <TextInput
-              value={authorisedDesignation}
-              onChangeText={setAuthorisedDesignation}
-              placeholder="Designation (e.g. Secretary)"
-              placeholderTextColor="#94A3B8"
-              style={[styles.input, { flex: 1 }]}
-            />
-            <TextInput
-              value={authorisedPersonMobile}
-              onChangeText={setAuthorisedPersonMobile}
-              keyboardType="phone-pad"
-              maxLength={13}
-              placeholder="Authorised Mobile *"
-              placeholderTextColor="#94A3B8"
-              style={[styles.input, { flex: 1 }]}
-            />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fieldLbl}>Designation</Text>
+              <TextInput
+                value={authorisedDesignation}
+                onChangeText={setAuthorisedDesignation}
+                placeholder="e.g. Secretary"
+                placeholderTextColor="#94A3B8"
+                style={styles.input}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fieldLbl}>
+                Authorised Mobile <Text style={styles.reqStar}>*</Text>
+              </Text>
+              <TextInput
+                value={authorisedPersonMobile}
+                onChangeText={setAuthorisedPersonMobile}
+                keyboardType="phone-pad"
+                maxLength={13}
+                placeholder="10-digit mobile"
+                placeholderTextColor="#94A3B8"
+                style={[
+                  styles.input,
+                  attemptedSubmit &&
+                    !/^[6-9]\d{9}$/.test(authorisedPersonMobile.replace(/\D/g, '').slice(-10)) &&
+                    styles.inputErr,
+                ]}
+              />
+            </View>
           </View>
 
           <View style={styles.twoColRow}>
-            <TextInput
-              value={contactPersonName}
-              onChangeText={setContactPersonName}
-              placeholder="Site Contact / Supervisor Name *"
-              placeholderTextColor="#94A3B8"
-              style={[styles.input, { flex: 1 }]}
-            />
-            <TextInput
-              value={contactPersonMobile}
-              onChangeText={setContactPersonMobile}
-              keyboardType="phone-pad"
-              maxLength={13}
-              placeholder="Contact Mobile *"
-              placeholderTextColor="#94A3B8"
-              style={[styles.input, { flex: 1 }]}
-            />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fieldLbl}>
+                Site Contact Name <Text style={styles.reqStar}>*</Text>
+              </Text>
+              <TextInput
+                value={contactPersonName}
+                onChangeText={setContactPersonName}
+                placeholder="Supervisor / Gate"
+                placeholderTextColor="#94A3B8"
+                style={[
+                  styles.input,
+                  attemptedSubmit && contactPersonName.trim().length < 2 && styles.inputErr,
+                ]}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fieldLbl}>
+                Contact Mobile <Text style={styles.reqStar}>*</Text>
+              </Text>
+              <TextInput
+                value={contactPersonMobile}
+                onChangeText={setContactPersonMobile}
+                keyboardType="phone-pad"
+                maxLength={13}
+                placeholder="10-digit mobile"
+                placeholderTextColor="#94A3B8"
+                style={[
+                  styles.input,
+                  attemptedSubmit &&
+                    !/^[6-9]\d{9}$/.test(contactPersonMobile.replace(/\D/g, '').slice(-10)) &&
+                    styles.inputErr,
+                ]}
+              />
+            </View>
           </View>
 
           <TextInput
@@ -612,17 +681,20 @@ export default function MobileSocietiesScreen() {
             disabled={submitMutation.isPending}
             onPress={() => {
               setFormError(null);
-              const authDigits = authorisedPersonMobile.replace(/\D/g, '');
-              const siteDigits = contactPersonMobile.replace(/\D/g, '');
+              setAttemptedSubmit(true);
+              const authLast10 = authorisedPersonMobile.replace(/\D/g, '').slice(-10);
+              const siteLast10 = contactPersonMobile.replace(/\D/g, '').slice(-10);
               if (
                 societyName.trim().length < 2 ||
                 fullAddress.trim().length < 5 ||
                 authorisedPersonName.trim().length < 2 ||
-                authDigits.length < 10 ||
+                !/^[6-9]\d{9}$/.test(authLast10) ||
                 contactPersonName.trim().length < 2 ||
-                siteDigits.length < 10
+                !/^[6-9]\d{9}$/.test(siteLast10)
               ) {
-                setFormError('Please fill all mandatory (*) society & contact fields with valid 10-digit mobiles.');
+                setFormError(
+                  'Please fill all mandatory (*) fields with valid 10-digit Indian mobile numbers.'
+                );
                 return;
               }
               if (!user && !useCustomerAuthStore.getState().user) {
@@ -820,6 +892,51 @@ export default function MobileSocietiesScreen() {
         title="Login to Submit Society Plan"
         subtitle="Verify your mobile number with OTP to send your request to TankerSeva Admin."
       />
+
+      {/* Centered Thank You & Waiting for Admin Approval Popup */}
+      <Modal
+        visible={Boolean(thankYouModal)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setThankYouModal(null)}
+      >
+        <View style={styles.centerModalOverlay}>
+          <View style={styles.centerModalCard}>
+            <View style={styles.thankYouIconWrap}>
+              <Ionicons name="checkmark-circle" size={44} color="#009F9A" />
+            </View>
+            <Text style={styles.thankYouTitle}>Thank You!</Text>
+            <Text style={styles.thankYouSub}>
+              Request #{thankYouModal?.requestCode} for{' '}
+              <Text style={{ fontWeight: '800', color: COLORS.text }}>
+                {thankYouModal?.societyName}
+              </Text>{' '}
+              has been submitted successfully.
+            </Text>
+            <View style={styles.thankYouWaitBox}>
+              <Ionicons name="time-outline" size={18} color="#B45309" />
+              <Text style={styles.thankYouWaitText}>
+                Waiting for TankerSeva Admin approval &amp; agreement. Once Admin sends the agreement, you can sign it from My Dashboard to start service.
+              </Text>
+            </View>
+            <Pressable
+              style={styles.thankYouPrimaryBtn}
+              onPress={() => {
+                setThankYouModal(null);
+                router.replace('/dashboard');
+              }}
+            >
+              <Text style={styles.thankYouPrimaryText}>View Status in My Dashboard →</Text>
+            </Pressable>
+            <Pressable
+              style={styles.thankYouCloseBtn}
+              onPress={() => setThankYouModal(null)}
+            >
+              <Text style={styles.thankYouCloseText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </BottomSheetScreen>
   );
 }
@@ -1027,4 +1144,64 @@ const styles = StyleSheet.create({
   },
   modalOptActive: { backgroundColor: '#D8F5F0' },
   modalOptTxt: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  fieldLbl: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 4,
+    marginTop: 4,
+  },
+  reqStar: { color: '#DC2626', fontWeight: '900' },
+  inputErr: { borderColor: '#DC2626', borderWidth: 1.5, backgroundColor: '#FEF2F2' },
+  centerModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 38, 28, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  centerModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 22,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    gap: 10,
+  },
+  thankYouIconWrap: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#D8F5F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thankYouTitle: { fontSize: 20, fontWeight: '900', color: COLORS.text },
+  thankYouSub: { fontSize: 13, color: COLORS.muted, textAlign: 'center', lineHeight: 19 },
+  thankYouWaitBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 12,
+    padding: 12,
+    width: '100%',
+  },
+  thankYouWaitText: { flex: 1, fontSize: 12, color: '#92400E', fontWeight: '600', lineHeight: 17 },
+  thankYouPrimaryBtn: {
+    width: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  thankYouPrimaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  thankYouCloseBtn: { paddingVertical: 8, paddingHorizontal: 16 },
+  thankYouCloseText: { color: COLORS.muted, fontSize: 13, fontWeight: '700' },
 });
