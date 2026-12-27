@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { COLORS } from '../theme/colors';
 
 interface BottomSheetScreenProps {
   title: string;
@@ -61,7 +62,7 @@ export function BottomSheetScreen({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F2FAFD',
+    backgroundColor: COLORS.gold,
   },
   kbWrap: {
     flex: 1,
@@ -73,12 +74,10 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: '#123456',
     overflow: 'hidden',
-    shadowColor: '#123456',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 14,
     elevation: 6,
   },
@@ -114,6 +113,7 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     minHeight: 0,
+    backgroundColor: '#FFFFFF',
   },
   footer: {
     borderTopWidth: 1,
