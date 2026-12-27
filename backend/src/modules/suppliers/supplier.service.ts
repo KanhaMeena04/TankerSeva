@@ -284,8 +284,16 @@ export async function createDriverAccount(params: {
   assignedTankerId?: string;
   temporaryPin?: string;
 }) {
+  const digits = params.mobile.replace(/\D/g, '');
+  const normalizedMobile =
+    digits.length === 10
+      ? `+91${digits}`
+      : digits.length === 12 && digits.startsWith('91')
+      ? `+${digits}`
+      : params.mobile.trim();
+
   const existing = await UserModel.findOne({
-    mobile: params.mobile,
+    mobile: { $in: [params.mobile.trim(), normalizedMobile, digits, digits.slice(-10)] },
     role: USER_ROLES.DRIVER,
     isDeleted: false,
   });
@@ -293,21 +301,24 @@ export async function createDriverAccount(params: {
     throw new ConflictError('A driver with this mobile number already exists');
   }
 
-  const pin = params.temporaryPin ?? '123456';
+  const fallback4 = digits.slice(-4).length === 4 ? digits.slice(-4) : '1234';
+  const pin = params.temporaryPin?.trim() || fallback4;
+  const hashedPin = await hashPassword(pin);
   const user = await UserModel.create({
-    mobile: params.mobile,
+    mobile: normalizedMobile,
     name: params.name,
     role: USER_ROLES.DRIVER,
     supplierId: new mongoose.Types.ObjectId(params.supplierId),
-    passwordHash: await hashPassword(pin),
-    mustChangePassword: true,
+    passwordHash: hashedPin,
+    loginPinHash: hashedPin,
+    mustChangePassword: false,
   });
 
   const driver = await DriverModel.create({
     userId: user._id,
     supplierId: new mongoose.Types.ObjectId(params.supplierId),
     name: params.name,
-    mobile: params.mobile,
+    mobile: normalizedMobile,
     licenceNumber: params.licenceNumber,
     licenceExpiryAt: params.licenceExpiryAt ? new Date(params.licenceExpiryAt) : undefined,
     address: params.address,

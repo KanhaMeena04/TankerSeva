@@ -26,7 +26,7 @@ export default function AddDriverScreen() {
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('+91');
   const [licenceNumber, setLicenceNumber] = useState('');
-  const [temporaryPin, setTemporaryPin] = useState('123456');
+  const [temporaryPin, setTemporaryPin] = useState('1234');
   const [selectedTankerId, setSelectedTankerId] = useState<string | undefined>(undefined);
 
   const { data: tankersRes } = useQuery({
@@ -70,8 +70,8 @@ export default function AddDriverScreen() {
       Alert.alert('Invalid Licence', 'Enter a valid driving licence number.');
       return;
     }
-    if (temporaryPin.trim() && !/^\d{4,6}$/.test(temporaryPin.trim())) {
-      Alert.alert('Invalid PIN', 'Temporary Login PIN must be 4 to 6 digits.');
+    if (temporaryPin.trim() && !/^\d{4}$/.test(temporaryPin.trim())) {
+      Alert.alert('Invalid PIN', 'Login PIN must be 4 digits.');
       return;
     }
     createMutation.mutate();
@@ -141,16 +141,16 @@ export default function AddDriverScreen() {
 
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
-                Temporary Login PIN (4–6 digits)
+                4-Digit Login PIN
               </Text>
               <View style={styles.inputRow}>
                 <Ionicons name="key-outline" size={18} color={COLORS.muted} />
                 <TextInput
                   value={temporaryPin}
-                  onChangeText={(txt) => setTemporaryPin(txt.replace(/\D/g, ''))}
+                  onChangeText={(txt) => setTemporaryPin(txt.replace(/\D/g, '').slice(0, 4))}
                   keyboardType="number-pad"
-                  maxLength={6}
-                  placeholder="e.g. 123456"
+                  maxLength={4}
+                  placeholder="e.g. 1234"
                   placeholderTextColor={COLORS.muted}
                   style={[styles.input, { letterSpacing: 1.5 }]}
                 />

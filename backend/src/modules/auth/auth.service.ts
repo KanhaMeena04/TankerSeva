@@ -332,8 +332,20 @@ export async function loginWithPin(params: {
   pin: string;
   role: UserRole;
 }): Promise<{ user: UserDTO; tokens: AuthTokens }> {
+  const raw = params.mobile.trim();
+  const digits = raw.replace(/\D/g, '');
+  const mobileCandidates = new Set<string>([raw]);
+  if (/^\d{10}$/.test(digits)) {
+    mobileCandidates.add(`+91${digits}`);
+    mobileCandidates.add(`91${digits}`);
+    mobileCandidates.add(digits);
+  } else if (/^91\d{10}$/.test(digits)) {
+    mobileCandidates.add(`+${digits}`);
+    mobileCandidates.add(digits.slice(2));
+  }
+
   const user = await UserModel.findOne({
-    mobile: params.mobile,
+    mobile: { $in: [...mobileCandidates] },
     role: params.role,
     isDeleted: false,
   }).select('+loginPinHash +passwordHash');
