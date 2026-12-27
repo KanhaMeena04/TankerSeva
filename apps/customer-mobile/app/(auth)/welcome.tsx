@@ -385,21 +385,21 @@ export default function CustomerWelcomeScreen() {
               <View style={styles.featuresStrip}>
                 <View style={styles.featureCol}>
                   <View style={styles.featureIconBox}>
-                    <Ionicons name="calendar-outline" size={20} color="#0F7B45" />
+                    <Ionicons name="calendar-outline" size={20} color="#123456" />
                   </View>
                   <Text style={styles.featureLabel}>Easy{'\n'}Booking</Text>
                 </View>
                 <View style={styles.featureDivider} />
                 <View style={styles.featureCol}>
                   <View style={styles.featureIconBox}>
-                    <Ionicons name="location-outline" size={20} color="#0F7B45" />
+                    <Ionicons name="location-outline" size={20} color="#123456" />
                   </View>
                   <Text style={styles.featureLabel}>Live{'\n'}Tracking</Text>
                 </View>
                 <View style={styles.featureDivider} />
                 <View style={styles.featureCol}>
                   <View style={styles.featureIconBox}>
-                    <Ionicons name="flash-outline" size={20} color="#0F7B45" />
+                    <Ionicons name="flash-outline" size={20} color="#123456" />
                   </View>
                   <Text style={styles.featureLabel}>Fast &amp;{'\n'}On-time Delivery</Text>
                 </View>
@@ -763,18 +763,18 @@ const styles = StyleSheet.create({
     fontSize: 26,
     lineHeight: 33,
     fontWeight: '900',
-    color: '#0A2E26',
+    color: '#0F172A',
     textAlign: 'center',
     letterSpacing: -0.4,
   },
   doorstepTitleAccent: {
-    color: '#084D38',
+    color: '#123456',
   },
   doorstepUnderline: {
     width: 112,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0077B6',
     marginTop: 4,
     marginBottom: 10,
     transform: [{ rotate: '-1deg' }],
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: '#E8F7EE',
+    backgroundColor: '#EAF4FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
