@@ -20,6 +20,7 @@ import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { PrimaryButton, ScreenCard } from '../../src/components/Ui';
 import { customerApi } from '../../src/services/api';
+import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
 type PaySection = 'RECOMMENDED' | 'UPI' | 'CARD' | 'NETBANKING' | null;
@@ -28,6 +29,7 @@ export default function MobileBookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const user = useCustomerAuthStore((s) => s.user);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [reviewedItemIds, setReviewedItemIds] = useState<Record<string, boolean>>({});
@@ -128,16 +130,41 @@ export default function MobileBookingDetailScreen() {
     payAdvanceMutation.mutate();
   };
 
+  const handleGoToBookNow = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/booking/new');
+    }
+  };
+
   const { data } = useQuery({
     queryKey: ['mobile-booking', id],
     queryFn: () => customerApi.bookings.getById(id!),
-    enabled: Boolean(id),
+    enabled: Boolean(id && user),
     refetchInterval: 10_000,
   });
 
   const cancelMutation = useMutation({
     mutationFn: () => customerApi.bookings.cancel(id!, { reason: 'Customer cancelled via app' }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] });
+      await queryClient.invalidateQueries({ queryKey: ['mobile-home-bookings'] });
+      if (Platform.OS === 'web') {
+        (globalThis as { alert?: (m: string) => void }).alert?.('Booking cancelled successfully.');
+      } else {
+        Alert.alert('Booking Cancelled', 'Your booking has been cancelled.');
+      }
+      router.replace('/booking/new');
+    },
+    onError: (err) => {
+      const msg = (err as Error).message || 'Failed to cancel booking';
+      if (Platform.OS === 'web') {
+        (globalThis as { alert?: (m: string) => void }).alert?.(msg);
+      } else {
+        Alert.alert('Cancel Error', msg);
+      }
+    },
   });
 
   const completeOrder = async (orderData: {
@@ -282,7 +309,7 @@ export default function MobileBookingDetailScreen() {
       <BottomSheetScreen
         title={`Payments · Step 3 of 3`}
         subtitle={`100% Secure Cashfree Checkout · Order #${booking.bookingCode}`}
-        onClose={() => router.back()}
+        onClose={() => router.replace('/booking/new')}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -717,15 +744,25 @@ export default function MobileBookingDetailScreen() {
           </View>
 
           <Pressable
-            style={styles.cancelLinkBtn}
-            onPress={() =>
+            style={[styles.cancelLinkBtn, cancelMutation.isPending && { opacity: 0.6 }]}
+            disabled={cancelMutation.isPending}
+            onPress={() => {
+              if (Platform.OS === 'web') {
+                const ok = (globalThis as { confirm?: (m: string) => boolean }).confirm?.(
+                  'Cancel this booking?'
+                );
+                if (ok !== false) cancelMutation.mutate();
+                return;
+              }
               Alert.alert('Cancel Booking?', 'Confirm booking cancellation', [
-                { text: 'No' },
-                { text: 'Yes', onPress: () => cancelMutation.mutate() },
-              ])
-            }
+                { text: 'No', style: 'cancel' },
+                { text: 'Yes, Cancel', style: 'destructive', onPress: () => cancelMutation.mutate() },
+              ]);
+            }}
           >
-            <Text style={styles.cancelLinkText}>Cancel Booking</Text>
+            <Text style={styles.cancelLinkText}>
+              {cancelMutation.isPending ? 'Cancelling Booking...' : 'Cancel Booking'}
+            </Text>
           </Pressable>
         </ScrollView>
       </BottomSheetScreen>
@@ -736,7 +773,7 @@ export default function MobileBookingDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F6' }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topHeader}>
-        <Pressable onPress={() => router.back()} style={{ padding: 4 }}>
+        <Pressable onPress={handleGoToBookNow} style={{ padding: 4 }}>
           <Ionicons name="arrow-back" size={20} color={COLORS.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Booking #{booking.bookingCode}</Text>
