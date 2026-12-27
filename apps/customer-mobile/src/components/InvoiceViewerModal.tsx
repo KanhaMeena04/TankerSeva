@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
-  Linking,
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -25,10 +28,70 @@ export function InvoiceViewerModal({
   title = 'Tax Invoice (A4)',
   onClose,
 }: InvoiceViewerModalProps) {
-  if (!invoicePath) return null;
+  const [htmlContent, setHtmlContent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-  const fullUrl = invoicePath.startsWith('http') ? invoicePath : `${origin}${invoicePath}`;
+  const fullUrl = invoicePath
+    ? invoicePath.startsWith('http')
+      ? invoicePath
+      : `${origin}${invoicePath}`
+    : '';
+
+  useEffect(() => {
+    if (!fullUrl) {
+      setHtmlContent(null);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    fetch(fullUrl)
+      .then((res) => res.text())
+      .then((html) => {
+        if (active) setHtmlContent(html);
+      })
+      .catch(() => {
+        if (active) setHtmlContent(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fullUrl]);
+
+  if (!invoicePath) return null;
+
+  const handleDownloadPdf = async () => {
+    if (!htmlContent) {
+      Alert.alert('Invoice', 'Please wait for the invoice to finish loading.');
+      return;
+    }
+    try {
+      setDownloading(true);
+      if (Platform.OS === 'web') {
+        await Print.printAsync({ html: htmlContent });
+        return;
+      }
+      const { uri } = await Print.printToFileAsync({ html: htmlContent });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: 'Save TankerSeva Tax Invoice PDF',
+          UTI: 'com.adobe.pdf',
+        });
+      } else {
+        await Print.printAsync({ html: htmlContent });
+      }
+    } catch (err) {
+      Alert.alert('Download PDF', err instanceof Error ? err.message : 'Unable to export PDF');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -42,11 +105,18 @@ export function InvoiceViewerModal({
               <Text style={styles.sub}>In-App A4 Tax Invoice · TankerSeva</Text>
             </View>
             <Pressable
-              style={styles.dlBtn}
-              onPress={() => void Linking.openURL(fullUrl)}
+              style={[styles.dlBtn, downloading && { opacity: 0.6 }]}
+              disabled={downloading || loading}
+              onPress={() => void handleDownloadPdf()}
             >
-              <Ionicons name="download-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.dlTxt}>PDF</Text>
+              {downloading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="download-outline" size={16} color="#FFFFFF" />
+                  <Text style={styles.dlTxt}>Download PDF</Text>
+                </>
+              )}
             </Pressable>
             <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
               <Ionicons name="close" size={20} color={COLORS.primary} />
@@ -54,25 +124,28 @@ export function InvoiceViewerModal({
           </View>
 
           <View style={styles.webWrap}>
-            {Platform.OS === 'web' ? (
+            {loading ? (
+              <View style={styles.loader}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={styles.loaderTxt}>Loading A4 Invoice...</Text>
+              </View>
+            ) : Platform.OS === 'web' ? (
               <iframe
-                src={fullUrl}
+                srcDoc={htmlContent ?? ''}
                 title={title}
                 style={{ width: '100%', height: '100%', border: 'none' }}
               />
-            ) : (
+            ) : htmlContent ? (
               <WebView
-                source={{ uri: fullUrl }}
-                style={{ flex: 1, backgroundColor: '#F4F7FA' }}
+                source={{ html: htmlContent, baseUrl: origin }}
+                style={{ flex: 1, backgroundColor: '#FFFFFF' }}
                 scalesPageToFit
-                startInLoadingState
-                renderLoading={() => (
-                  <View style={styles.loader}>
-                    <ActivityIndicator size="large" color={COLORS.primary} />
-                    <Text style={styles.loaderTxt}>Loading A4 Invoice...</Text>
-                  </View>
-                )}
+                javaScriptEnabled
               />
+            ) : (
+              <View style={styles.loader}>
+                <Text style={styles.loaderTxt}>Unable to load invoice.</Text>
+              </View>
             )}
           </View>
         </View>
@@ -124,12 +197,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  webWrap: { flex: 1, backgroundColor: '#F4F7FA' },
+  webWrap: { flex: 1, backgroundColor: '#FFFFFF' },
   loader: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F4F7FA',
+    backgroundColor: '#FFFFFF',
     gap: 8,
   },
   loaderTxt: { fontSize: 12, fontWeight: '700', color: COLORS.primary },

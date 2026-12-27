@@ -60,7 +60,8 @@
           "locationWhenInUsePermission": "Allow TankerSeva to detect your delivery location."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-sharing"
     ],
     "extra": {
       "router": {},

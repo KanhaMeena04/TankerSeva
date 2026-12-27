@@ -1,4 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import QRCode from 'qrcode';
 import { z } from 'zod';
 import { PAYMENT_PURPOSES, PERMISSIONS, USER_ROLES } from '@tankerseva/shared-constants';
 import { objectIdSchema, recordDirectCollectionSchema } from '@tankerseva/shared-schemas';
@@ -312,7 +313,12 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
           .join(', ')
       : '-';
     const playStoreUrl = 'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
-    const qrSrc = `https://quickchart.io/qr?size=110&text=${encodeURIComponent(playStoreUrl)}`;
+    const qrSvg = await QRCode.toString(playStoreUrl, {
+      type: 'svg',
+      margin: 1,
+      width: 96,
+      color: { dark: '#0F172A', light: '#FFFFFF' },
+    }).catch(() => '');
 
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -322,153 +328,176 @@ paymentRouter.get('/payments/invoice/:token', async (req: Request, res: Response
 <html>
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TankerSeva Invoice ${invoiceNo}</title>
+<meta name="viewport" content="width=820, initial-scale=0.44, maximum-scale=2.0, user-scalable=yes" />
+<title>TankerSeva Tax Invoice ${invoiceNo}</title>
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4 portrait; margin: 10mm; }
   * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; background: #F4F7FA; margin: 0; padding: 12px; color: #123456; }
-  .card { width: 100%; max-width: 794px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); }
-  .tableWrap { width: 100%; overflow-x: auto; }
-  .orig { font-size: 10px; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #123456; padding-bottom: 14px; gap: 16px; flex-wrap: wrap; }
-  .brandWrap { display: flex; align-items: center; gap: 12px; }
-  .logoBox { width: 52px; height: 52px; border-radius: 12px; background: #123456; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; }
-  .brandName { font-size: 22px; font-weight: 900; color: #123456; }
-  .brandMeta { font-size: 12px; color: #475569; line-height: 1.5; margin-top: 2px; }
-  .invTitle { font-size: 22px; font-weight: 900; color: #009F9A; text-align: right; }
-  .invMeta { font-size: 12px; color: #334155; text-align: right; line-height: 1.6; }
-  .twoCol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
-  .pillHdr { background: #123456; color: #fff; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 6px; display: inline-block; margin-bottom: 6px; }
-  .partyText { font-size: 13px; color: #334155; line-height: 1.5; }
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-  th { background: #123456; color: #fff; padding: 9px 10px; text-align: left; font-size: 12px; }
-  td { padding: 10px; border-bottom: 1px solid #E2E8F0; }
-  .subRow td { font-weight: 800; background: #F8FAFC; border-top: 1.5px solid #123456; }
-  .bottomGrid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; margin-top: 18px; align-items: start; }
-  .bankBox { border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.6; }
-  .qrRow { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1; }
-  .sumTable { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .sumTable td { padding: 7px 6px; border-bottom: 1px solid #E2E8F0; }
-  .sumTable .tot td { font-weight: 900; font-size: 15px; border-top: 2px solid #123456; border-bottom: 2px solid #123456; color: #123456; }
-  .words { margin-top: 10px; font-size: 12px; text-align: right; color: #334155; }
-  .terms { margin-top: 16px; font-size: 11px; color: #475569; line-height: 1.6; border-top: 1px solid #E2E8F0; padding-top: 10px; }
-  .print-btn { margin-top: 18px; background: #123456; color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; font-size: 14px; }
-  @media print { .print-btn { display: none; } body { background: #fff; padding: 0; } .card { box-shadow: none; } }
+  body { font-family: Arial, Helvetica, sans-serif; background: #FFFFFF; margin: 0; padding: 12px; color: #0F172A; font-size: 11px; }
+  .a4 { width: 100%; max-width: 780px; margin: 0 auto; background: #FFFFFF; }
+  .topBanner { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; margin-bottom: 6px; padding: 0 2px; }
+  .sheet { border: 1.5px solid #0F172A; width: 100%; }
+  .row { display: flex; border-bottom: 1px solid #0F172A; }
+  .row:last-child { border-bottom: none; }
+  .cell { padding: 7px 9px; border-right: 1px solid #0F172A; }
+  .cell:last-child { border-right: none; }
+  .hdrGrid { display: grid; grid-template-columns: 1.25fr 0.75fr 110px; border-bottom: 1px solid #0F172A; }
+  .qrBox { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center; }
+  .qrBox svg { width: 88px; height: 88px; display: block; }
+  .metaRow { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #0F172A; }
+  .lbl { font-size: 9.5px; color: #475569; text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
+  .bold { font-weight: 700; color: #0F172A; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th, td { border-right: 1px solid #0F172A; border-bottom: 1px solid #0F172A; padding: 7px 8px; text-align: left; vertical-align: top; }
+  th:last-child, td:last-child { border-right: none; }
+  th { background: #F1F5F9; font-weight: 800; font-size: 10.5px; text-transform: uppercase; }
+  .num { text-align: right; white-space: nowrap; }
+  .wordsRow { padding: 7px 9px; border-bottom: 1px solid #0F172A; font-size: 11px; }
+  .signGrid { display: grid; grid-template-columns: 1.3fr 0.7fr; }
+  .signRight { padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; min-height: 78px; }
+  .footerNote { text-align: center; font-size: 9.5px; color: #475569; margin-top: 6px; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="orig">ORIGINAL FOR RECIPIENT</div>
-    <div class="top">
-      <div class="brandWrap">
-        <div class="logoBox">TS</div>
-        <div>
-          <div class="brandName">TankerSeva</div>
-          <div class="brandMeta">
+  <div class="a4">
+    <div class="topBanner">
+      <span>Tax Invoice</span>
+      <span>(ORIGINAL FOR RECIPIENT)</span>
+      <span>e-Invoice · TankerSeva</span>
+    </div>
+
+    <div class="sheet">
+      <!-- Seller + Invoice Meta + QR -->
+      <div class="hdrGrid">
+        <div class="cell">
+          <div style="font-size:15px;font-weight:900;color:#123456;">TankerSeva Water Supply Pvt. Ltd.</div>
+          <div style="margin-top:3px;line-height:1.45;color:#334155;">
+            Verified Water Tanker Marketplace<br/>
             Support: support@tankerseva.in<br/>
             Helpline: +91 1800-120-8265 · tankerseva.com
           </div>
         </div>
-      </div>
-      <div>
-        <div class="invTitle">Tax Invoice</div>
-        <div class="invMeta">
-          <strong>Invoice No:</strong> ${esc(invoiceNo)}<br/>
-          <strong>Order ID:</strong> #${esc(booking?.bookingCode || '-')}<br/>
-          <strong>Date:</strong> ${esc(paidAt)}
+        <div class="cell" style="padding:0;">
+          <div style="padding:6px 8px;border-bottom:1px solid #0F172A;">
+            <div class="lbl">Invoice No.</div>
+            <div class="bold">${esc(invoiceNo)}</div>
+          </div>
+          <div style="padding:6px 8px;border-bottom:1px solid #0F172A;">
+            <div class="lbl">Order / Booking ID</div>
+            <div class="bold">#${esc(booking?.bookingCode || '-')}</div>
+          </div>
+          <div style="padding:6px 8px;">
+            <div class="lbl">Invoice Date</div>
+            <div class="bold">${esc(paidAt)}</div>
+          </div>
+        </div>
+        <div class="qrBox">
+          ${qrSvg}
+          <div style="font-size:8px;font-weight:700;margin-top:2px;">Scan App QR</div>
         </div>
       </div>
-    </div>
 
-    <div class="twoCol">
-      <div>
-        <div class="pillHdr">Bill To</div>
-        <div class="partyText">
-          <strong>${esc(user?.name || booking?.deliveryAddress?.contactName || 'Customer')}</strong><br/>
-          Phone: ${esc(user?.mobile || booking?.deliveryAddress?.contactMobile || '-')}<br/>
-          ${user?.email ? `Email: ${esc(user.email)}` : ''}
+      <!-- Bill To & Deliver To -->
+      <div class="metaRow">
+        <div class="cell">
+          <div class="lbl">Buyer (Bill To)</div>
+          <div class="bold">${esc(user?.name || booking?.deliveryAddress?.contactName || 'Customer')}</div>
+          <div style="margin-top:2px;line-height:1.4;">
+            Phone: ${esc(user?.mobile || booking?.deliveryAddress?.contactMobile || '-')}<br/>
+            ${user?.email ? `Email: ${esc(user.email)}<br/>` : ''}
+            Payment Mode: ${esc(tx?.provider || 'CASHFREE')} (${esc(tx?.gatewayOrderId || String(tx?._id || invoiceIdSource).slice(-8))})
+          </div>
         </div>
-      </div>
-      <div>
-        <div class="pillHdr">Deliver To</div>
-        <div class="partyText">
-          <strong>${esc(booking?.deliveryAddress?.contactName || user?.name || 'Customer')}</strong><br/>
-          ${esc(addr)}<br/>
-          Phone: ${esc(booking?.deliveryAddress?.contactMobile || user?.mobile || '-')}
-        </div>
-      </div>
-    </div>
-
-    <div class="tableWrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Water Tanker Service</th>
-          <th>Type</th>
-          <th>Base Charge</th>
-          <th>Platform Fee</th>
-          <th>GST</th>
-          <th>Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>1</td>
-          <td>${esc(booking?.waterCategory || 'WATER')} Tanker Supply</td>
-          <td>${esc(booking?.bookingType || 'INSTANT')}</td>
-          <td>₹${fmt(taxableMinor)}</td>
-          <td>₹${fmt(platformFeeMinor)}</td>
-          <td>₹${fmt(gstMinor)}</td>
-          <td><strong>₹${fmt(totalMinor)}</strong></td>
-        </tr>
-        <tr class="subRow">
-          <td colspan="6">Sub Total</td>
-          <td>₹${fmt(totalMinor)}</td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-
-    <div class="bottomGrid">
-      <div class="bankBox">
-        <strong>Payment &amp; Support Details</strong><br/>
-        Gateway: ${esc(tx?.provider || 'CASHFREE')}<br/>
-        Ref ID: ${esc(tx?.gatewayOrderId || String(tx?._id || invoiceIdSource).slice(-10))}<br/>
-        Status: <strong>${esc(balanceMinor === 0 ? 'PAID IN FULL' : 'ADVANCE PAID')}</strong>
-        <div class="qrRow">
-          <img src="${qrSrc}" alt="TankerSeva App QR" width="84" height="84" style="border-radius:8px;border:1px solid #CBD5E1;" />
-          <div>
-            <strong>Scan for TankerSeva App</strong><br/>
-            Download &amp; book water tankers on Google Play Store.<br/>
-            <span style="color:#009F9A;font-weight:700;">play.google.com/store</span>
+        <div class="cell">
+          <div class="lbl">Consignee (Deliver To)</div>
+          <div class="bold">${esc(booking?.deliveryAddress?.contactName || user?.name || 'Customer')}</div>
+          <div style="margin-top:2px;line-height:1.4;">
+            ${esc(addr)}<br/>
+            Phone: ${esc(booking?.deliveryAddress?.contactMobile || user?.mobile || '-')}<br/>
+            Status: <strong>${esc(balanceMinor === 0 ? 'PAID IN FULL' : 'ADVANCE PAID')}</strong>
           </div>
         </div>
       </div>
-      <div>
-        <table class="sumTable">
-          <tr><td>Taxable Amount</td><td style="text-align:right;">₹${fmt(taxableMinor)}</td></tr>
-          <tr><td>Platform Fee</td><td style="text-align:right;">₹${fmt(platformFeeMinor)}</td></tr>
-          <tr><td>GST &amp; Taxes</td><td style="text-align:right;">₹${fmt(gstMinor)}</td></tr>
-          <tr class="tot"><td>Total Amount</td><td style="text-align:right;">₹${fmt(totalMinor)}</td></tr>
-          <tr><td>Paid Amount</td><td style="text-align:right;color:#047857;font-weight:800;">₹${fmt(paidMinor)}</td></tr>
-          <tr><td>Balance Due</td><td style="text-align:right;color:#B45309;font-weight:800;">₹${fmt(balanceMinor)}</td></tr>
-        </table>
-        <div class="words">
-          <strong>Total Amount in Words:</strong><br/>
-          ${esc(amountToWords(totalMinor / 100))}
+
+      <!-- Items Table -->
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px;">Sl</th>
+            <th>Description of Service</th>
+            <th style="width:74px;">Type</th>
+            <th class="num" style="width:82px;">Base Rate</th>
+            <th class="num" style="width:80px;">Platform Fee</th>
+            <th class="num" style="width:72px;">GST</th>
+            <th class="num" style="width:92px;">Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>
+              <strong>${esc(booking?.waterCategory || 'WATER')} Water Tanker Supply</strong><br/>
+              <span style="color:#475569;font-size:10px;">Verified tanker dispatch with 4-digit Gate PIN</span>
+            </td>
+            <td>${esc(booking?.bookingType || 'INSTANT')}</td>
+            <td class="num">₹${fmt(taxableMinor)}</td>
+            <td class="num">₹${fmt(platformFeeMinor)}</td>
+            <td class="num">₹${fmt(gstMinor)}</td>
+            <td class="num bold">₹${fmt(totalMinor)}</td>
+          </tr>
+          <tr style="background:#F8FAFC;">
+            <td colspan="3" class="bold" style="text-align:right;">Total</td>
+            <td class="num bold">₹${fmt(taxableMinor)}</td>
+            <td class="num bold">₹${fmt(platformFeeMinor)}</td>
+            <td class="num bold">₹${fmt(gstMinor)}</td>
+            <td class="num bold">₹${fmt(totalMinor)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Amount in Words -->
+      <div class="wordsRow">
+        <span class="lbl">Amount Chargeable (in words): </span>
+        <span class="bold">Indian Rupees ${esc(amountToWords(totalMinor / 100))}</span>
+      </div>
+
+      <!-- Tax & Payment Summary Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>Taxable Value</th>
+            <th class="num">Platform Fee</th>
+            <th class="num">CGST + SGST</th>
+            <th class="num">Total Invoice Value</th>
+            <th class="num">Paid Amount</th>
+            <th class="num">Balance Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="bold">₹${fmt(taxableMinor)}</td>
+            <td class="num">₹${fmt(platformFeeMinor)}</td>
+            <td class="num">₹${fmt(gstMinor)}</td>
+            <td class="num bold">₹${fmt(totalMinor)}</td>
+            <td class="num bold" style="color:#047857;">₹${fmt(paidMinor)}</td>
+            <td class="num bold" style="color:#B45309;">₹${fmt(balanceMinor)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Declaration & Signatory -->
+      <div class="signGrid">
+        <div class="cell" style="font-size:10px;line-height:1.45;color:#334155;">
+          <div class="lbl">Declaration</div>
+          We declare that this invoice shows the actual price of the water tanker services described and that all particulars are true and correct. Water delivery is verified via customer Gate PIN.
+        </div>
+        <div class="signRight">
+          <div style="font-size:10px;font-weight:700;">for TankerSeva</div>
+          <div style="font-size:10px;color:#475569;border-top:1px solid #94A3B8;padding-top:3px;">Authorised Signatory</div>
         </div>
       </div>
     </div>
-
-    <div class="terms">
-      <strong>Terms &amp; Conditions:</strong><br/>
-      1. Water tanker delivery is verified via 4-digit customer Gate PIN.<br/>
-      2. For any billing or delivery support, contact support@tankerseva.in or +91 1800-120-8265.
-    </div>
-
-    <button class="print-btn" onclick="window.print()">Download / Print Invoice PDF</button>
+    <div class="footerNote">This is a Computer Generated Tax Invoice</div>
   </div>
 </body>
 </html>`);
