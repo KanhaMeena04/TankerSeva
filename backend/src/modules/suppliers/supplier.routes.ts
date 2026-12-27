@@ -527,18 +527,24 @@ supplierRouter.get(
         .lean();
       if (!driver) throw new NotFoundError('Driver');
 
-      const owner = await SupplierProfileModel.findById(driver.supplierId)
-        .select('ownerName businessName mobile')
-        .lean();
+      const [owner, driverDoc] = await Promise.all([
+        SupplierProfileModel.findById(driver.supplierId)
+          .select('ownerName businessName mobile')
+          .lean(),
+        SupplierDocumentModel.findOne({ driverId: driver._id })
+          .sort({ createdAt: -1 })
+          .select('fileKey documentNumber')
+          .lean(),
+      ]);
 
       sendSuccess(res, {
         driver: {
           id: String(driver._id),
           name: driver.name,
           mobile: driver.mobile,
-          licenceNumber: driver.licenceNumber,
+          licenceNumber: driver.licenceNumber || driverDoc?.documentNumber || 'PENDING_LICENCE',
           photoUrl: driver.photoFileKey || null,
-          aadhaarPhotoUrl: driver.aadhaarPhotoFileKey || null,
+          aadhaarPhotoUrl: driver.aadhaarPhotoFileKey || driverDoc?.fileKey || null,
           assignedTanker: driver.assignedTankerId || null,
         },
         owner: owner
@@ -583,7 +589,10 @@ supplierRouter.get(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const items = await BookingItemModel.find({ assignedDriverId: req.actor!.driverId })
-        .populate('bookingId', 'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress')
+        .populate(
+          'bookingId',
+          'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress totalAmountMinor createdAt'
+        )
         .sort({ createdAt: -1 })
         .lean();
 

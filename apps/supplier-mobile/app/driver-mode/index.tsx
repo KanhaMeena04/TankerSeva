@@ -8,6 +8,7 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -22,6 +23,12 @@ import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { supplierApi, uploadSupplierImage } from '../../src/services/api';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
+import {
+  WALLET_PERIOD_OPTIONS,
+  formatInr,
+  inWalletPeriod,
+  type WalletPeriodKey,
+} from '../../src/utils/walletUi';
 
 interface DriverTripRow {
   _id: string;
@@ -29,10 +36,16 @@ interface DriverTripRow {
   waterCategory: string;
   capacityLiters: number;
   status: string;
+  totalAmountMinor?: number;
+  supplierPayoutMinor?: number;
+  createdAt?: string;
+  completedAt?: string;
   bookingId?: {
     bookingCode?: string;
     bookingType?: string;
     scheduledSlotLabel?: string;
+    totalAmountMinor?: number;
+    createdAt?: string;
     deliveryAddress?: {
       houseOrFlat?: string;
       landmark?: string;
@@ -44,6 +57,8 @@ interface DriverTripRow {
     bookingCode?: string;
     bookingType?: string;
     scheduledSlotLabel?: string;
+    totalAmountMinor?: number;
+    createdAt?: string;
     deliveryAddress?: {
       houseOrFlat?: string;
       landmark?: string;
@@ -53,7 +68,7 @@ interface DriverTripRow {
   };
 }
 
-type DriverTab = 'HOME' | 'ID_CARD' | 'PROFILE';
+type DriverTab = 'HOME' | 'DELIVERIES' | 'ID_CARD' | 'EARNINGS' | 'PROFILE';
 type TripFilter = 'ALL' | 'ACTIVE' | 'COMPLETED';
 
 function getInitials(name?: string): string {
@@ -83,6 +98,19 @@ export default function DriverModeTripsScreen() {
   const { user, logout } = useSupplierAuthStore();
   const [activeTab, setActiveTab] = useState<DriverTab>('HOME');
   const [filter, setFilter] = useState<TripFilter>('ALL');
+  const [earningsPeriod, setEarningsPeriod] = useState<WalletPeriodKey>('THIS_MONTH');
+  const [customDate, setCustomDate] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+  });
+  const [periodModalOpen, setPeriodModalOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calMonth, setCalMonth] = useState<{ year: number; month: number }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
   const [notifOpen, setNotifOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -136,6 +164,32 @@ export default function DriverModeTripsScreen() {
     }
     return trips.filter((t) => t.status !== 'DELIVERED' && t.status !== 'COMPLETED');
   }, [trips, filter]);
+
+  const driverEarnings = useMemo(() => {
+    const delivered = trips.filter(
+      (t) => t.status === 'DELIVERED' || t.status === 'COMPLETED'
+    );
+    const filtered = delivered.filter((t) => {
+      const bookingInfo = t.booking || t.bookingId;
+      const dateIso = t.completedAt || t.createdAt || bookingInfo?.createdAt;
+      return inWalletPeriod(dateIso, earningsPeriod, customDate);
+    });
+    const totalMinor = filtered.reduce((sum, t) => {
+      const bookingInfo = t.booking || t.bookingId;
+      const amt = t.supplierPayoutMinor ?? t.totalAmountMinor ?? bookingInfo?.totalAmountMinor ?? 0;
+      return sum + amt;
+    }, 0);
+    return { items: filtered, totalMinor };
+  }, [trips, earningsPeriod, customDate]);
+
+  const activePeriodLabel =
+    earningsPeriod === 'CUSTOM'
+      ? new Date(`${customDate}T00:00:00`).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : WALLET_PERIOD_OPTIONS.find((o) => o.key === earningsPeriod)?.label ?? 'This Month';
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -291,7 +345,7 @@ export default function DriverModeTripsScreen() {
           </SafeAreaView>
         </View>
 
-        {activeTab === 'HOME' && (
+        {(activeTab === 'HOME' || activeTab === 'DELIVERIES') && (
           <View style={styles.body}>
             {/* Overlapping 3-Column KPI Card */}
             <View style={styles.statsCard}>
@@ -557,6 +611,79 @@ export default function DriverModeTripsScreen() {
           </View>
         )}
 
+        {activeTab === 'EARNINGS' && (
+          <View style={styles.body}>
+            <View style={[styles.infoCard, { backgroundColor: COLORS.navy, borderColor: COLORS.navy }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#CBD5E1' }}>
+                  My Assigned Delivery Earnings
+                </Text>
+                <Pressable
+                  onPress={() => setPeriodModalOpen(true)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Ionicons name="calendar-outline" size={13} color="#FFFFFF" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>
+                    {activePeriodLabel}
+                  </Text>
+                  <Ionicons name="chevron-down" size={13} color="#FFFFFF" />
+                </Pressable>
+              </View>
+              <Text style={{ fontSize: 28, fontWeight: '900', color: '#FFFFFF', marginTop: 4 }}>
+                {formatInr(driverEarnings.totalMinor)}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>
+                {driverEarnings.items.length} completed deliveries assigned to you ({activePeriodLabel})
+              </Text>
+            </View>
+
+            {driverEarnings.items.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Ionicons name="wallet-outline" size={32} color={COLORS.primary} />
+                <Text style={styles.emptyTitle}>No Earnings in {activePeriodLabel}</Text>
+                <Text style={styles.emptySub}>
+                  Completed deliveries assigned to you by your Owner will appear here.
+                </Text>
+              </View>
+            ) : (
+              driverEarnings.items.map((t) => {
+                const tripId = t.id || t._id;
+                const bookingInfo = t.booking || t.bookingId;
+                const amt =
+                  t.supplierPayoutMinor ?? t.totalAmountMinor ?? bookingInfo?.totalAmountMinor ?? 0;
+                return (
+                  <View key={tripId} style={styles.tripCard}>
+                    <View style={styles.tripTopRow}>
+                      <View style={styles.tripIconBox}>
+                        <Ionicons name="cash-outline" size={20} color={COLORS.teal} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.tripCode}>
+                          {bookingInfo?.bookingCode ?? `Trip #${tripId.slice(-6).toUpperCase()}`}
+                        </Text>
+                        <Text style={styles.tripMeta}>
+                          {t.capacityLiters.toLocaleString('en-IN')} L · Delivered
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 15, fontWeight: '900', color: COLORS.teal }}>
+                        {formatInr(amt)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        )}
+
         {activeTab === 'PROFILE' && (
           <View style={styles.body}>
             <View style={styles.infoCard}>
@@ -607,16 +734,53 @@ export default function DriverModeTripsScreen() {
         )}
       </ScrollView>
 
-      {/* Bottom Driver Navigation Bar */}
+      {/* 5-Tab Bottom Driver Navigation Bar (ID Card centered) */}
       <View style={[styles.bottomBar, { paddingBottom: Math.max(10, insets.bottom) }]}>
         {(
           [
             { key: 'HOME', label: 'Home', icon: 'home' },
-            { key: 'ID_CARD', label: 'ID Card', icon: 'card' },
+            { key: 'DELIVERIES', label: 'Deliveries', icon: 'calendar' },
+            { key: 'ID_CARD', label: 'ID Card', icon: 'card', center: true },
+            { key: 'EARNINGS', label: 'Earnings', icon: 'wallet' },
             { key: 'PROFILE', label: 'Profile', icon: 'person' },
-          ] as Array<{ key: DriverTab; label: string; icon: 'home' | 'card' | 'person' }>
+          ] as Array<{
+            key: DriverTab;
+            label: string;
+            icon: 'home' | 'calendar' | 'card' | 'wallet' | 'person';
+            center?: boolean;
+          }>
         ).map((tabItem) => {
           const focused = activeTab === tabItem.key;
+          if (tabItem.center) {
+            return (
+              <Pressable
+                key={tabItem.key}
+                onPress={() => setActiveTab(tabItem.key)}
+                style={styles.centerNavSlot}
+              >
+                <View
+                  style={[
+                    styles.centerIdBtn,
+                    focused && { backgroundColor: '#D4AF37', borderColor: COLORS.navy },
+                  ]}
+                >
+                  <Ionicons
+                    name={focused ? 'card' : 'card-outline'}
+                    size={22}
+                    color={focused ? COLORS.navy : '#FFFFFF'}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.navLabel,
+                    { color: COLORS.navy, fontWeight: focused ? '800' : '700' },
+                  ]}
+                >
+                  {tabItem.label}
+                </Text>
+              </Pressable>
+            );
+          }
           return (
             <Pressable
               key={tabItem.key}
@@ -632,7 +796,7 @@ export default function DriverModeTripsScreen() {
               >
                 <Ionicons
                   name={focused ? tabItem.icon : (`${tabItem.icon}-outline` as 'home-outline')}
-                  size={20}
+                  size={19}
                   color={focused ? COLORS.navy : '#64748B'}
                 />
               </View>
@@ -641,6 +805,7 @@ export default function DriverModeTripsScreen() {
                   styles.navLabel,
                   { color: focused ? COLORS.navy : '#64748B', fontWeight: focused ? '800' : '600' },
                 ]}
+                numberOfLines={1}
               >
                 {tabItem.label}
               </Text>
@@ -648,6 +813,226 @@ export default function DriverModeTripsScreen() {
           );
         })}
       </View>
+
+      {/* Period Modal */}
+      <Modal
+        visible={periodModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPeriodModalOpen(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.45)',
+            justifyContent: 'flex-end',
+          }}
+          onPress={() => setPeriodModalOpen(false)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 18,
+              gap: 8,
+            }}
+            onPress={() => {}}
+          >
+            <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy }}>
+              Select Earnings Period
+            </Text>
+            {WALLET_PERIOD_OPTIONS.map((opt) => {
+              const selected = opt.key === earningsPeriod;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => {
+                    if (opt.key === 'CUSTOM') {
+                      setPeriodModalOpen(false);
+                      setCalendarOpen(true);
+                    } else {
+                      setEarningsPeriod(opt.key);
+                      setPeriodModalOpen(false);
+                    }
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: 13,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: selected ? COLORS.primary : COLORS.border,
+                    backgroundColor: selected ? '#EFF6FF' : '#FFFFFF',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: selected ? '800' : '600',
+                      color: selected ? COLORS.primary : COLORS.navy,
+                    }}
+                  >
+                    {opt.label}
+                  </Text>
+                  {selected && (
+                    <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Past & Present Custom Date Modal */}
+      <Modal
+        visible={calendarOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCalendarOpen(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(18, 52, 86, 0.45)',
+            justifyContent: 'flex-end',
+          }}
+          onPress={() => setCalendarOpen(false)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 18,
+              gap: 10,
+            }}
+            onPress={() => {}}
+          >
+            <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy }}>
+              Select Date (Past or Today)
+            </Text>
+            {(() => {
+              const today = new Date();
+              const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+              const isCurrentMonth =
+                calMonth.year === today.getFullYear() && calMonth.month === today.getMonth();
+              const monthLabel = new Date(calMonth.year, calMonth.month, 1).toLocaleDateString(
+                'en-IN',
+                { month: 'long', year: 'numeric' }
+              );
+              const firstDay = new Date(calMonth.year, calMonth.month, 1).getDay();
+              const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
+              const cells: Array<number | null> = [
+                ...Array.from({ length: firstDay }, () => null),
+                ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+              ];
+              return (
+                <View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 10,
+                    }}
+                  >
+                    <Pressable
+                      onPress={() =>
+                        setCalMonth((prev) =>
+                          prev.month === 0
+                            ? { year: prev.year - 1, month: 11 }
+                            : { year: prev.year, month: prev.month - 1 }
+                        )
+                      }
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="chevron-back" size={18} color={COLORS.navy} />
+                    </Pressable>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.navy }}>
+                      {monthLabel}
+                    </Text>
+                    <Pressable
+                      disabled={isCurrentMonth}
+                      onPress={() =>
+                        setCalMonth((prev) =>
+                          prev.month === 11
+                            ? { year: prev.year + 1, month: 0 }
+                            : { year: prev.year, month: prev.month + 1 }
+                        )
+                      }
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: isCurrentMonth ? 0.35 : 1,
+                      }}
+                    >
+                      <Ionicons name="chevron-forward" size={18} color={COLORS.navy} />
+                    </Pressable>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {cells.map((day, idx) => {
+                      if (!day) {
+                        return <View key={`e-${idx}`} style={{ width: '14.28%', height: 38 }} />;
+                      }
+                      const cellDate = new Date(calMonth.year, calMonth.month, day);
+                      const isFuture = cellDate > todayEnd;
+                      const iso = `${calMonth.year}-${String(calMonth.month + 1).padStart(
+                        2,
+                        '0'
+                      )}-${String(day).padStart(2, '0')}`;
+                      const selected = earningsPeriod === 'CUSTOM' && customDate === iso;
+                      return (
+                        <Pressable
+                          key={iso}
+                          disabled={isFuture}
+                          onPress={() => {
+                            setCustomDate(iso);
+                            setEarningsPeriod('CUSTOM');
+                            setCalendarOpen(false);
+                          }}
+                          style={{
+                            width: '14.28%',
+                            height: 38,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 10,
+                            backgroundColor: selected ? COLORS.primary : 'transparent',
+                            opacity: isFuture ? 0.3 : 1,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 13,
+                              fontWeight: selected ? '900' : '600',
+                              color: selected ? '#FFFFFF' : COLORS.navy,
+                            }}
+                          >
+                            {day}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              );
+            })()}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
@@ -1049,22 +1434,41 @@ const styles = StyleSheet.create({
   // Bottom Bar
   bottomBar: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     paddingTop: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
+    overflow: 'visible',
   },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  centerNavSlot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 3,
+  },
+  centerIdBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginTop: -22,
+    backgroundColor: COLORS.navy,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   navIconCircle: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navIconCircleActive: { backgroundColor: '#D4AF37' },
-  navLabel: { fontSize: 11 },
+  navLabel: { fontSize: 10.5 },
 });
