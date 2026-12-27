@@ -337,15 +337,28 @@ export default function CustomerWelcomeScreen() {
                     resizeMode="cover"
                   />
                   <View style={styles.rjwdaBottomFade} pointerEvents="none">
-                    {HERO_FADE_BANDS.map((alpha, idx) => (
+                    {Platform.OS === 'web' ? (
                       <View
-                        key={idx}
-                        style={[
-                          styles.rjwdaTopFadeBand,
-                          { backgroundColor: `rgba(255, 255, 255, ${alpha})` },
-                        ]}
+                        style={
+                          {
+                            flex: 1,
+                            width: '100%',
+                            backgroundImage:
+                              'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 42%, rgba(255,255,255,0.92) 72%, rgba(255,255,255,1) 100%)',
+                          } as any
+                        }
                       />
-                    ))}
+                    ) : (
+                      HERO_FADE_BANDS.map((alpha, idx) => (
+                        <View
+                          key={idx}
+                          style={[
+                            styles.rjwdaTopFadeBand,
+                            { backgroundColor: `rgba(255, 255, 255, ${alpha})` },
+                          ]}
+                        />
+                      ))
+                    )}
                   </View>
                   <View style={styles.heroLogoWrap}>
                     <Image
@@ -427,20 +440,24 @@ export default function CustomerWelcomeScreen() {
           )}
         </Animated.View>
 
-        {/* Bottom Aqua Wave Accent + Dots + Controls */}
+        {/* Bottom Aqua Wave Accent + Dots (slides 0-1 only) + Controls */}
         <View style={styles.bottomSection}>
-          <View style={styles.waveBandWrap} pointerEvents="none">
-            <View style={styles.waveGlowLeft} />
-            <View style={styles.waveGlowRight} />
-          </View>
+          {!isLastSlide && (
+            <>
+              <View style={styles.waveBandWrap} pointerEvents="none">
+                <View style={styles.waveGlowLeft} />
+                <View style={styles.waveGlowRight} />
+              </View>
 
-          <View style={styles.dotsRow}>
-            {SLIDES.map((s, idx) => (
-              <Pressable key={s.id} onPress={() => goToStep(idx)} hitSlop={8}>
-                <View style={[styles.dot, idx === step && styles.dotActive]} />
-              </Pressable>
-            ))}
-          </View>
+              <View style={styles.dotsRow}>
+                {SLIDES.map((s, idx) => (
+                  <Pressable key={s.id} onPress={() => goToStep(idx)} hitSlop={8}>
+                    <View style={[styles.dot, idx === step && styles.dotActive]} />
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
 
           {isLastSlide ? (
             <Pressable style={styles.doorstepStartBtn} onPress={handleGetStarted}>
@@ -723,18 +740,19 @@ const styles = StyleSheet.create({
   rjwdaTopFadeBand: {
     flex: 1,
     width: '100%',
+    marginTop: -1,
   },
   heroLogoWrap: {
     position: 'absolute',
-    bottom: 18,
+    bottom: 14,
     left: 0,
     right: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroLogoImg: {
-    width: 210,
-    height: 84,
+    width: 245,
+    height: 105,
   },
   doorstepHead: {
     paddingHorizontal: 22,
@@ -806,10 +824,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 54,
     borderRadius: 999,
-    backgroundColor: '#064E3B',
+    backgroundColor: '#123456',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#064E3B',
+    shadowColor: '#123456',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
