@@ -24,7 +24,13 @@ import { AddressLocationMap } from '../../src/components/AddressLocationMap';
 import { BottomSheetScreen } from '../../src/components/BottomSheetScreen';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { customerApi } from '../../src/services/api';
-import { reverseGeocodePlace, searchAddressCoordinates } from '../../src/services/geocoding';
+import {
+  resolvePlaceSuggestion,
+  reverseGeocodePlace,
+  searchAddressCoordinates,
+  searchPlaceSuggestions,
+  type PlaceSuggestion,
+} from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -118,6 +124,7 @@ export default function NewMobileBookingScreen() {
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [draftCoords, setDraftCoords] = useState<[number, number]>([75.8577, 22.7196]);
   const [mapSearchQuery, setMapSearchQuery] = useState('');
+  const [mapSuggestions, setMapSuggestions] = useState<PlaceSuggestion[]>([]);
   const [draftLocalityTitle, setDraftLocalityTitle] = useState('Selected Location');
   const [draftLocalityLine, setDraftLocalityLine] = useState('');
   const [draftPincode, setDraftPincode] = useState('');
@@ -380,12 +387,40 @@ export default function NewMobileBookingScreen() {
     }
   };
 
+  useEffect(() => {
+    if (!mapPickerOpen || mapSearchQuery.trim().length < 2) {
+      setMapSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void searchPlaceSuggestions(mapSearchQuery, draftCoords).then(setMapSuggestions);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [mapPickerOpen, mapSearchQuery, draftCoords]);
+
+  const handleSelectSuggestion = async (item: PlaceSuggestion) => {
+    setMapSuggestions([]);
+    setMapSearchQuery(item.title);
+    try {
+      setLocatingMap(true);
+      const place = await resolvePlaceSuggestion(item);
+      if (!place?.coordinates) return;
+      setDraftCoords(place.coordinates);
+      setDraftLocalityTitle(place.title || item.title);
+      setDraftLocalityLine(place.formattedLine || item.fullText);
+      if (place.pincode) setDraftPincode(place.pincode);
+    } finally {
+      setLocatingMap(false);
+    }
+  };
+
   const handleMapSearch = async () => {
     const q = mapSearchQuery.trim();
     if (!q) return;
+    setMapSuggestions([]);
     try {
       setLocatingMap(true);
-      const place = await searchAddressCoordinates(q, activeCity?.name);
+      const place = await searchAddressCoordinates(q);
       if (!place?.coordinates) {
         Alert.alert('Not Found', 'Could not find that area/street. Try nearby landmark.');
         return;
@@ -1344,22 +1379,66 @@ export default function NewMobileBookingScreen() {
               }}
             />
 
-            {/* Floating Search Bar */}
-            <View style={styles.mapSearchWrap}>
-              <Ionicons name="search" size={18} color={COLORS.muted} />
-              <TextInput
-                value={mapSearchQuery}
-                onChangeText={setMapSearchQuery}
-                onSubmitEditing={handleMapSearch}
-                returnKeyType="search"
-                placeholder="Search by area, name, street."
-                placeholderTextColor="#94A3B8"
-                style={styles.mapSearchInput}
-              />
-              {mapSearchQuery.length > 0 && (
-                <Pressable onPress={handleMapSearch}>
-                  <Text style={styles.mapSearchGo}>Go</Text>
-                </Pressable>
+            {/* Floating Search Bar + Live Autocomplete Suggestions */}
+            <View style={{ position: 'absolute', top: 12, left: 12, right: 12, zIndex: 20 }}>
+              <View style={[styles.mapSearchWrap, { position: 'relative', top: 0, left: 0, right: 0 }]}>
+                <Ionicons name="search" size={18} color={COLORS.muted} />
+                <TextInput
+                  value={mapSearchQuery}
+                  onChangeText={setMapSearchQuery}
+                  onSubmitEditing={handleMapSearch}
+                  returnKeyType="search"
+                  placeholder="Search area, landmark, or any city..."
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.mapSearchInput, { color: '#0F172A' }]}
+                />
+                {mapSearchQuery.length > 0 && (
+                  <Pressable onPress={handleMapSearch}>
+                    <Text style={styles.mapSearchGo}>Go</Text>
+                  </Pressable>
+                )}
+              </View>
+              {mapSuggestions.length > 0 && (
+                <View
+                  style={{
+                    marginTop: 4,
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: '#CBD5E1',
+                    maxHeight: 220,
+                    overflow: 'hidden',
+                    elevation: 6,
+                  }}
+                >
+                  <ScrollView keyboardShouldPersistTaps="handled">
+                    {mapSuggestions.map((item) => (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => void handleSelectSuggestion(item)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
+                          paddingHorizontal: 12,
+                          paddingVertical: 10,
+                          borderBottomWidth: 1,
+                          borderBottomColor: '#F1F5F9',
+                        }}
+                      >
+                        <Ionicons name="location-outline" size={16} color={COLORS.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
+                            {item.title}
+                          </Text>
+                          <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
+                            {item.subtitle}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
               )}
             </View>
 

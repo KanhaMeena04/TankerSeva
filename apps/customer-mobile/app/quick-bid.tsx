@@ -18,7 +18,13 @@ import {
 import { AddressLocationMap } from '../src/components/AddressLocationMap';
 import { BottomSheetScreen } from '../src/components/BottomSheetScreen';
 import { customerApi, customerHttpClient as api } from '../src/services/api';
-import { reverseGeocodePlace, searchAddressCoordinates } from '../src/services/geocoding';
+import {
+  resolvePlaceSuggestion,
+  reverseGeocodePlace,
+  searchAddressCoordinates,
+  searchPlaceSuggestions,
+  type PlaceSuggestion,
+} from '../src/services/geocoding';
 import { useCustomerAuthStore } from '../src/store/authStore';
 
 const SIZES = [
@@ -53,6 +59,7 @@ export default function QuickBidScreen() {
   const [addAddrOpen, setAddAddrOpen] = useState(false);
   const [mapCoords, setMapCoords] = useState<[number, number]>([75.8577, 22.7196]);
   const [mapSearch, setMapSearch] = useState('');
+  const [mapSuggestions, setMapSuggestions] = useState<PlaceSuggestion[]>([]);
   const [locating, setLocating] = useState(false);
   const [newHouse, setNewHouse] = useState('');
   const [newLocality, setNewLocality] = useState('');
@@ -122,8 +129,30 @@ export default function QuickBidScreen() {
     }
   };
 
+  useEffect(() => {
+    if (!addAddrOpen || mapSearch.trim().length < 2) {
+      setMapSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void searchPlaceSuggestions(mapSearch, mapCoords).then(setMapSuggestions);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [addAddrOpen, mapSearch, mapCoords]);
+
+  const handleSelectSuggestion = async (item: PlaceSuggestion) => {
+    setMapSuggestions([]);
+    setMapSearch(item.title);
+    const found = await resolvePlaceSuggestion(item);
+    if (found?.coordinates) {
+      setMapCoords(found.coordinates);
+      setNewLocality(found.formattedLine || found.title);
+    }
+  };
+
   const handleSearchMap = async () => {
     if (!mapSearch.trim()) return;
+    setMapSuggestions([]);
     const found = await searchAddressCoordinates(mapSearch.trim());
     if (found?.coordinates) {
       setMapCoords(found.coordinates);
@@ -449,13 +478,14 @@ export default function QuickBidScreen() {
               </Pressable>
             </View>
 
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
               <TextInput
                 value={mapSearch}
                 onChangeText={setMapSearch}
                 onSubmitEditing={() => void handleSearchMap()}
-                placeholder="Search area, street, landmark..."
-                style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                placeholder="Search area, street, or any city..."
+                placeholderTextColor="#94A3B8"
+                style={[styles.input, { flex: 1, marginBottom: 0, color: '#0F172A' }]}
               />
               <Pressable style={styles.gpsBtn} onPress={() => void handleUseCurrentLocation()}>
                 {locating ? (
@@ -465,6 +495,41 @@ export default function QuickBidScreen() {
                 )}
               </Pressable>
             </View>
+            {mapSuggestions.length > 0 && (
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  maxHeight: 160,
+                  marginBottom: 8,
+                  overflow: 'hidden',
+                }}
+              >
+                <ScrollView keyboardShouldPersistTaps="handled">
+                  {mapSuggestions.map((item) => (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => void handleSelectSuggestion(item)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        borderBottomWidth: 1,
+                        borderBottomColor: '#F1F5F9',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Text style={{ fontSize: 10, color: '#64748B' }} numberOfLines={1}>
+                        {item.subtitle}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
 
             <View style={{ height: 190, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#123456', marginBottom: 10 }}>
               <AddressLocationMap
