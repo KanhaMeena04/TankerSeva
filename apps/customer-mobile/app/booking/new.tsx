@@ -1521,13 +1521,28 @@ export default function NewMobileBookingScreen() {
         visible={addressFormOpen}
         animationType="slide"
         transparent
-        onRequestClose={() => setAddressFormOpen(false)}
+        onRequestClose={() => {
+          setAddressFormOpen(false);
+          if (params.openAddAddress || params.editAddressId) {
+            router.replace('/(tabs)/home');
+          }
+        }}
       >
-        <View style={styles.sheetBackdrop}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.sheetBackdrop}
+        >
           <View style={[styles.sheetPanel, { maxHeight: '85%' }]}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Deliver To</Text>
-              <Pressable onPress={() => setAddressFormOpen(false)}>
+              <Pressable
+                onPress={() => {
+                  setAddressFormOpen(false);
+                  if (params.openAddAddress || params.editAddressId) {
+                    router.replace('/(tabs)/home');
+                  }
+                }}
+              >
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </Pressable>
             </View>
@@ -1677,7 +1692,7 @@ export default function NewMobileBookingScreen() {
               </Pressable>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ==================== MODAL 4: CITY DROPDOWN (Admin DB Cities) ==================== */}
@@ -2106,19 +2121,21 @@ export default function NewMobileBookingScreen() {
           >
             <View style={[styles.dropdownModalCard, { width: '100%' }]}>
               <Text style={styles.dropdownModalTitle}>Add GSTIN for Invoice</Text>
+              <Text style={styles.formFieldLabel}>GSTIN Number (15 characters)</Text>
               <TextInput
                 value={gstinNumber}
                 onChangeText={setGstinNumber}
                 autoCapitalize="characters"
                 maxLength={15}
-                placeholder="15-digit GSTIN (e.g., 23AABCT1234D1Z5)"
+                placeholder="e.g. 23AABCT1234D1Z5"
                 placeholderTextColor="#94A3B8"
                 style={[styles.formInput, { color: '#0F172A' }]}
               />
+              <Text style={styles.formFieldLabel}>Business / Society Registered Name</Text>
               <TextInput
                 value={gstBusinessName}
                 onChangeText={setGstBusinessName}
-                placeholder="Business / Society Registered Name"
+                placeholder="Enter registered business or society name"
                 placeholderTextColor="#94A3B8"
                 style={[styles.formInput, { color: '#0F172A' }]}
               />
