@@ -4,6 +4,41 @@ import { getPlatformBusinessConfig } from '../admin/settings.service.js';
 import { CustomerProfileModel } from './customerProfile.model.js';
 import { CustomerWalletTxnModel } from './customerWalletTxn.model.js';
 
+export async function generateUniqueCustomerCode(name: string, mobile: string): Promise<string> {
+  const cleanName = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const namePart = (cleanName || 'USR').slice(0, 3).padEnd(3, 'X');
+  const digits = mobile.replace(/\D/g, '');
+  const mobilePart = (digits.slice(-4) || '0000').padStart(4, '0');
+  const base = `TS${namePart}${mobilePart}`;
+
+  if (!(await CustomerProfileModel.exists({ customerCode: base }))) {
+    return base;
+  }
+  for (let i = 1; i <= 99; i += 1) {
+    const candidate = `${base}${i}`;
+    if (!(await CustomerProfileModel.exists({ customerCode: candidate }))) {
+      return candidate;
+    }
+  }
+  return `${base}${Date.now().toString(36).toUpperCase().slice(-3)}`;
+}
+
+export async function ensureCustomerCode(
+  userId: string | mongoose.Types.ObjectId,
+  name: string,
+  mobile: string
+): Promise<string> {
+  const profile = await CustomerProfileModel.findOne({ userId });
+  if (profile?.customerCode) return profile.customerCode;
+  const code = await generateUniqueCustomerCode(name, mobile);
+  await CustomerProfileModel.findOneAndUpdate(
+    { userId },
+    { $setOnInsert: { userId }, $set: { customerCode: code } },
+    { upsert: true }
+  );
+  return code;
+}
+
 export async function generateUniqueCustomerReferralCode(): Promise<string> {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let attempt = 0; attempt < 12; attempt += 1) {

@@ -13,6 +13,7 @@ import { UserModel } from '../users/user.model.js';
 import { CustomerProfileModel } from './customerProfile.model.js';
 import {
   applyCustomerReferralCode,
+  ensureCustomerCode,
   ensureCustomerReferralCode,
 } from './customerReferral.service.js';
 import { CustomerWalletTxnModel } from './customerWalletTxn.model.js';
@@ -26,6 +27,7 @@ customerRouter.use(customerBusinessRouter);
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   email: z.string().trim().email().optional(),
+  avatarUrl: z.string().trim().max(200000).optional(),
   language: z.enum(SUPPORTED_LANGUAGES).optional(),
   fcmToken: z.string().trim().min(10).optional(),
 });
@@ -64,12 +66,19 @@ customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, 
       );
     }
 
-    const referralCode = profile?.referralCode || (await ensureCustomerReferralCode(req.actor!.userId));
+    const [referralCode, customerCode] = await Promise.all([
+      profile?.referralCode ? Promise.resolve(profile.referralCode) : ensureCustomerReferralCode(req.actor!.userId),
+      profile?.customerCode
+        ? Promise.resolve(profile.customerCode)
+        : ensureCustomerCode(req.actor!.userId, user.name, user.mobile),
+    ]);
 
     sendSuccess(res, {
       user: mapUserToDTO(user),
       addresses,
       fixedDeliveryPin,
+      customerCode,
+      avatarUrl: profile?.avatarUrl ?? null,
       referralCode,
       referredByCode: profile?.referredByCode ?? null,
       walletBalanceMinor: profile?.walletBalanceMinor ?? 0,
@@ -123,6 +132,15 @@ customerRouter.patch(
 
       const user = await UserModel.findByIdAndUpdate(req.actor!.userId, queryUpdate, { new: true });
       if (!user) throw new NotFoundError('Customer');
+
+      if (req.body.avatarUrl !== undefined) {
+        await CustomerProfileModel.findOneAndUpdate(
+          { userId: req.actor!.userId },
+          { $setOnInsert: { userId: req.actor!.userId }, $set: { avatarUrl: req.body.avatarUrl } },
+          { upsert: true }
+        );
+      }
+
       sendSuccess(res, mapUserToDTO(user), 'Profile updated');
     } catch (err) {
       next(err);

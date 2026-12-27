@@ -1970,6 +1970,8 @@ adminRouter.get(
 
         return {
           id: uid,
+          customerCode: prof?.customerCode ?? '',
+          avatarUrl: prof?.avatarUrl ?? '',
           name: u.name,
           mobile: u.mobile,
           email: u.email ?? '',

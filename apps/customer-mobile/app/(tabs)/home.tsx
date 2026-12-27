@@ -229,6 +229,12 @@ export default function CustomerHomeScreen() {
     queryFn: () => customerApi.customers.listAddresses(),
     enabled: Boolean(user),
   });
+  const { data: homeProfileRes } = useQuery({
+    queryKey: ['mobile-customer-profile'],
+    queryFn: () => customerApi.customers.getProfile(),
+    enabled: Boolean(user),
+  });
+  const homeAvatarUrl = (homeProfileRes?.data as { avatarUrl?: string | null } | undefined)?.avatarUrl;
   const savedAddresses = savedAddrRes?.data ?? [];
   const defaultAddress = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
 
@@ -237,7 +243,6 @@ export default function CustomerHomeScreen() {
     societyProgram?.features?.slice(0, 4) ?? FALLBACK_SOCIETY_HIGHLIGHTS;
 
   const latestBooking = bookingsRes?.data.items?.[0];
-  const initials = (user?.name || 'T').slice(0, 1).toUpperCase();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
@@ -269,7 +274,14 @@ export default function CustomerHomeScreen() {
                 {unreadNotifCount > 0 && <View style={styles.notifDot} />}
               </Pressable>
               <Pressable style={styles.avatarWhite} onPress={() => router.push('/(tabs)/profile')}>
-                <Text style={styles.avatarTextRed}>{initials}</Text>
+                {homeAvatarUrl ? (
+                  <Image
+                    source={{ uri: homeAvatarUrl }}
+                    style={{ width: 34, height: 34, borderRadius: 17 }}
+                  />
+                ) : (
+                  <Ionicons name="person" size={18} color={COLORS.primary} />
+                )}
               </Pressable>
             </View>
           </View>

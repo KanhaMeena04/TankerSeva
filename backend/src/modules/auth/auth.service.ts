@@ -23,7 +23,9 @@ import {
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
 import {
   applyCustomerReferralCode,
+  ensureCustomerCode,
   ensureCustomerReferralCode,
+  generateUniqueCustomerCode,
   generateUniqueCustomerReferralCode,
 } from '../customers/customerReferral.service.js';
 import { UserModel, type IUser } from '../users/user.model.js';
@@ -189,8 +191,11 @@ export async function verifyOtpAndAuthenticate(params: {
     });
 
     if (params.role === USER_ROLES.CUSTOMER) {
-      const referralCode = await generateUniqueCustomerReferralCode();
-      await CustomerProfileModel.create({ userId: user._id, referralCode });
+      const [referralCode, customerCode] = await Promise.all([
+        generateUniqueCustomerReferralCode(),
+        generateUniqueCustomerCode(user.name, user.mobile),
+      ]);
+      await CustomerProfileModel.create({ userId: user._id, referralCode, customerCode });
       if (params.referralCode?.trim()) {
         await applyCustomerReferralCode({
           userId: String(user._id),
@@ -201,7 +206,10 @@ export async function verifyOtpAndAuthenticate(params: {
   } else if (user.isBlocked || !user.isActive) {
     throw new ForbiddenError('Account is suspended or blocked');
   } else if (params.role === USER_ROLES.CUSTOMER) {
-    await ensureCustomerReferralCode(user._id).catch(() => {});
+    await Promise.all([
+      ensureCustomerReferralCode(user._id),
+      ensureCustomerCode(user._id, user.name, user.mobile),
+    ]).catch(() => {});
   }
 
   const tokens = await issueAuthTokens(user);

@@ -43,6 +43,8 @@ interface ReferredUserItem {
 
 interface CustomerRow {
   id: string;
+  customerCode?: string;
+  avatarUrl?: string;
   name: string;
   mobile: string;
   email: string;
@@ -180,9 +182,12 @@ export function CustomersPage() {
             </div>
             <div>
               <div className="font-bold text-[#0F172A]">{row.original.name}</div>
-              <div className="font-mono text-[10px] text-slate-400">
-                {row.original.email || `ID: ${row.original.id.slice(-8).toUpperCase()}`}
+              <div className="font-mono text-[10px] font-bold text-[#123456]">
+                {row.original.customerCode || `ID: ${row.original.id.slice(-8).toUpperCase()}`}
               </div>
+              {row.original.email ? (
+                <div className="text-[10px] text-slate-400">{row.original.email}</div>
+              ) : null}
             </div>
           </div>
         );
@@ -430,7 +435,14 @@ export function CustomersPage() {
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE6E2] bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between border-b border-[#EEF3F0] pb-3.5">
               <div>
-                <h2 className="text-lg font-extrabold text-[#0F172A]">{selected.name}</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-extrabold text-[#0F172A]">{selected.name}</h2>
+                  {selected.customerCode && (
+                    <span className="rounded-md bg-[#EAF4FF] px-2 py-0.5 font-mono text-xs font-extrabold text-[#123456]">
+                      {selected.customerCode}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500">
                   {selected.mobile} {selected.email ? `· ${selected.email}` : ''}
                 </p>

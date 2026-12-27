@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { io } from 'socket.io-client';
 import {
   ActivityIndicator,
@@ -18,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
+import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import {
   customerApi,
   customerHttpClient,
@@ -57,6 +59,8 @@ export default function CustomerProfileScreen() {
   const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [chatText, setChatText] = useState('');
   const [applyRefInput, setApplyRefInput] = useState('');
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // Edit Profile Form State (inside Settings bottom sheet)
   const [editName, setEditName] = useState(user?.name ?? '');
@@ -254,7 +258,6 @@ export default function CustomerProfileScreen() {
     return { total: items.length, active, completed, cancelled };
   }, [bookingsRes]);
 
-  const initials = (user?.name || 'C').slice(0, 1).toUpperCase();
   const pinDigits = (profileRes?.data.fixedDeliveryPin || '----').slice(0, 4).split('');
 
   const menuItems: Array<{
@@ -346,6 +349,45 @@ export default function CustomerProfileScreen() {
                 ? 'Notifications'
                 : 'Edit Profile';
 
+  const handlePickAvatar = async () => {
+    if (!user) {
+      setLoginModalOpen(true);
+      return;
+    }
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission Needed', 'Please allow photo library access to upload a profile picture.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.35,
+        base64: true,
+      });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      const dataUri = asset.base64
+        ? `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`
+        : asset.uri;
+      setUploadingAvatar(true);
+      await customerHttpClient.patch('/customers/profile', { avatarUrl: dataUri });
+      await queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] });
+    } catch (err) {
+      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Unable to update profile photo');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const pProfileExtra = profileRes?.data as
+    | { customerCode?: string; avatarUrl?: string | null }
+    | undefined;
+  const avatarUrl = pProfileExtra?.avatarUrl ?? null;
+  const customerCode = pProfileExtra?.customerCode ?? '';
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: COLORS.primary }]} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -353,60 +395,100 @@ export default function CustomerProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Forest Green Hero Header */}
+        {/* Top Brand Header */}
         <View style={styles.heroHeader}>
           <View style={styles.topBrandRow}>
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: 'rgba(255,255,255,0.16)',
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: '#FFFFFF',
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginRight: 28,
               }}
             >
-              <Ionicons name="arrow-back" size={19} color="#FFFFFF" />
+              <Ionicons name="arrow-back" size={19} color={COLORS.primary} />
             </Pressable>
-            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={{ width: 92, height: 24 }}
-                resizeMode="contain"
-              />
-            </View>
+            <View style={{ flex: 1 }} />
             <View style={styles.topRightIcons}>
-              <Pressable onPress={() => setActiveSheet('NOTIFICATIONS')}>
-                <Ionicons name="notifications-outline" size={21} color="#FFFFFF" />
+              <Pressable
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPress={() => setActiveSheet('NOTIFICATIONS')}
+              >
+                <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
                 <View style={styles.notifDot} />
               </Pressable>
-              <Pressable onPress={() => setActiveSheet('EDIT_PROFILE')}>
-                <Ionicons name="settings-outline" size={21} color="#FFFFFF" />
+              <Pressable
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPress={() => (user ? setActiveSheet('EDIT_PROFILE') : setLoginModalOpen(true))}
+              >
+                <Ionicons name="settings-outline" size={20} color={COLORS.primary} />
               </Pressable>
             </View>
           </View>
 
           <View style={styles.profileRow}>
-            <View style={styles.avatarWrap}>
+            <Pressable style={styles.avatarWrap} onPress={() => void handlePickAvatar()}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initials}</Text>
+                {uploadingAvatar ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : avatarUrl ? (
+                  <Image
+                    source={{ uri: avatarUrl }}
+                    style={{ width: 64, height: 64, borderRadius: 32 }}
+                  />
+                ) : (
+                  <Ionicons name="person" size={32} color="#FFFFFF" />
+                )}
               </View>
               <View style={styles.avatarCheck}>
-                <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+                <Ionicons name="camera" size={11} color="#FFFFFF" />
               </View>
-            </View>
+            </Pressable>
 
             <View style={{ flex: 1 }}>
               <Text style={styles.name} numberOfLines={1}>
-                {profileRes?.data.user?.name ?? user?.name ?? 'Customer'}
+                {user ? (profileRes?.data.user?.name ?? user.name ?? 'Customer') : 'Guest User'}
               </Text>
-              <Text style={styles.mobile}>{user?.mobile ?? ''}</Text>
-              <View style={styles.verifiedPill}>
-                <Ionicons name="shield-checkmark" size={12} color="#FFFFFF" />
-                <Text style={styles.verifiedText}>Verified Account</Text>
-              </View>
+              {user ? (
+                <Text style={styles.mobile}>
+                  {user.mobile}
+                  {customerCode ? `  •  ID: ${customerCode}` : ''}
+                </Text>
+              ) : (
+                <Text style={styles.mobile}>Tap to sign in &amp; unlock bookings</Text>
+              )}
+              <Pressable
+                style={styles.verifiedPill}
+                onPress={() => {
+                  if (!user) setLoginModalOpen(true);
+                }}
+              >
+                <Ionicons
+                  name={user ? 'shield-checkmark' : 'log-in-outline'}
+                  size={12}
+                  color="#FFFFFF"
+                />
+                <Text style={styles.verifiedText}>
+                  {user ? 'Verified Account' : 'Guest Mode · Login'}
+                </Text>
+              </Pressable>
             </View>
 
             <View style={styles.heroTankerArt}>
@@ -1067,6 +1149,16 @@ export default function CustomerProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      <CustomerLoginSheet
+        visible={loginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+        onAuthenticated={() => {
+          void queryClient.invalidateQueries({ queryKey: ['mobile-customer-profile'] });
+        }}
+        title="Login to TankerSeva"
+        subtitle="Verify your mobile number with OTP to view your profile, wallet & unique User ID."
+      />
     </SafeAreaView>
   );
 }
