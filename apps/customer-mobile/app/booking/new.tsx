@@ -73,6 +73,7 @@ export default function NewMobileBookingScreen() {
   const user = useCustomerAuthStore((s) => s.user);
   const [loginPopupOpen, setLoginPopupOpen] = useState(false);
   const [useWallet, setUseWallet] = useState(false);
+  const [guestAddress, setGuestAddress] = useState<SavedAddressDTO | null>(null);
   const dateOptions = useMemo(() => getDateOptions(), []);
 
   const initialCap = Number(params.capacity);
@@ -162,6 +163,9 @@ export default function NewMobileBookingScreen() {
 
   const selectedAddress =
     savedAddresses.find((a) => a.id === selectedAddressId) ??
+    (guestAddress && (selectedAddressId === guestAddress.id || savedAddresses.length === 0)
+      ? guestAddress
+      : undefined) ??
     savedAddresses.find((a) => a.isDefault) ??
     savedAddresses[0];
 
@@ -426,6 +430,15 @@ export default function NewMobileBookingScreen() {
         isDefault: draftIsDefault,
       };
 
+      if (!user && !useCustomerAuthStore.getState().user) {
+        const localAddr: SavedAddressDTO = {
+          ...payload,
+          id: 'guest-addr-1',
+        };
+        setGuestAddress(localAddr);
+        return localAddr;
+      }
+
       if (editingAddressId) {
         const res = await customerApi.customers.updateAddress(editingAddressId, payload);
         return res.data;
@@ -484,6 +497,24 @@ export default function NewMobileBookingScreen() {
         preferredNotesParts.push(
           `GSTIN: ${gstinNumber.trim().toUpperCase()}${gstBusinessName.trim() ? ` (${gstBusinessName.trim()})` : ''}`
         );
+      }
+
+      if (selectedAddress.id === 'guest-addr-1') {
+        void customerApi.customers
+          .addAddress({
+            label: selectedAddress.label || 'Home',
+            houseOrFlat: selectedAddress.houseOrFlat?.trim() || 'Delivery Address',
+            localityName: selectedAddress.localityName?.trim() || undefined,
+            landmark: selectedAddress.landmark?.trim() || undefined,
+            pincode: selectedAddress.pincode?.trim() || undefined,
+            cityId: activeCity.id,
+            location: { type: 'Point', coordinates: quoteCoordinates },
+            contactName: selectedAddress.contactName?.trim() || user?.name || 'Customer',
+            contactMobile: selectedAddress.contactMobile?.trim() || user?.mobile || '+919999999999',
+            deliveryInstructions: selectedAddress.deliveryInstructions?.trim() || undefined,
+            isDefault: true,
+          })
+          .catch(() => {});
       }
 
       const res = await (customerApi.bookings.create as (payload: unknown) => Promise<{ data: { id: string } }>)({
