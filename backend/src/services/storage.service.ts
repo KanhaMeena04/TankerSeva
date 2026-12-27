@@ -20,25 +20,30 @@ export async function saveUploadedFile(
   const fileKey = `${folder}/${Date.now()}-${crypto.randomUUID()}${safeExt}`;
 
   const integration = await getIntegrationConfig();
-  if (integration.storageProvider === 'imagekit' && integration.imagekitPrivateKey) {
+  if (integration.imagekitPrivateKey && integration.storageProvider !== 's3') {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array(buffer)], { type: mimeType }), path.basename(fileKey));
     form.append('fileName', path.basename(fileKey));
     form.append('folder', `/${folder}`);
+    form.append('useUniqueFileName', 'true');
 
     const authHeader = `Basic ${Buffer.from(`${integration.imagekitPrivateKey}:`).toString('base64')}`;
-    const res = (await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-      method: 'POST',
-      headers: { Authorization: authHeader },
-      body: form,
-    })) as unknown as { ok: boolean; json: () => Promise<unknown> };
-    if (res.ok) {
-      const json = (await res.json()) as { filePath?: string; url?: string };
-      return {
-        fileKey: json.url || json.filePath || fileKey,
-        sizeBytes: buffer.length,
-        mimeType,
-      };
+    try {
+      const res = (await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+        method: 'POST',
+        headers: { Authorization: authHeader },
+        body: form,
+      })) as unknown as { ok: boolean; json: () => Promise<unknown> };
+      if (res.ok) {
+        const json = (await res.json()) as { filePath?: string; url?: string };
+        return {
+          fileKey: json.url || json.filePath || fileKey,
+          sizeBytes: buffer.length,
+          mimeType,
+        };
+      }
+    } catch {
+      // Fall back to local storage if ImageKit network call fails
     }
   }
 
@@ -88,4 +93,21 @@ export function verifySignedFileToken(token: string): string | null {
   } catch {
     return null;
   }
+}
+
+export async function saveDataUriOrUrl(value: string, folder = 'avatars'): Promise<string> {
+  const trimmed = value.trim();
+  const match = /^data:([^;]+);base64,(.+)$/s.exec(trimmed);
+  if (!match) return trimmed;
+
+  const mimeType = match[1] || 'image/jpeg';
+  const base64Data = match[2] || '';
+  const buffer = Buffer.from(base64Data, 'base64');
+  const ext = mimeType.split('/')[1]?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
+  const stored = await saveUploadedFile(buffer, `upload.${ext}`, mimeType, folder);
+  if (/^https?:\/\//i.test(stored.fileKey)) {
+    return stored.fileKey;
+  }
+  const token = createSignedFileToken(stored.fileKey);
+  return `/api/${env.API_VERSION}/uploads/file/${token}`;
 }

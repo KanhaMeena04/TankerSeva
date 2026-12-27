@@ -175,11 +175,19 @@ export function CustomersPage() {
         const tone = AVATAR_TONES[row.index % AVATAR_TONES.length];
         return (
           <div className="flex items-center gap-3">
-            <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${tone}`}
-            >
-              {initials}
-            </div>
+            {row.original.avatarUrl ? (
+              <img
+                src={row.original.avatarUrl}
+                alt={row.original.name}
+                className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
+              />
+            ) : (
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${tone}`}
+              >
+                {initials}
+              </div>
+            )}
             <div>
               <div className="font-bold text-[#0F172A]">{row.original.name}</div>
               <div className="font-mono text-[10px] font-bold text-[#123456]">
@@ -434,18 +442,31 @@ export function CustomersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02261C]/50 p-4 backdrop-blur-sm">
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE6E2] bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between border-b border-[#EEF3F0] pb-3.5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-extrabold text-[#0F172A]">{selected.name}</h2>
-                  {selected.customerCode && (
-                    <span className="rounded-md bg-[#EAF4FF] px-2 py-0.5 font-mono text-xs font-extrabold text-[#123456]">
-                      {selected.customerCode}
-                    </span>
-                  )}
+              <div className="flex items-center gap-3">
+                {selected.avatarUrl ? (
+                  <img
+                    src={selected.avatarUrl}
+                    alt={selected.name}
+                    className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EAF4FF] text-sm font-extrabold text-[#123456]">
+                    {(selected.name || 'C').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-extrabold text-[#0F172A]">{selected.name}</h2>
+                    {selected.customerCode && (
+                      <span className="rounded-md bg-[#EAF4FF] px-2 py-0.5 font-mono text-xs font-extrabold text-[#123456]">
+                        {selected.customerCode}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {selected.mobile} {selected.email ? `· ${selected.email}` : ''}
+                  </p>
                 </div>
-                <p className="text-xs text-slate-500">
-                  {selected.mobile} {selected.email ? `· ${selected.email}` : ''}
-                </p>
               </div>
               <button
                 type="button"

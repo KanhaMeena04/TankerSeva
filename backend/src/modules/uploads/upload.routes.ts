@@ -33,12 +33,16 @@ uploadRouter.post(
         req.file.mimetype,
         folder
       );
-      const token = createSignedFileToken(stored.fileKey);
+      const isRemoteUrl = /^https?:\/\//i.test(stored.fileKey);
+      const signedDownloadPath = isRemoteUrl
+        ? stored.fileKey
+        : `/api/${env.API_VERSION}/uploads/file/${createSignedFileToken(stored.fileKey)}`;
       sendSuccess(
         res,
         {
           ...stored,
-          signedDownloadPath: `/api/${env.API_VERSION}/uploads/file/${token}`,
+          url: signedDownloadPath,
+          signedDownloadPath,
         },
         'File uploaded',
         201
@@ -53,6 +57,10 @@ uploadRouter.get('/file/:token', async (req: Request, res: Response, next: NextF
   try {
     const fileKey = verifySignedFileToken(String(req.params.token));
     if (!fileKey) throw new UnauthorizedError('Invalid or expired download link');
+    if (/^https?:\/\//i.test(fileKey)) {
+      res.redirect(fileKey);
+      return;
+    }
     const baseDir = path.resolve(env.LOCAL_UPLOAD_DIR);
     const fullPath = path.resolve(baseDir, fileKey);
     if (!fullPath.startsWith(baseDir)) {

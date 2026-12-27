@@ -7,6 +7,7 @@ import { validateBody } from '../../middlewares/validate.js';
 import { generateNumericOtp } from '../../utils/crypto.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
+import { saveDataUriOrUrl } from '../../services/storage.service.js';
 import { mapUserToDTO } from '../auth/auth.service.js';
 import { getPlatformBusinessConfig } from '../admin/settings.service.js';
 import { UserModel } from '../users/user.model.js';
@@ -27,7 +28,7 @@ customerRouter.use(customerBusinessRouter);
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   email: z.string().trim().email().optional(),
-  avatarUrl: z.string().trim().max(200000).optional(),
+  avatarUrl: z.string().trim().max(8_000_000).optional(),
   language: z.enum(SUPPORTED_LANGUAGES).optional(),
   fcmToken: z.string().trim().min(10).optional(),
 });
@@ -144,7 +145,9 @@ customerRouter.patch(
 
       const profileSet: Record<string, unknown> = {};
       if (req.body.avatarUrl !== undefined) {
-        profileSet.avatarUrl = req.body.avatarUrl;
+        profileSet.avatarUrl = req.body.avatarUrl
+          ? await saveDataUriOrUrl(req.body.avatarUrl, 'avatars')
+          : '';
       }
 
       if (req.body.name) {
@@ -173,6 +176,7 @@ customerRouter.patch(
         {
           ...mapUserToDTO(user),
           ...(updatedProfile?.customerCode ? { customerCode: updatedProfile.customerCode } : {}),
+          ...(updatedProfile?.avatarUrl !== undefined ? { avatarUrl: updatedProfile.avatarUrl } : {}),
         },
         'Profile updated'
       );
