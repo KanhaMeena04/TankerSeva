@@ -76,8 +76,8 @@ function buildCapacityMeta(liters: number): CapacityMeta {
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const BANNER_WIDTH = Math.min(SCREEN_WIDTH - 32, 420);
-const REC_CARD_WIDTH = Math.min(SCREEN_WIDTH - 52, 360);
+const BANNER_WIDTH = Math.min(SCREEN_WIDTH - 48, 420);
+const REC_CARD_WIDTH = Math.min(SCREEN_WIDTH - 68, 360);
 
 const SOCIETY_ICON_BY_KEY: Record<string, keyof typeof Ionicons.glyphMap> = {
   repeat: 'repeat-outline',
