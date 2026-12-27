@@ -586,11 +586,7 @@ export default function CustomerHomeScreen() {
               <View key={pick.title + pick.tag} style={styles.pickCard}>
                 <View style={[styles.pickTopVisual, { backgroundColor: '#F2FAFD', padding: 8 }]}>
                   <Image
-                    source={
-                      pick.imageUrl
-                        ? { uri: pick.imageUrl }
-                        : require('../../assets/spl1.png')
-                    }
+                    source={require('../../assets/spl1.png')}
                     style={{ width: '100%', height: '100%' }}
                     resizeMode="contain"
                   />
