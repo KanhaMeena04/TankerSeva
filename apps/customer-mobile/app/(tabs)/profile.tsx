@@ -62,11 +62,21 @@ export default function CustomerProfileScreen() {
   const [editName, setEditName] = useState(user?.name ?? '');
   const [editEmail, setEditEmail] = useState(user?.email ?? '');
 
-  const { data: profileRes } = useQuery({
+  const {
+    data: profileRes,
+    isFetching: loadingProfile,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ['mobile-customer-profile'],
     queryFn: () => customerApi.customers.getProfile(),
     enabled: Boolean(user),
   });
+
+  useEffect(() => {
+    if (user && activeSheet === 'REFER') {
+      void refetchProfile();
+    }
+  }, [user, activeSheet, refetchProfile]);
 
   const { data: bookingsRes } = useQuery({
     queryKey: ['mobile-profile-bookings-stats'],
@@ -887,7 +897,7 @@ export default function CustomerProfileScreen() {
                       };
                     }
                   | undefined;
-                const myRefCode = pData?.referralCode || `TSC${String(user?.id ?? 'TANKER').slice(-6).toUpperCase()}`;
+                const myRefCode = pData?.referralCode || '';
                 const walletMinor = pData?.walletBalanceMinor ?? 0;
                 const refCount = pData?.referralCount ?? 0;
                 const rewardRupees = Math.round((pData?.referralConfig?.referrerRewardMinor ?? 5000) / 100);
@@ -927,7 +937,9 @@ export default function CustomerProfileScreen() {
 
                     <Pressable
                       onPress={() =>
-                        Alert.alert('Referral Code', `Your unique referral code is ${myRefCode}`)
+                        myRefCode
+                          ? Alert.alert('Referral Code', `Your unique referral code is ${myRefCode}`)
+                          : void refetchProfile()
                       }
                       style={{
                         backgroundColor: '#F2FAFD',
@@ -941,7 +953,7 @@ export default function CustomerProfileScreen() {
                       }}
                     >
                       <Text style={{ fontSize: 15, fontWeight: '900', color: '#123456', letterSpacing: 1.2 }}>
-                        {myRefCode}
+                        {myRefCode || (loadingProfile ? 'Generating unique code...' : 'Tap to load code')}
                       </Text>
                     </Pressable>
 
@@ -972,7 +984,12 @@ export default function CustomerProfileScreen() {
                     )}
 
                     <Pressable
-                      style={[styles.sheetPrimaryBtn, { width: '100%' }]}
+                      style={[
+                        styles.sheetPrimaryBtn,
+                        { width: '100%' },
+                        !myRefCode && { opacity: 0.55 },
+                      ]}
+                      disabled={!myRefCode}
                       onPress={() =>
                         void Share.share({
                           message:
