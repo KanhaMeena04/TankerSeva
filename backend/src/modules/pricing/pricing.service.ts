@@ -325,6 +325,17 @@ export async function calculateBookingQuote(params: {
       resolvedZoneId = String(matchedZone._id);
       referenceCenter = matchedZone.center.coordinates as [number, number];
     } else {
+      // Self-heal Indore city if it was created with legacy Jaipur fallback [75.7873, 26.9124]
+      if (
+        city.name.toLowerCase().includes('indore') &&
+        calculateDistanceKm([75.7873, 26.9124], referenceCenter) < 1
+      ) {
+        referenceCenter = [75.8577, 22.7196];
+        void CityModel.updateOne(
+          { _id: city._id },
+          { $set: { 'center.coordinates': [75.8577, 22.7196] } }
+        ).catch(() => {});
+      }
       const cityDist = calculateDistanceKm(referenceCenter, params.deliveryCoordinates);
       if (cityDist > city.defaultDeliveryRadiusKm) {
         throw new BadRequestError(

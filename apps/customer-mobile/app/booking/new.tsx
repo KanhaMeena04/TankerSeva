@@ -251,7 +251,7 @@ export default function NewMobileBookingScreen() {
   const quoteCoordinates: [number, number] =
     selectedAddress && selectedAddress.cityId === activeCity?.id
       ? selectedAddress.location.coordinates
-      : (activeCity?.center.coordinates ?? [75.7873, 26.9124]);
+      : (activeCity?.center.coordinates ?? [75.8577, 22.7196]);
 
   const {
     data: quoteRes,
@@ -366,7 +366,7 @@ export default function NewMobileBookingScreen() {
   };
 
   const openAddNewAddressFlow = () => {
-    const center = activeCity?.center.coordinates ?? [75.7873, 26.9124];
+    const center = activeCity?.center.coordinates ?? [75.8577, 22.7196];
     setEditingAddressId(null);
     setDraftCoords(center);
     setDraftLocalityTitle(activeCity?.name ?? 'Delivery Area');
