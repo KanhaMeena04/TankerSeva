@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import MapView, { Marker, UrlTile } from 'react-native-maps';
 
 interface AddressLocationMapProps {
@@ -31,8 +31,8 @@ export function AddressLocationMap({
   return (
     <MapView
       ref={mapRef}
-      mapType={Platform.OS === 'android' ? 'none' : 'standard'}
-      style={StyleSheet.absoluteFill}
+      mapType="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: '#EAF6FC' }]}
       initialRegion={{
         latitude,
         longitude,
@@ -47,8 +47,10 @@ export function AddressLocationMap({
       }}
     >
       <UrlTile
-        urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        urlTemplate="https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
         maximumZ={19}
+        tileSize={256}
+        zIndex={-1}
         flipY={false}
       />
       <Marker
