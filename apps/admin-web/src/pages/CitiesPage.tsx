@@ -141,6 +141,14 @@ export function CitiesPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  const getErrorMessage = (err: unknown) => {
+    const e = err as { response?: { data?: { message?: string }; status?: number }; message?: string };
+    if (e?.response?.status === 401) {
+      return 'Session expired (401). Please logout and login again.';
+    }
+    return e?.response?.data?.message || e?.message || 'Request failed. Please check all fields.';
+  };
+
   // --- Zone Modal Helpers ---
   const openCreateZone = () => {
     setEditingZone(null);
@@ -250,6 +258,9 @@ export function CitiesPage() {
       void queryClient.invalidateQueries({ queryKey: ['admin-all-zones'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
     },
+    onError: (err) => {
+      showToast(`Error: ${getErrorMessage(err)}`);
+    },
   });
 
   const toggleZoneMutation = useMutation({
@@ -349,6 +360,9 @@ export function CitiesPage() {
       setEditingCity(null);
       showToast(editingCity ? 'City billing & details updated!' : 'City created successfully!');
       void queryClient.invalidateQueries({ queryKey: ['admin-cities'] });
+    },
+    onError: (err) => {
+      showToast(`Error: ${getErrorMessage(err)}`);
     },
   });
 

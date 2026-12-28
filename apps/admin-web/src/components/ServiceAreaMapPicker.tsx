@@ -550,21 +550,89 @@ export function ServiceAreaMapPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gpsSignal]);
 
-  const handleSearch = async () => {
-    const q = searchQuery.trim();
-    if (q.length < 2) return;
+  const handleSearch = async (queryOverride?: string) => {
+    const q = (queryOverride ?? searchQuery).trim();
+    if (q.length < 2) {
+      setSearchResults([]);
+      return;
+    }
     setSearching(true);
     try {
+      // 1. Primary: Photon (CORS-friendly OSM geocoder, biased around India / current pin)
+      const photonRes = await fetch(
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${lat}&lon=${lng}`
+      );
+      if (photonRes.ok) {
+        const geo = (await photonRes.json()) as {
+          features?: Array<{
+            geometry?: { coordinates?: [number, number] };
+            properties?: {
+              osm_id?: number;
+              name?: string;
+              street?: string;
+              locality?: string;
+              district?: string;
+              city?: string;
+              county?: string;
+              state?: string;
+              postcode?: string;
+              country?: string;
+            };
+          }>;
+        };
+        const mapped: NominatimResult[] = (geo.features ?? [])
+          .filter((f) => Array.isArray(f.geometry?.coordinates))
+          .map((f, idx) => {
+            const [lonVal, latVal] = f.geometry!.coordinates!;
+            const p = f.properties ?? {};
+            const parts = [p.name, p.street, p.locality, p.city || p.district, p.state, p.postcode].filter(Boolean);
+            return {
+              place_id: p.osm_id ?? idx + 1,
+              display_name: parts.join(', ') || q,
+              lat: String(latVal),
+              lon: String(lonVal),
+              address: {
+                road: p.street || p.name,
+                suburb: p.locality,
+                city: p.city || p.district,
+                state_district: p.district || p.county,
+                state: p.state,
+                postcode: p.postcode,
+              },
+            };
+          });
+        if (mapped.length > 0) {
+          setSearchResults(mapped);
+          return;
+        }
+      }
+
+      // 2. Fallback: Nominatim
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=in&limit=6&q=${encodeURIComponent(q)}`
       );
       if (res.ok) setSearchResults((await res.json()) as NominatimResult[]);
+      else setSearchResults([]);
     } catch {
       setSearchResults([]);
     } finally {
       setSearching(false);
     }
   };
+
+  useEffect(() => {
+    if (engine === 'google') return;
+    const q = searchQuery.trim();
+    if (q.length < 3) {
+      if (q.length === 0) setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void handleSearch(q);
+    }, 450);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, engine]);
 
   const selectResult = (item: NominatimResult) => {
     const nLat = Number(item.lat);
