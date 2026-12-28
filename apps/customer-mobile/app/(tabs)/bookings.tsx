@@ -151,33 +151,40 @@ export default function CustomerBookingsTabScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       >
-
-        {/* Filter Pills */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>
-          <View style={styles.filterRow}>
-            {(
-              [
-                { key: 'ALL', label: `All (${counts.all})` },
-                { key: 'ACTIVE', label: `Active (${counts.active})` },
-                { key: 'COMPLETED', label: `Completed (${counts.completed})` },
-                { key: 'CANCELLED', label: `Cancelled (${counts.cancelled})` },
-              ] as const
-            ).map((tab) => {
-              const active = filter === tab.key;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setFilter(tab.key)}
-                  style={[styles.filterPill, active && styles.filterPillActive]}
-                >
-                  <Text style={[styles.filterText, active && { color: '#FFFFFF' }]}>
-                    {tab.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
+        {/* Overlapping 4-Tab Segmented Filter Strip (Matches Supplier Bookings) */}
+        <View style={styles.filterStripCard}>
+          {(
+            [
+              { key: 'ALL', label: 'All', count: counts.all, icon: 'layers-outline' as const },
+              { key: 'ACTIVE', label: 'Active', count: counts.active, icon: 'play-circle-outline' as const },
+              { key: 'COMPLETED', label: 'Done', count: counts.completed, icon: 'checkmark-circle-outline' as const },
+              { key: 'CANCELLED', label: 'Cancelled', count: counts.cancelled, icon: 'close-circle-outline' as const },
+            ] as const
+          ).map((tab, idx) => {
+            const active = filter === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setFilter(tab.key)}
+                style={[
+                  styles.filterSegItem,
+                  idx > 0 && { borderLeftWidth: 1, borderLeftColor: '#E2E8F0' },
+                  active && styles.filterSegItemActive,
+                ]}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={18}
+                  color={tab.key === 'CANCELLED' ? '#DC2626' : COLORS.navy}
+                />
+                <Text style={styles.filterSegLabel} numberOfLines={1}>
+                  {tab.label}
+                </Text>
+                <Text style={styles.filterSegCount}>{tab.count}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <View style={styles.mainWhiteSheet}>
         {filtered.length === 0 ? (
@@ -344,7 +351,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 18,
+    paddingBottom: 40,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -366,8 +373,37 @@ const styles = StyleSheet.create({
     borderRadius: 95,
     backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
-  page: { flex: 1, backgroundColor: COLORS.background },
-  content: { padding: 14, paddingBottom: 120 },
+  page: { flex: 1, backgroundColor: COLORS.background, marginTop: -24 },
+  content: { padding: 14, paddingTop: 0, paddingBottom: 120 },
+  filterStripCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    marginBottom: 14,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  filterSegItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 11,
+    gap: 3,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
+  },
+  filterSegItemActive: {
+    borderBottomColor: COLORS.navy,
+    backgroundColor: '#F8FAFC',
+  },
+  filterSegLabel: { fontSize: 11, fontWeight: '700', color: COLORS.muted },
+  filterSegCount: { fontSize: 15, fontWeight: '900', color: COLORS.navy },
   mainWhiteSheet: {
     backgroundColor: COLORS.background,
     padding: 4,

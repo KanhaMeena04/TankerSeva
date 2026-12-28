@@ -27,8 +27,10 @@ export function BottomSheetScreen({
   footer,
 }: BottomSheetScreenProps) {
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <KeyboardAvoidingView
+    <View style={styles.root}>
+      <View style={styles.topGoldStrip} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
+        <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.kbWrap}
@@ -55,14 +57,30 @@ export function BottomSheetScreen({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    position: 'relative',
+  },
+  topGoldStrip: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 118,
+    backgroundColor: '#E8C65B',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
   safe: {
     flex: 1,
-    backgroundColor: COLORS.gold,
+    backgroundColor: 'transparent',
   },
   kbWrap: {
     flex: 1,

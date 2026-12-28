@@ -142,7 +142,7 @@ export function InvoiceViewerModal({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: COLORS.gold,
+    backgroundColor: COLORS.background,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
