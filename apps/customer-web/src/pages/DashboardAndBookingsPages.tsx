@@ -279,7 +279,7 @@ export function BookingDetailsPage() {
       await api.payments.verifyCashfree(transaction.id);
       return;
     }
-    await api.payments.sandboxComplete(transaction.id);
+    throw new Error('Cashfree payment session could not be created. Please check Cashfree gateway settings.');
   };
 
   const payAdvanceMutation = useMutation({

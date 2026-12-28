@@ -235,14 +235,10 @@ export default function MobileBookingDetailScreen() {
           : 'https://payments.cashfree.com/order/#';
       const checkoutUrl = `${baseCheckout}${encodeURIComponent(orderData.gatewayOrder.paymentSessionId)}`;
       await Linking.openURL(checkoutUrl);
-      try {
-        await customerApi.payments.verifyCashfree(orderData.transaction.id);
-        return;
-      } catch {
-        // If user is still completing payment in external browser/UPI app, fallback or re-verify on return
-      }
+      await customerApi.payments.verifyCashfree(orderData.transaction.id);
+      return;
     }
-    await customerApi.payments.sandboxComplete(orderData.transaction.id);
+    throw new Error('Cashfree payment session could not be created. Please check Cashfree gateway settings.');
   };
 
   const payAdvanceMutation = useMutation({
