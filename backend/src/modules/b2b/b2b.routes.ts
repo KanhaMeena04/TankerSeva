@@ -221,6 +221,30 @@ b2bRouter.get(
   }
 );
 
+b2bRouter.post(
+  '/admin/invoices/:invoiceId/send',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const inv = await B2BInvoiceModel.findById(String(req.params.invoiceId)).lean();
+      if (!inv) throw new NotFoundError('B2BInvoice');
+      const { dispatchNotification } = await import('../notifications/notification.service.js');
+      const { NOTIFICATION_EVENTS } = await import('@tankerseva/shared-constants');
+      await dispatchNotification({
+        userId: String(inv.customerId),
+        event: NOTIFICATION_EVENTS.BOOKING_CONFIRMED,
+        title: `Invoice ${inv.invoiceNumber} Issued`,
+        body: `Your bulk supply invoice (${inv.billingPeriodLabel}) for ₹${Math.round(inv.totalAmountMinor / 100)} is ready in Contract Dashboard.`,
+        data: { invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber },
+      }).catch(() => undefined);
+      sendSuccess(res, { sent: true }, `Invoice ${inv.invoiceNumber} sent to customer`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Supplier: view upcoming B2B contract opportunities & submit bid
 b2bRouter.get(
   '/supplier/opportunities',
@@ -290,6 +314,13 @@ b2bRouter.post(
       contract.advancePaidAt = new Date();
       contract.detailsUnlocked = contract.advancePaidMinor >= required;
       await contract.save();
+
+      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
+        await B2BInvoiceModel.updateMany(
+          { contractId: contract._id, status: { $ne: 'PAID' } },
+          { $set: { status: 'PAID', paidAt: new Date() } }
+        );
+      }
 
       sendSuccess(
         res,
@@ -494,6 +525,30 @@ b2bRouter.get(
   }
 );
 
+b2bRouter.post(
+  '/admin/invoices/:invoiceId/send',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const inv = await B2BInvoiceModel.findById(String(req.params.invoiceId)).lean();
+      if (!inv) throw new NotFoundError('B2BInvoice');
+      const { dispatchNotification } = await import('../notifications/notification.service.js');
+      const { NOTIFICATION_EVENTS } = await import('@tankerseva/shared-constants');
+      await dispatchNotification({
+        userId: String(inv.customerId),
+        event: NOTIFICATION_EVENTS.BOOKING_CONFIRMED,
+        title: `Invoice ${inv.invoiceNumber} Issued`,
+        body: `Your bulk supply invoice (${inv.billingPeriodLabel}) for ₹${Math.round(inv.totalAmountMinor / 100)} is ready in Contract Dashboard.`,
+        data: { invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber },
+      }).catch(() => undefined);
+      sendSuccess(res, { sent: true }, `Invoice ${inv.invoiceNumber} sent to customer`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Supplier: view upcoming B2B contract opportunities & submit bid
 b2bRouter.get(
   '/supplier/opportunities',
@@ -563,6 +618,13 @@ b2bRouter.post(
       contract.advancePaidAt = new Date();
       contract.detailsUnlocked = contract.advancePaidMinor >= required;
       await contract.save();
+
+      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
+        await B2BInvoiceModel.updateMany(
+          { contractId: contract._id, status: { $ne: 'PAID' } },
+          { $set: { status: 'PAID', paidAt: new Date() } }
+        );
+      }
 
       sendSuccess(
         res,

@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { USER_ROLES } from '@tankerseva/shared-constants';
+import { B2B_CONTRACT_STATUSES, B2B_WATER_CATEGORIES, USER_ROLES } from '@tankerseva/shared-constants';
+import { B2BContractModel, B2BInvoiceModel } from '../b2b/b2b.model.js';
 import { mobileSchema, objectIdSchema } from '@tankerseva/shared-schemas';
 import { authenticate, requireRoles, type AuthenticatedRequest } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
@@ -222,7 +223,69 @@ societyRouter.post(
           ? req.body.signerName.trim()
           : doc.authorisedPersonName;
       await doc.save();
-      sendSuccess(res, mapSocietyPlanToDTO(doc), 'Agreement signed! Waiting for supplier assignment.');
+
+      // Auto-create Contract + 30% Advance Invoice so both appear in Admin Contracts/Invoices & Customer Dashboard
+      const contractNumber = `CNT-${doc.requestCode}`;
+      const startDate = new Date();
+      const dueDate = new Date(Date.now() + 30 * 86400 * 1000);
+      const totalMinor = Math.max(0, doc.estimatedMonthlyMinor || 0);
+      const advanceRequiredMinor = Math.round(totalMinor * 0.3);
+      const perTankerPriceMinor = Math.round(totalMinor / Math.max(1, doc.monthlyTrips || 1));
+
+      let contract = await B2BContractModel.findOne({ contractNumber });
+      if (!contract) {
+        contract = await B2BContractModel.create({
+          contractNumber,
+          customerId: doc.customerId,
+          businessName: doc.societyName,
+          waterCategory: B2B_WATER_CATEGORIES.POTABLE,
+          tankerCapacityLiters: doc.capacityLiters,
+          dailyTankerCount: doc.tankersPerDelivery,
+          perTankerPriceMinor,
+          monthlyEstimateMinor: totalMinor,
+          startDate,
+          endDate: dueDate,
+          status: B2B_CONTRACT_STATUSES.ACTIVE,
+          deliveriesCompleted: 0,
+          advancePercent: 30,
+          advanceRequiredMinor,
+          advancePaidMinor: 0,
+          detailsUnlocked: false,
+          agreementPdfUrl: doc.agreementUrl,
+          agreementPdfName: doc.agreementTitle,
+          deliveryTimeWindow: doc.preferredTimeWindow,
+          notes: `Monthly Tankers: ${doc.monthlyTrips} | Agreement Signed`,
+        });
+      }
+
+      const invoiceNumber = `INV-${doc.requestCode}`;
+      let invoice = await B2BInvoiceModel.findOne({ invoiceNumber });
+      if (!invoice) {
+        invoice = await B2BInvoiceModel.create({
+          invoiceNumber,
+          contractId: contract._id,
+          customerId: doc.customerId,
+          businessName: doc.societyName,
+          billingPeriodLabel: `${startDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })} (30 Days)`,
+          totalDeliveries: doc.monthlyTrips,
+          subtotalMinor: totalMinor,
+          taxMinor: 0,
+          totalAmountMinor: totalMinor,
+          status: 'PENDING',
+          dueDate,
+        });
+      }
+
+      sendSuccess(
+        res,
+        {
+          ...mapSocietyPlanToDTO(doc),
+          contractId: String(contract._id),
+          invoiceId: String(invoice._id),
+          advanceRequiredMinor,
+        },
+        'Agreement signed! Please pay 30% advance to unlock supplier assignment.'
+      );
     } catch (err) {
       next(err);
     }

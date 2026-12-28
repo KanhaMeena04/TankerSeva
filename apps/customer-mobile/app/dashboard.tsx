@@ -116,6 +116,20 @@ export default function MyDashboardScreen() {
     }
   };
 
+  const handlePayContractAmount = async (contractId: string, amountMinor: number, label: string) => {
+    setSigningId(contractId);
+    try {
+      await api.post(`/b2b/contracts/${contractId}/pay-advance`, { amountMinor });
+      Alert.alert('Payment Successful', `${label} recorded! Your contract & invoice are updated.`);
+      setSelectedDetail(null);
+      await loadDashboard();
+    } catch (err) {
+      Alert.alert('Payment Failed', err instanceof Error ? err.message : 'Unable to process payment');
+    } finally {
+      setSigningId(null);
+    }
+  };
+
   const totalPaid = invoices
     .filter((i) => i.status === 'PAID')
     .reduce((sum, i) => sum + Number(i.totalAmountMinor ?? 0), 0);
@@ -375,12 +389,6 @@ export default function MyDashboardScreen() {
     const m = getContractMetrics(c);
     const suppliers = (c.allocatedSuppliers as AllocatedSupplierInfo[] | undefined) ?? [];
     const contractInvoices = invoices.filter((inv) => String(inv.contractId) === String(c.id));
-    const cPaid = contractInvoices
-      .filter((i) => i.status === 'PAID')
-      .reduce((s, i) => s + Number(i.totalAmountMinor ?? 0), 0);
-    const cDue = contractInvoices
-      .filter((i) => i.status !== 'PAID')
-      .reduce((s, i) => s + Number(i.totalAmountMinor ?? 0), 0);
 
     return (
       <Modal
@@ -526,23 +534,89 @@ export default function MyDashboardScreen() {
                 <View style={styles.statsRow}>
                   <View style={styles.statBox}>
                     <Text style={[styles.statNum, { color: '#047857' }]}>
-                      ₹{(cPaid / 100).toLocaleString('en-IN')}
+                      ₹{(Number(c.advancePaidMinor ?? 0) / 100).toLocaleString('en-IN')}
                     </Text>
                     <Text style={styles.statLbl}>Paid</Text>
                   </View>
                   <View style={styles.statBox}>
                     <Text style={[styles.statNum, { color: '#D97706' }]}>
-                      ₹{(cDue / 100).toLocaleString('en-IN')}
+                      ₹{(Math.max(0, Number(c.monthlyEstimateMinor ?? 0) - Number(c.advancePaidMinor ?? 0)) / 100).toLocaleString('en-IN')}
                     </Text>
-                    <Text style={styles.statLbl}>Due</Text>
+                    <Text style={styles.statLbl}>Remaining</Text>
                   </View>
                   <View style={styles.statBox}>
                     <Text style={styles.statNum}>
                       ₹{(Number(c.monthlyEstimateMinor ?? 0) / 100).toLocaleString('en-IN')}
                     </Text>
-                    <Text style={styles.statLbl}>Monthly Est.</Text>
+                    <Text style={styles.statLbl}>Total Deal</Text>
                   </View>
                 </View>
+
+                {(() => {
+                  const advReq = Number(
+                    c.advanceRequiredMinor ?? Math.round(Number(c.monthlyEstimateMinor ?? 0) * 0.3)
+                  );
+                  const advPaid = Number(c.advancePaidMinor ?? 0);
+                  const remAmt = Math.max(0, Number(c.monthlyEstimateMinor ?? 0) - advPaid);
+                  const needsAdvance = advPaid < advReq && advReq > 0;
+                  const canPayDue = !needsAdvance && remAmt > 0 && m.daysLeft <= 3;
+
+                  if (needsAdvance) {
+                    const toPay = advReq - advPaid;
+                    return (
+                      <TouchableOpacity
+                        style={[styles.cta, signingId === String(c.id) && { opacity: 0.6 }]}
+                        disabled={signingId === String(c.id)}
+                        onPress={() =>
+                          void handlePayContractAmount(
+                            String(c.id),
+                            toPay,
+                            `30% Advance (₹${(toPay / 100).toLocaleString('en-IN')})`
+                          )
+                        }
+                      >
+                        <Text style={styles.ctaText}>
+                          {signingId === String(c.id)
+                            ? 'Processing...'
+                            : `Pay 30% Advance (₹${(toPay / 100).toLocaleString('en-IN')}) to Unlock Supplier →`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  }
+
+                  if (remAmt > 0) {
+                    return (
+                      <View style={{ gap: 6 }}>
+                        <TouchableOpacity
+                          style={[
+                            styles.cta,
+                            (!canPayDue || signingId === String(c.id)) && { opacity: 0.45 },
+                          ]}
+                          disabled={!canPayDue || signingId === String(c.id)}
+                          onPress={() =>
+                            void handlePayContractAmount(
+                              String(c.id),
+                              remAmt,
+                              `Remaining Balance (₹${(remAmt / 100).toLocaleString('en-IN')})`
+                            )
+                          }
+                        >
+                          <Text style={styles.ctaText}>
+                            {signingId === String(c.id)
+                              ? 'Processing...'
+                              : `Pay Remaining / Renew (₹${(remAmt / 100).toLocaleString('en-IN')})`}
+                          </Text>
+                        </TouchableOpacity>
+                        {!canPayDue && (
+                          <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center' }}>
+                            Pay / Renew button unlocks 3 days before due date ({m.daysLeft} days left)
+                          </Text>
+                        )}
+                      </View>
+                    );
+                  }
+                  return null;
+                })()}
 
                 {c.agreementPdfUrl ? (
                   <Pressable

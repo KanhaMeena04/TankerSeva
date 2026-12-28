@@ -28,6 +28,7 @@ export function B2BManagementPage() {
   const [tab, setTab] = useState<Tab>('enquiries');
   const [assigningSocietyId, setAssigningSocietyId] = useState<string | null>(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
+  const [viewingContract, setViewingContract] = useState<Record<string, unknown> | null>(null);
   const [search, setSearch] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState<Record<string, unknown> | null>(null);
   const [quoteForm, setQuoteForm] = useState({
@@ -104,6 +105,14 @@ export function B2BManagementPage() {
       setQuoteSuccessMsg('Contract pushed to Suppliers Bid section!');
       setTimeout(() => setQuoteSuccessMsg(null), 4000);
       void queryClient.invalidateQueries({ queryKey: ['admin-society-plans-b2b'] });
+    },
+  });
+
+  const sendInvoiceMutation = useMutation({
+    mutationFn: (invoiceId: string) => adminApi.post(`/b2b/admin/invoices/${invoiceId}/send`, {}),
+    onSuccess: () => {
+      setQuoteSuccessMsg('Invoice sent to Customer App notifications & dashboard!');
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
     },
   });
 
@@ -453,33 +462,57 @@ export function B2BManagementPage() {
                           </button>
                         </div>
                       ) : s.status === 'APPROVED' ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/agreements?targetType=SOCIETY&targetId=${s.id}`)}
-                            className="rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
-                          >
-                            Send Agreement
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAssigningSocietyId(s.id);
-                              setSelectedSupplierId(allSuppliers[0]?.id ?? '');
-                            }}
-                            className="rounded-lg border border-[#CBEAD9] bg-[#EAFBF1] px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
-                          >
-                            Assign Supplier
-                          </button>
-                          <button
-                            type="button"
-                            disabled={pushSocietyBidMutation.isPending}
-                            onClick={() => pushSocietyBidMutation.mutate(s.id)}
-                            className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
-                          >
-                            Place Bid
-                          </button>
-                        </div>
+                        (() => {
+                          const linkedContract = contracts.find(
+                            (c) => String(c.contractNumber) === `CNT-${s.requestCode}`
+                          );
+                          const advReq = Number(linkedContract?.advanceRequiredMinor ?? 0);
+                          const advPaid = Number(linkedContract?.advancePaidMinor ?? 0);
+                          const agSigned =
+                            (s as unknown as { agreementStatus?: string }).agreementStatus === 'SIGNED';
+                          const advanceCleared = agSigned && Boolean(linkedContract) && advPaid >= advReq;
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/agreements?targetType=SOCIETY&targetId=${s.id}`)}
+                                className="rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                              >
+                                Send Agreement
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!advanceCleared}
+                                title={
+                                  !agSigned
+                                    ? 'Waiting for Customer to sign agreement'
+                                    : !advanceCleared
+                                      ? 'Waiting for Customer 30% advance payment'
+                                      : 'Assign Supplier'
+                                }
+                                onClick={() => {
+                                  setAssigningSocietyId(s.id);
+                                  setSelectedSupplierId(allSuppliers[0]?.id ?? '');
+                                }}
+                                className="rounded-lg border border-[#CBEAD9] bg-[#EAFBF1] px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#D7F5E5] disabled:cursor-not-allowed disabled:opacity-45"
+                              >
+                                {!agSigned
+                                  ? 'Assign (Sign Pending)'
+                                  : !advanceCleared
+                                    ? 'Assign (30% Adv Pending)'
+                                    : 'Assign Supplier'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={pushSocietyBidMutation.isPending}
+                                onClick={() => pushSocietyBidMutation.mutate(s.id)}
+                                className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                              >
+                                Place Bid
+                              </button>
+                            </div>
+                          );
+                        })()
                       ) : (
                         <span className="text-[11px] text-slate-400">Rejected</span>
                       )}
@@ -503,31 +536,55 @@ export function B2BManagementPage() {
                 <tr>
                   <th className="border border-[#B4CABF] px-4 py-3 font-bold">Contract #</th>
                   <th className="border border-[#B4CABF] px-4 py-3 font-bold">Business</th>
-                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Supply</th>
-                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Monthly Est.</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Supply &amp; Dates</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Paid / Remaining</th>
                   <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
-                  <th className="border border-[#B4CABF] px-4 py-3 text-right font-bold">PDF</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 text-right font-bold">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredContracts.map((c) => (
+                {filteredContracts.map((c) => {
+                  const totalM = Number(c.monthlyEstimateMinor ?? 0);
+                  const paidM = Number(c.advancePaidMinor ?? 0);
+                  const remM = Math.max(0, totalM - paidM);
+                  return (
                   <tr key={String(c.id)} className="hover:bg-[#F5FBF8]">
                     <td className="px-4 py-3 font-mono font-bold text-[#059669]">
                       {String(c.contractNumber)}
                     </td>
                     <td className="px-4 py-3 font-bold text-[#0F172A]">{String(c.businessName)}</td>
                     <td className="px-4 py-3">
-                      {String(c.dailyTankerCount)} × {String(c.tankerCapacityLiters)} L (
-                      {String(c.waterCategory)})
+                      <div>
+                        {String(c.dailyTankerCount)} × {String(c.tankerCapacityLiters)} L • Done:{' '}
+                        <b>{String(c.deliveriesCompleted ?? 0)}</b>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Due:{' '}
+                        {c.endDate
+                          ? new Date(String(c.endDate)).toLocaleDateString('en-IN')
+                          : '—'}
+                      </div>
                     </td>
-                    <td className="px-4 py-3 font-bold text-[#0F172A]">
-                      ₹{(Number(c.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-[#059669]">
+                        Paid: ₹{(paidM / 100).toLocaleString('en-IN')}
+                      </div>
+                      <div className="text-[11px] font-semibold text-amber-700">
+                        Rem: ₹{(remM / 100).toLocaleString('en-IN')} / ₹{(totalM / 100).toLocaleString('en-IN')}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <StatusPill label={String(c.status)} tone="green" />
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingContract(c)}
+                          className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          View Details
+                        </button>
                         {Boolean(c.agreementPdfUrl) && (
                           <a
                             href={
@@ -559,7 +616,8 @@ export function B2BManagementPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
                 {filteredContracts.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
@@ -600,7 +658,16 @@ export function B2BManagementPage() {
                       <StatusPill label={String(inv.status)} tone="blue" />
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={sendInvoiceMutation.isPending}
+                          onClick={() => sendInvoiceMutation.mutate(String(inv.id))}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#CBEAD9] bg-[#EAFBF1] px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
+                        >
+                          <Send className="h-3 w-3" /> Send Invoice
+                        </button>
+                        <button
                         type="button"
                         onClick={() => {
                           const w = window.open('', '_blank', 'width=800,height=650');
@@ -614,6 +681,7 @@ export function B2BManagementPage() {
                       >
                         Invoice PDF
                       </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -802,6 +870,39 @@ export function B2BManagementPage() {
                     ? 'Send Quotation & PDF'
                     : 'Send Quotation'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewingContract && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E2EAE6] pb-3">
+              <h3 className="text-sm font-extrabold text-[#0F172A]">
+                Contract Details — {String(viewingContract.contractNumber)}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setViewingContract(null)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2 text-xs">
+              <div className="flex justify-between"><span className="text-slate-500">Organization</span><span className="font-bold">{String(viewingContract.businessName)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Tanker Spec</span><span className="font-bold">{String(viewingContract.dailyTankerCount)} × {String(viewingContract.tankerCapacityLiters)} L</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Deliveries Completed</span><span className="font-bold">{String(viewingContract.deliveriesCompleted ?? 0)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Start Date</span><span className="font-bold">{viewingContract.startDate ? new Date(String(viewingContract.startDate)).toLocaleDateString('en-IN') : '—'}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Due / End Date</span><span className="font-bold">{viewingContract.endDate ? new Date(String(viewingContract.endDate)).toLocaleDateString('en-IN') : '—'}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Total Contract Value</span><span className="font-bold">₹{(Number(viewingContract.monthlyEstimateMinor ?? 0) / 100).toLocaleString('en-IN')}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Advance Required ({String(viewingContract.advancePercent ?? 30)}%)</span><span className="font-bold">₹{(Number(viewingContract.advanceRequiredMinor ?? 0) / 100).toLocaleString('en-IN')}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Paid Amount</span><span className="font-bold text-[#059669]">₹{(Number(viewingContract.advancePaidMinor ?? 0) / 100).toLocaleString('en-IN')}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Remaining Amount</span><span className="font-bold text-amber-700">₹{(Math.max(0, Number(viewingContract.monthlyEstimateMinor ?? 0) - Number(viewingContract.advancePaidMinor ?? 0)) / 100).toLocaleString('en-IN')}</span></div>
+              {viewingContract.notes ? (
+                <div className="rounded-xl bg-slate-50 p-2.5 text-slate-600">{String(viewingContract.notes)}</div>
+              ) : null}
             </div>
           </div>
         </div>

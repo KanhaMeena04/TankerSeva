@@ -1646,18 +1646,32 @@ adminRouter.post(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const { SocietyPlanRequestModel } = await import('../societies/societyPlanRequest.model.js');
+      const { B2BContractModel } = await import('../b2b/b2b.model.js');
       const [soc, supplier] = await Promise.all([
         SocietyPlanRequestModel.findById(String(req.params.id)),
         SupplierProfileModel.findById(req.body.supplierId),
       ]);
       if (!soc) throw new NotFoundError('SocietyPlanRequest');
       if (!supplier) throw new NotFoundError('SupplierProfile');
+      if (soc.agreementStatus !== 'SIGNED') {
+        throw new BadRequestError('Customer must sign the agreement before assigning a supplier.');
+      }
+      const contract = await B2BContractModel.findOne({ contractNumber: `CNT-${soc.requestCode}` });
+      if (contract && (contract.advancePaidMinor || 0) < (contract.advanceRequiredMinor || 0)) {
+        throw new BadRequestError('Customer must pay 30% advance before assigning a supplier.');
+      }
 
       soc.assignedSupplierId = supplier._id as mongoose.Types.ObjectId;
       soc.assignedSupplierName = supplier.businessName;
       soc.assignedSupplierMobile = supplier.mobile;
       soc.assignedAt = new Date();
       await soc.save();
+
+      if (contract) {
+        contract.allocatedSupplierIds = [supplier._id as mongoose.Types.ObjectId];
+        contract.detailsUnlocked = true;
+        await contract.save();
+      }
 
       await Promise.all([
         dispatchNotification({
