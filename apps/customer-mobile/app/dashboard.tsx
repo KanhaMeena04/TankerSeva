@@ -51,6 +51,12 @@ export default function MyDashboardScreen() {
   const [societyRequests, setSocietyRequests] = useState<Record<string, unknown>[]>([]);
   const [quotations, setQuotations] = useState<Record<string, unknown>[]>([]);
   const [signingId, setSigningId] = useState<string | null>(null);
+  const [pendingB2BVerify, setPendingB2BVerify] = useState<{
+    contractId: string;
+    orderId: string;
+    amountMinor: number;
+    label: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedDetail, setSelectedDetail] = useState<DetailModalItem | null>(null);
 
@@ -116,15 +122,92 @@ export default function MyDashboardScreen() {
     }
   };
 
-  const handlePayContractAmount = async (contractId: string, amountMinor: number, label: string) => {
+  const handleVerifyB2BPayment = async (
+    contractId: string,
+    orderId: string,
+    amountMinor: number,
+    label: string
+  ) => {
     setSigningId(contractId);
     try {
-      await api.post(`/b2b/contracts/${contractId}/pay-advance`, { amountMinor });
-      Alert.alert('Payment Successful', `${label} recorded! Your contract & invoice are updated.`);
+      await api.post(`/b2b/contracts/${contractId}/verify-payment`, { orderId, amountMinor });
+      setPendingB2BVerify(null);
+      Alert.alert('Payment Verified!', `${label} completed via Cashfree.`);
       setSelectedDetail(null);
       await loadDashboard();
     } catch (err) {
-      Alert.alert('Payment Failed', err instanceof Error ? err.message : 'Unable to process payment');
+      Alert.alert('Verification Pending', err instanceof Error ? err.message : 'Complete payment in Cashfree first');
+    } finally {
+      setSigningId(null);
+    }
+  };
+
+  const handlePayContractAmount = async (contractId: string, amountMinor: number, label: string) => {
+    setSigningId(contractId);
+    try {
+      const initRes = await api.post<{
+        orderId: string;
+        paymentSessionId: string;
+        cashfreeEnv: 'sandbox' | 'production';
+        amountMinor: number;
+      }>(`/b2b/contracts/${contractId}/initiate-payment`, { amountMinor });
+
+      const { orderId, paymentSessionId, cashfreeEnv } = initRes.data;
+      const g = globalThis as {
+        location?: { hostname?: string };
+        document?: {
+          createElement: (t: string) => { src: string; onload: () => void; onerror: () => void };
+          body: { appendChild: (el: unknown) => void };
+        };
+        Cashfree?: (opts: { mode: string }) => {
+          checkout: (opts: {
+            paymentSessionId: string;
+            redirectTarget: string;
+          }) => Promise<{ error?: { message?: string } }>;
+        };
+      };
+
+      if (g.document) {
+        const isLocalhost =
+          g.location?.hostname === 'localhost' || g.location?.hostname === '127.0.0.1';
+        await new Promise<void>((resolve, reject) => {
+          const launch = async () => {
+            try {
+              const cf = g.Cashfree?.({ mode: cashfreeEnv || 'production' });
+              if (!cf) return reject(new Error('Cashfree SDK unavailable'));
+              const res = await cf.checkout({
+                paymentSessionId,
+                redirectTarget: isLocalhost ? '_blank' : '_modal',
+              });
+              if (res?.error) return reject(new Error(res.error.message || 'Payment cancelled'));
+              resolve();
+            } catch (e) {
+              reject(e);
+            }
+          };
+          if (g.Cashfree) {
+            void launch();
+            return;
+          }
+          const script = g.document!.createElement('script');
+          script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+          script.onload = () => void launch();
+          script.onerror = () => reject(new Error('Failed to load Cashfree SDK'));
+          g.document!.body.appendChild(script);
+        });
+        await handleVerifyB2BPayment(contractId, orderId, amountMinor, label);
+        return;
+      }
+
+      // Native Android / iOS: open Cashfree hosted checkout in device browser / UPI apps
+      setPendingB2BVerify({ contractId, orderId, amountMinor, label });
+      const baseCheckout =
+        cashfreeEnv === 'sandbox'
+          ? 'https://payments-test.cashfree.com/order/#'
+          : 'https://payments.cashfree.com/order/#';
+      await Linking.openURL(`${baseCheckout}${encodeURIComponent(paymentSessionId)}`);
+    } catch (err) {
+      Alert.alert('Payment Gateway', err instanceof Error ? err.message : 'Unable to start Cashfree checkout');
     } finally {
       setSigningId(null);
     }
@@ -563,6 +646,28 @@ export default function MyDashboardScreen() {
 
                   if (needsAdvance) {
                     const toPay = advReq - advPaid;
+                    if (pendingB2BVerify && pendingB2BVerify.contractId === String(c.id)) {
+                      return (
+                        <TouchableOpacity
+                          style={[styles.cta, { backgroundColor: '#059669' }, signingId === String(c.id) && { opacity: 0.6 }]}
+                          disabled={signingId === String(c.id)}
+                          onPress={() =>
+                            void handleVerifyB2BPayment(
+                              pendingB2BVerify.contractId,
+                              pendingB2BVerify.orderId,
+                              pendingB2BVerify.amountMinor,
+                              pendingB2BVerify.label
+                            )
+                          }
+                        >
+                          <Text style={styles.ctaText}>
+                            {signingId === String(c.id)
+                              ? 'Verifying with Cashfree...'
+                              : 'Verify & Confirm Cashfree Payment ✓'}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    }
                     return (
                       <TouchableOpacity
                         style={[styles.cta, signingId === String(c.id) && { opacity: 0.6 }]}

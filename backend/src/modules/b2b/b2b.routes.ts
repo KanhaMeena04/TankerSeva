@@ -22,7 +22,7 @@ import { validateBody } from '../../middlewares/validate.js';
 import { env } from '../../config/env.js';
 import { createSignedFileToken } from '../../services/storage.service.js';
 import { generateCode } from '../../utils/crypto.js';
-import { NotFoundError } from '../../utils/errors.js';
+import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { UserModel } from '../users/user.model.js';
@@ -288,6 +288,148 @@ b2bRouter.post(
         { contractId: String(contract._id), contractNumber: contract.contractNumber, bidSubmitted: true },
         'Contract bid submitted to Admin for review',
         201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/contracts/:id/initiate-payment',
+  authenticate,
+  validateBody(z.object({ amountMinor: z.number().int().min(100) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.id);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      const { getIntegrationConfig } = await import('../admin/settings.service.js');
+      const { UserModel } = await import('../users/user.model.js');
+      const { env } = await import('../../config/env.js');
+      const cfg = await getIntegrationConfig();
+
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree payment gateway keys are not configured in Admin Settings.');
+      }
+
+      const customer = await UserModel.findById(req.actor!.userId).lean();
+      const orderId = `ts_b2b_${String(contract._id).slice(-8)}_${Date.now()}`;
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? 'https://sandbox.cashfree.com/pg/orders'
+          : 'https://api.cashfree.com/pg/orders';
+      const orderAmountInr = Number((req.body.amountMinor / 100).toFixed(2));
+      const cleanPhone =
+        (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
+
+      const cfRes = await fetch(cfBase, {
+        method: 'POST',
+        headers: {
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          order_id: orderId,
+          order_amount: orderAmountInr,
+          order_currency: 'INR',
+          customer_details: {
+            customer_id: String(req.actor!.userId),
+            customer_name: customer?.name || contract.businessName || 'TankerSeva Customer',
+            customer_email: customer?.email || 'customer@tankerseva.com',
+            customer_phone: cleanPhone,
+          },
+          order_meta: {
+            return_url: `${env.PUBLIC_WEB_URL}/dashboard?b2b_order_id={order_id}`,
+          },
+        }),
+      });
+
+      if (!cfRes.ok) {
+        const errText = await cfRes.text();
+        throw new BadRequestError(`Cashfree order failed: ${errText}`);
+      }
+      const cfData = (await cfRes.json()) as { payment_session_id?: string };
+      if (!cfData.payment_session_id) {
+        throw new BadRequestError('Cashfree did not return a payment session ID.');
+      }
+
+      sendSuccess(res, {
+        orderId,
+        paymentSessionId: cfData.payment_session_id,
+        cashfreeEnv: cfg.cashfreeEnv === 'sandbox' ? 'sandbox' : 'production',
+        amountMinor: req.body.amountMinor,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/contracts/:id/verify-payment',
+  authenticate,
+  validateBody(z.object({ orderId: z.string().min(5), amountMinor: z.number().int().min(100) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.id);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      const { getIntegrationConfig } = await import('../admin/settings.service.js');
+      const cfg = await getIntegrationConfig();
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree payment gateway keys are not configured.');
+      }
+
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? 'https://sandbox.cashfree.com/pg/orders'
+          : 'https://api.cashfree.com/pg/orders';
+      const cfRes = await fetch(`${cfBase}/${encodeURIComponent(req.body.orderId)}`, {
+        method: 'GET',
+        headers: {
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+        },
+      });
+      if (!cfRes.ok) {
+        throw new BadRequestError('Unable to verify Cashfree payment status.');
+      }
+      const cfOrder = (await cfRes.json()) as { order_status?: string };
+      if (cfOrder.order_status !== 'PAID') {
+        throw new BadRequestError(`Payment not completed yet (status: ${cfOrder.order_status || 'PENDING'}).`);
+      }
+
+      const required =
+        contract.advanceRequiredMinor > 0
+          ? contract.advanceRequiredMinor
+          : Math.round((contract.monthlyEstimateMinor * (contract.advancePercent || 30)) / 100);
+
+      contract.advanceRequiredMinor = required;
+      contract.advancePaidMinor = (contract.advancePaidMinor || 0) + req.body.amountMinor;
+      contract.advancePaidAt = new Date();
+      contract.detailsUnlocked = contract.advancePaidMinor >= required;
+      await contract.save();
+
+      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
+        await B2BInvoiceModel.updateMany(
+          { contractId: contract._id, status: { $ne: 'PAID' } },
+          { $set: { status: 'PAID', paidAt: new Date() } }
+        );
+      }
+
+      sendSuccess(
+        res,
+        {
+          contractId: String(contract._id),
+          advanceRequiredMinor: contract.advanceRequiredMinor,
+          advancePaidMinor: contract.advancePaidMinor,
+          detailsUnlocked: contract.detailsUnlocked,
+        },
+        'Cashfree payment verified and recorded!'
       );
     } catch (err) {
       next(err);
@@ -592,6 +734,148 @@ b2bRouter.post(
         { contractId: String(contract._id), contractNumber: contract.contractNumber, bidSubmitted: true },
         'Contract bid submitted to Admin for review',
         201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/contracts/:id/initiate-payment',
+  authenticate,
+  validateBody(z.object({ amountMinor: z.number().int().min(100) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.id);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      const { getIntegrationConfig } = await import('../admin/settings.service.js');
+      const { UserModel } = await import('../users/user.model.js');
+      const { env } = await import('../../config/env.js');
+      const cfg = await getIntegrationConfig();
+
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree payment gateway keys are not configured in Admin Settings.');
+      }
+
+      const customer = await UserModel.findById(req.actor!.userId).lean();
+      const orderId = `ts_b2b_${String(contract._id).slice(-8)}_${Date.now()}`;
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? 'https://sandbox.cashfree.com/pg/orders'
+          : 'https://api.cashfree.com/pg/orders';
+      const orderAmountInr = Number((req.body.amountMinor / 100).toFixed(2));
+      const cleanPhone =
+        (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
+
+      const cfRes = await fetch(cfBase, {
+        method: 'POST',
+        headers: {
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          order_id: orderId,
+          order_amount: orderAmountInr,
+          order_currency: 'INR',
+          customer_details: {
+            customer_id: String(req.actor!.userId),
+            customer_name: customer?.name || contract.businessName || 'TankerSeva Customer',
+            customer_email: customer?.email || 'customer@tankerseva.com',
+            customer_phone: cleanPhone,
+          },
+          order_meta: {
+            return_url: `${env.PUBLIC_WEB_URL}/dashboard?b2b_order_id={order_id}`,
+          },
+        }),
+      });
+
+      if (!cfRes.ok) {
+        const errText = await cfRes.text();
+        throw new BadRequestError(`Cashfree order failed: ${errText}`);
+      }
+      const cfData = (await cfRes.json()) as { payment_session_id?: string };
+      if (!cfData.payment_session_id) {
+        throw new BadRequestError('Cashfree did not return a payment session ID.');
+      }
+
+      sendSuccess(res, {
+        orderId,
+        paymentSessionId: cfData.payment_session_id,
+        cashfreeEnv: cfg.cashfreeEnv === 'sandbox' ? 'sandbox' : 'production',
+        amountMinor: req.body.amountMinor,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/contracts/:id/verify-payment',
+  authenticate,
+  validateBody(z.object({ orderId: z.string().min(5), amountMinor: z.number().int().min(100) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const contract = await B2BContractModel.findById(req.params.id);
+      if (!contract) throw new NotFoundError('B2BContract');
+
+      const { getIntegrationConfig } = await import('../admin/settings.service.js');
+      const cfg = await getIntegrationConfig();
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree payment gateway keys are not configured.');
+      }
+
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? 'https://sandbox.cashfree.com/pg/orders'
+          : 'https://api.cashfree.com/pg/orders';
+      const cfRes = await fetch(`${cfBase}/${encodeURIComponent(req.body.orderId)}`, {
+        method: 'GET',
+        headers: {
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+        },
+      });
+      if (!cfRes.ok) {
+        throw new BadRequestError('Unable to verify Cashfree payment status.');
+      }
+      const cfOrder = (await cfRes.json()) as { order_status?: string };
+      if (cfOrder.order_status !== 'PAID') {
+        throw new BadRequestError(`Payment not completed yet (status: ${cfOrder.order_status || 'PENDING'}).`);
+      }
+
+      const required =
+        contract.advanceRequiredMinor > 0
+          ? contract.advanceRequiredMinor
+          : Math.round((contract.monthlyEstimateMinor * (contract.advancePercent || 30)) / 100);
+
+      contract.advanceRequiredMinor = required;
+      contract.advancePaidMinor = (contract.advancePaidMinor || 0) + req.body.amountMinor;
+      contract.advancePaidAt = new Date();
+      contract.detailsUnlocked = contract.advancePaidMinor >= required;
+      await contract.save();
+
+      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
+        await B2BInvoiceModel.updateMany(
+          { contractId: contract._id, status: { $ne: 'PAID' } },
+          { $set: { status: 'PAID', paidAt: new Date() } }
+        );
+      }
+
+      sendSuccess(
+        res,
+        {
+          contractId: String(contract._id),
+          advanceRequiredMinor: contract.advanceRequiredMinor,
+          advancePaidMinor: contract.advancePaidMinor,
+          detailsUnlocked: contract.detailsUnlocked,
+        },
+        'Cashfree payment verified and recorded!'
       );
     } catch (err) {
       next(err);
