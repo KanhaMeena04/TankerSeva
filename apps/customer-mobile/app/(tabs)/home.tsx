@@ -60,6 +60,7 @@ export default function CustomerHomeScreen() {
   const [deviceCoords, setDeviceCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [detectedCityName, setDetectedCityName] = useState('');
   const [unserviceableModalOpen, setUnserviceableModalOpen] = useState(false);
+  const [cityServiceable, setCityServiceable] = useState(true);
   const serviceabilityCheckedRef = useRef(false);
 
   const requireAuth = (action: () => void) => {
@@ -117,11 +118,17 @@ export default function CustomerHomeScreen() {
           c.name.toLowerCase().includes(homeParams.addrCity!.toLowerCase()) ||
           homeParams.addrCity!.toLowerCase().includes(c.name.toLowerCase())
       );
-      if (idx >= 0) setCityIndex(idx);
+      if (idx >= 0) {
+        setCityIndex(idx);
+        setCityServiceable(true);
+      }
     }
     if (homeParams.serviceable === '0') {
       if (homeParams.addrCity) setDetectedCityName(homeParams.addrCity);
+      setCityServiceable(false);
       setUnserviceableModalOpen(true);
+    } else if (homeParams.serviceable === '1') {
+      setCityServiceable(true);
     }
   }, [homeParams.addrCity, homeParams.addrLabel, homeParams.serviceable, cities]);
 
@@ -129,6 +136,7 @@ export default function CustomerHomeScreen() {
     if (serviceabilityCheckedRef.current || !citiesFetched) return;
     if (cities.length === 0) {
       serviceabilityCheckedRef.current = true;
+      setCityServiceable(false);
       setUnserviceableModalOpen(true);
       return;
     }
@@ -163,10 +171,14 @@ export default function CustomerHomeScreen() {
 
     if (matchIdx >= 0) {
       setCityIndex(matchIdx);
+      setCityServiceable(true);
     } else {
+      setCityServiceable(false);
       setUnserviceableModalOpen(true);
     }
   }, [deviceCoords, detectedCityName, cities]);
+
+  const isCityAvailable = cities.length > 0 && cityServiceable;
 
   const { data: catalogRes } = useQuery({
     queryKey: ['mobile-home-catalog', activeCity?.id],
@@ -404,9 +416,10 @@ export default function CustomerHomeScreen() {
 
         <View style={styles.mainWhiteSheet}>
         {/* Unified Quick Actions Container (Matches Supplier App 2x2 Grid Card) */}
-        <View style={styles.quickActionsContainer}>
+        <View style={[styles.quickActionsContainer, !isCityAvailable && { opacity: 0.55 }]}>
           <View style={[styles.actionsRow, { gap: 0, borderBottomWidth: 1, borderBottomColor: '#E6EEF5' }]}>
             <Pressable
+              disabled={!isCityAvailable}
               style={[styles.actionCard, { borderRightWidth: 1, borderRightColor: '#E6EEF5' }]}
               onPress={() => router.push('/booking/new?type=INSTANT')}
             >
@@ -420,6 +433,7 @@ export default function CustomerHomeScreen() {
             </Pressable>
 
             <Pressable
+              disabled={!isCityAvailable}
               style={styles.actionCard}
               onPress={() => router.push('/booking/new?type=SCHEDULED')}
             >
@@ -435,6 +449,7 @@ export default function CustomerHomeScreen() {
 
           <View style={[styles.actionsRow, { gap: 0, borderBottomWidth: 1, borderBottomColor: '#E6EEF5' }]}>
             <Pressable
+              disabled={!isCityAvailable}
               style={[styles.actionCard, { borderRightWidth: 1, borderRightColor: '#E6EEF5' }]}
               onPress={() => router.push('/societies')}
             >
@@ -448,6 +463,7 @@ export default function CustomerHomeScreen() {
             </Pressable>
 
             <Pressable
+              disabled={!isCityAvailable}
               style={styles.actionCard}
               onPress={() => router.push('/subscriptions' as never)}
             >
@@ -463,6 +479,7 @@ export default function CustomerHomeScreen() {
 
           {/* Rapido-style Quick Bid / Offer Your Price */}
           <Pressable
+            disabled={!isCityAvailable}
             style={[styles.actionCard, { paddingVertical: 12, paddingHorizontal: 14 }]}
             onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
           >
