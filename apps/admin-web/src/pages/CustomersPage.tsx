@@ -222,10 +222,18 @@ export function CustomersPage() {
           return <span className="text-slate-400">No address</span>;
         }
         const first = addrs[0];
+        const localityParts = (first.localityName ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const localityCityState =
+          localityParts.length >= 2
+            ? localityParts.slice(-2).join(', ')
+            : localityParts[0] || '';
         const cityDisplay =
           first.cityName ||
-          first.city ||
-          (first.localityName ? first.localityName.split(',').pop()?.trim() : '') ||
+          [first.city, (first as { state?: string }).state].filter(Boolean).join(', ') ||
+          localityCityState ||
           first.label ||
           'Saved Address';
         return (

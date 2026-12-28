@@ -90,6 +90,13 @@ export default function SupplierDashboardScreen() {
     queryKey: ['supplier-dashboard'],
     queryFn: () => supplierApi.suppliers.getDashboard(),
   });
+  const { data: notifRes } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => supplierApi.notifications.list(),
+    enabled: Boolean(user),
+    refetchInterval: 15_000,
+  });
+  const unreadNotifCount = (notifRes?.data ?? []).filter((n) => !n.isRead).length;
 
   const availMutation = useMutation({
     mutationFn: (availability: string) => supplierApi.suppliers.updateAvailability(availability),
@@ -339,9 +346,7 @@ export default function SupplierDashboardScreen() {
                   onPress={() => setNotifOpen(true)}
                 >
                   <Ionicons name="notifications" size={20} color={COLORS.navy} />
-                  {(newRequestsCount > 0 || (dash && !isApproved)) && (
-                    <View style={styles.notifDot} />
-                  )}
+                  {unreadNotifCount > 0 && <View style={styles.notifDot} />}
                 </Pressable>
               </View>
             </View>

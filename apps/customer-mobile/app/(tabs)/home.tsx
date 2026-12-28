@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
-import { customerApi } from '../../src/services/api';
+import { customerApi, customerHttpClient } from '../../src/services/api';
 import { reverseGeocodePlace } from '../../src/services/geocoding';
 import { useCustomerAuthStore } from '../../src/store/authStore';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
@@ -34,6 +34,36 @@ const SOCIETY_ICON_BY_KEY: Record<string, keyof typeof Ionicons.glyphMap> = {
   shield: 'shield-checkmark-outline',
   headphones: 'headset-outline',
 };
+
+function formatRelTime(iso?: string): string {
+  if (!iso) return 'Just now';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hour${hrs > 1 ? 's' : ''} ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days} day${days > 1 ? 's' : ''} ago`;
+}
+
+function DynamicBannerImage({ uri }: { uri: string }) {
+  const [ratio, setRatio] = useState(16 / 9);
+  return (
+    <Image
+      source={{ uri }}
+      style={{ width: '100%', aspectRatio: ratio, borderRadius: 19 }}
+      resizeMode="cover"
+      onLoad={(e) => {
+        const src = e.nativeEvent?.source;
+        if (src?.width && src?.height) {
+          const natural = src.width / src.height;
+          setRatio(Math.min(Math.max(natural, 1.25), 2.8));
+        }
+      }}
+    />
+  );
+}
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
@@ -53,6 +83,8 @@ export default function CustomerHomeScreen() {
   const [sortOrder, setSortOrder] = useState<'DEFAULT' | 'LOW_TO_HIGH' | 'HIGH_TO_LOW'>('DEFAULT');
   const [freeDeliveryOnly, setFreeDeliveryOnly] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'ALL' | 'UNREAD'>('ALL');
+  const [markingAllRead, setMarkingAllRead] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [deviceAreaLabel, setDeviceAreaLabel] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
@@ -368,7 +400,7 @@ export default function CustomerHomeScreen() {
                           { width: BANNER_WIDTH },
                           banner.imageUrl
                             ? {
-                                height: 168,
+                                height: undefined,
                                 backgroundColor: '#FFFFFF',
                                 paddingHorizontal: 0,
                                 paddingVertical: 0,
@@ -378,11 +410,7 @@ export default function CustomerHomeScreen() {
                         ]}
                       >
                         {banner.imageUrl ? (
-                          <Image
-                            source={{ uri: banner.imageUrl }}
-                            style={{ width: '100%', height: '100%', borderRadius: 19 }}
-                            resizeMode="cover"
-                          />
+                          <DynamicBannerImage uri={banner.imageUrl} />
                         ) : (
                           <>
                             <View style={styles.offerLeft}>
@@ -843,7 +871,7 @@ export default function CustomerHomeScreen() {
         </View>
       </Modal>
 
-      {/* Notifications Bottom Sheet Popup */}
+      {/* Notifications Bottom Sheet Popup (Screenshot 3 Style) */}
       <Modal
         visible={notifModalOpen}
         animationType="slide"
@@ -851,21 +879,99 @@ export default function CustomerHomeScreen() {
         onRequestClose={() => setNotifModalOpen(false)}
       >
         <View style={styles.sheetBackdrop}>
-          <View style={styles.sheetPanel}>
-            <View style={styles.filterHead}>
-              <Text style={styles.filterTitle}>Notifications</Text>
-              <Pressable onPress={() => setNotifModalOpen(false)} hitSlop={8}>
-                <Ionicons name="close" size={22} color={COLORS.text} />
+          <View style={[styles.sheetPanel, { paddingHorizontal: 18, paddingBottom: 24 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A' }}>Notifications</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {unreadNotifCount > 0 && (
+                  <Pressable
+                    disabled={markingAllRead}
+                    onPress={async () => {
+                      setMarkingAllRead(true);
+                      try {
+                        await customerHttpClient.patch('/notifications/read-all');
+                        await refetchNotifs();
+                      } finally {
+                        setMarkingAllRead(false);
+                      }
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      backgroundColor: '#EEF2FF',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#4F46E5' }}>
+                      {markingAllRead ? 'Marking...' : 'Mark all read'}
+                    </Text>
+                  </Pressable>
+                )}
+                <Pressable onPress={() => setNotifModalOpen(false)} hitSlop={8}>
+                  <Ionicons name="close" size={22} color="#334155" />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* All / Unread Filter Pills */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+              <Pressable
+                onPress={() => setNotifFilter('ALL')}
+                style={{
+                  paddingHorizontal: 14,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: notifFilter === 'ALL' ? '#E2E8F0' : '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: notifFilter === 'ALL' ? '#CBD5E1' : '#E2E8F0',
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>All</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setNotifFilter('UNREAD')}
+                style={{
+                  paddingHorizontal: 14,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: notifFilter === 'UNREAD' ? '#E2E8F0' : '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: notifFilter === 'UNREAD' ? '#CBD5E1' : '#E2E8F0',
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155' }}>
+                  Unread ({unreadNotifCount})
+                </Text>
               </Pressable>
             </View>
-            <ScrollView style={{ maxHeight: 360 }}>
-              {notifications.length === 0 ? (
-                <Text style={styles.emptySheetTxt}>No notifications yet.</Text>
-              ) : (
-                notifications.map((n) => (
+
+            <ScrollView style={{ maxHeight: 390 }} showsVerticalScrollIndicator={false}>
+              {(() => {
+                const visibleNotifs =
+                  notifFilter === 'UNREAD'
+                    ? notifications.filter((n) => !n.isRead)
+                    : notifications;
+                if (visibleNotifs.length === 0) {
+                  return (
+                    <Text style={[styles.emptySheetTxt, { paddingVertical: 28 }]}>
+                      {notifFilter === 'UNREAD' ? 'No unread notifications.' : 'No notifications yet.'}
+                    </Text>
+                  );
+                }
+                return visibleNotifs.map((n) => (
                   <Pressable
                     key={n.id}
-                    style={[styles.notifItem, !n.isRead && styles.notifItemUnread]}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      paddingVertical: 12,
+                      paddingHorizontal: 10,
+                      borderRadius: 12,
+                      backgroundColor: !n.isRead ? '#F8FAFC' : '#FFFFFF',
+                      borderBottomWidth: 1,
+                      borderBottomColor: '#F1F5F9',
+                    }}
                     onPress={async () => {
                       if (!n.isRead) {
                         await customerApi.notifications.markRead(n.id);
@@ -873,11 +979,46 @@ export default function CustomerHomeScreen() {
                       }
                     }}
                   >
-                    <Text style={styles.notifTitle}>{n.title}</Text>
-                    <Text style={styles.notifBody}>{n.body}</Text>
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        backgroundColor: !n.isRead ? '#EEF2FF' : '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name={!n.isRead ? 'notifications' : 'notifications-outline'}
+                        size={19}
+                        color={!n.isRead ? '#4F46E5' : '#64748B'}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+                        {n.title}
+                      </Text>
+                      <Text style={{ fontSize: 12.5, color: '#475569', marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
+                        {n.body}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>
+                        {formatRelTime((n as { createdAt?: string }).createdAt)}
+                      </Text>
+                    </View>
+                    {!n.isRead && (
+                      <View
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: 4,
+                          backgroundColor: '#4F46E5',
+                        }}
+                      />
+                    )}
                   </Pressable>
-                ))
-              )}
+                ));
+              })()}
             </ScrollView>
           </View>
         </View>

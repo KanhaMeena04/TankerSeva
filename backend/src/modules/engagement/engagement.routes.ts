@@ -47,6 +47,22 @@ engagementRouter.get(
 );
 
 engagementRouter.patch(
+  '/notifications/read-all',
+  authenticate,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await NotificationModel.updateMany(
+        { userId: req.actor!.userId, isRead: false },
+        { $set: { isRead: true, readAt: new Date() } }
+      );
+      sendSuccess(res, { ok: true }, 'All notifications marked as read');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.patch(
   '/notifications/:id/read',
   authenticate,
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

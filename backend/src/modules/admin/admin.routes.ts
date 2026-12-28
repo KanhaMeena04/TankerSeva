@@ -2199,9 +2199,14 @@ adminRouter.get(
         BookingModel.find({ customerId: { $in: userIds } })
           .sort({ createdAt: -1 })
           .lean(),
-        CityModel.find({}, { _id: 1, name: 1 }).lean(),
+        CityModel.find({}, { _id: 1, name: 1, state: 1 }).lean(),
       ]);
-      const cityNameMap = new Map(cities.map((c) => [String(c._id), c.name]));
+      const cityInfoMap = new Map(
+        cities.map((c) => [
+          String(c._id),
+          [c.name, c.state].filter(Boolean).join(', '),
+        ])
+      );
 
       const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
       const userMap = new Map(users.map((u) => [String(u._id), u]));
@@ -2260,7 +2265,7 @@ adminRouter.get(
           referredUsers: referredUsersByReferrer.get(uid) ?? [],
           savedAddresses: (prof?.savedAddresses ?? []).map((addr) => ({
             ...addr,
-            cityName: addr.cityId ? cityNameMap.get(String(addr.cityId)) ?? '' : '',
+            cityName: addr.cityId ? cityInfoMap.get(String(addr.cityId)) ?? '' : '',
           })),
           totalBookings: userBookings.length,
           activeBookings,
