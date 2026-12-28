@@ -447,7 +447,7 @@ export default function CustomerHomeScreen() {
             </Pressable>
           </View>
 
-          <View style={[styles.actionsRow, { gap: 0, borderBottomWidth: 1, borderBottomColor: '#E6EEF5' }]}>
+          <View style={[styles.actionsRow, { gap: 0 }]}>
             <Pressable
               disabled={!isCityAvailable}
               style={[styles.actionCard, { borderRightWidth: 1, borderRightColor: '#E6EEF5' }]}
@@ -465,33 +465,17 @@ export default function CustomerHomeScreen() {
             <Pressable
               disabled={!isCityAvailable}
               style={styles.actionCard}
-              onPress={() => router.push('/subscriptions' as never)}
+              onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
             >
-              <View style={styles.actionIcon}>
-                <Ionicons name="ribbon-outline" size={20} color="#123456" />
+              <View style={[styles.actionIcon, { backgroundColor: '#FDF4D1' }]}>
+                <Ionicons name="flash-outline" size={20} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.actionTitle}>Water Plans</Text>
-                <Text style={styles.actionSub}>Daily, Weekly &amp; Monthly</Text>
+                <Text style={styles.actionTitle}>Quick Bid</Text>
+                <Text style={styles.actionSub}>Offer your price</Text>
               </View>
             </Pressable>
           </View>
-
-          {/* Rapido-style Quick Bid / Offer Your Price */}
-          <Pressable
-            disabled={!isCityAvailable}
-            style={[styles.actionCard, { paddingVertical: 12, paddingHorizontal: 14 }]}
-            onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: '#FDF4D1' }]}>
-              <Ionicons name="flash-outline" size={20} color="#123456" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
-              <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
-          </Pressable>
         </View>
 
         {/* Popular Picks Horizontal Cards */}
