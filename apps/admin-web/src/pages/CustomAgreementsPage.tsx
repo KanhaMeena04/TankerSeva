@@ -1,15 +1,20 @@
 import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   Check,
   CheckCircle2,
   FileText,
   Layers,
+  Loader2,
   Printer,
+  Send,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
-import { PageHeader } from '../components/AdminUi';
+import { PageHeader, StatusPill } from '../components/AdminUi';
+import { adminApi, adminHttpClient, adminTokenStorage, API_BASE_URL } from '../services/api';
 
 const B2B_TEMPLATE = `1. PARTIES & AGREEMENT DETAILS
 Service Provider: TankerSeva Operating Entity
@@ -44,14 +49,63 @@ Platform commission/fee and settlement cycle as configured in Admin Commercial P
 5. SIGNATURES & DECLARATION
 Supplier confirms all submitted documents are genuine and agrees to TankerSeva Partner terms.`;
 
+interface AgreementRow {
+  id: string;
+  templateType: 'B2B' | 'SUPPLIER' | 'SOCIETY' | 'BID';
+  targetType: 'GENERAL' | 'SOCIETY' | 'B2B_ENQUIRY' | 'SUPPLIER' | 'BID';
+  targetId?: string;
+  targetLabel?: string;
+  title: string;
+  partyName: string;
+  partyPhone: string;
+  effectiveDate: string;
+  body: string;
+  attachmentUrl?: string;
+}
+
 export function CustomAgreementsPage() {
-  const [templateType, setTemplateType] = useState<'B2B' | 'SUPPLIER'>('B2B');
+  const queryClient = useQueryClient();
+  const [templateType, setTemplateType] = useState<'B2B' | 'SUPPLIER' | 'SOCIETY' | 'BID'>('B2B');
+  const [targetType, setTargetType] = useState<'GENERAL' | 'SOCIETY' | 'B2B_ENQUIRY' | 'SUPPLIER' | 'BID'>('SOCIETY');
+  const [targetId, setTargetId] = useState('');
   const [title, setTitle] = useState('TANKERSEVA B2B BULK WATER SUPPLY SERVICE AGREEMENT');
   const [partyName, setPartyName] = useState('');
   const [partyPhone, setPartyPhone] = useState('');
   const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().slice(0, 10));
   const [body, setBody] = useState(B2B_TEMPLATE);
+  const [attachmentUrl, setAttachmentUrl] = useState('');
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const { data: agreementsRes } = useQuery({
+    queryKey: ['admin-custom-agreements'],
+    queryFn: () => adminHttpClient.get<AgreementRow[]>('/admin/agreements'),
+  });
+  const agreements = agreementsRes?.data ?? [];
+
+  const { data: societiesRes } = useQuery({
+    queryKey: ['admin-society-plans-for-agreement'],
+    queryFn: () => adminApi.admin.listSocietyPlans(),
+  });
+  const societies = societiesRes?.data ?? [];
+
+  const { data: b2bRes } = useQuery({
+    queryKey: ['admin-b2b-for-agreement'],
+    queryFn: () => adminHttpClient.get<Array<{ id: string; enquiryCode: string; businessName: string; mobile: string }>>('/b2b/admin/enquiries'),
+  });
+  const b2bList = b2bRes?.data ?? [];
+
+  const { data: suppliersRes } = useQuery({
+    queryKey: ['admin-suppliers-for-agreement'],
+    queryFn: () => adminApi.admin.listSuppliers(),
+  });
+  const suppliers = suppliersRes?.data?.items ?? [];
 
   const switchTemplate = (type: 'B2B' | 'SUPPLIER') => {
     setTemplateType(type);
@@ -63,6 +117,81 @@ export function CustomAgreementsPage() {
       setBody(SUPPLIER_TEMPLATE);
     }
   };
+
+  const getTargetLabel = () => {
+    if (!targetId) return 'General Template';
+    if (targetType === 'SOCIETY') {
+      const s = societies.find((x) => x.id === targetId);
+      return s ? `Society: ${s.societyName}` : targetId;
+    }
+    if (targetType === 'B2B_ENQUIRY') {
+      const b = b2bList.find((x) => x.id === targetId);
+      return b ? `B2B: ${b.businessName} (${b.enquiryCode})` : targetId;
+    }
+    if (targetType === 'SUPPLIER') {
+      const sp = suppliers.find((x) => x.id === targetId);
+      return sp ? `Supplier: ${sp.businessName}` : targetId;
+    }
+    return targetId;
+  };
+
+  const handleUploadPdf = async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'agreements');
+      const token = await adminTokenStorage.getAccessToken();
+      const res = await fetch(`${API_BASE_URL}/uploads`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      const json = (await res.json()) as { data?: { url?: string; signedDownloadPath?: string } };
+      if (!res.ok || !json.data) throw new Error('Upload failed');
+      const raw = json.data.url || json.data.signedDownloadPath || '';
+      const resolved =
+        raw && !/^https?:\/\//i.test(raw) ? `${API_BASE_URL.replace(/\/api\/v1$/, '')}${raw}` : raw;
+      setAttachmentUrl(resolved);
+      setUploadedFileName(file.name);
+      showToast(`Uploaded: ${file.name}`);
+    } catch {
+      showToast('Failed to upload PDF');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const saveAgreementMutation = useMutation({
+    mutationFn: () =>
+      adminHttpClient.post('/admin/agreements', {
+        templateType,
+        targetType,
+        targetId: targetId || undefined,
+        targetLabel: getTargetLabel(),
+        title: title.trim(),
+        partyName: partyName.trim(),
+        partyPhone: partyPhone.trim(),
+        effectiveDate,
+        body,
+        attachmentUrl: attachmentUrl || undefined,
+      }),
+    onSuccess: () => {
+      showToast('Agreement saved & sent successfully!');
+      void queryClient.invalidateQueries({ queryKey: ['admin-custom-agreements'] });
+    },
+    onError: (err) => {
+      showToast(`Error: ${(err as { message?: string })?.message || 'Failed to save agreement'}`);
+    },
+  });
+
+  const deleteAgreementMutation = useMutation({
+    mutationFn: (id: string) => adminHttpClient.delete(`/admin/agreements/${id}`),
+    onSuccess: () => {
+      showToast('Agreement deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['admin-custom-agreements'] });
+    },
+  });
 
   const handlePrintPdf = () => {
     const w = window.open('', '_blank', 'width=850,height=700');
@@ -77,7 +206,7 @@ export function CustomAgreementsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Custom Agreements"
-        subtitle="Create, customize, print/export PDF, or upload signed B2B & supplier agreements."
+        subtitle="Create, customize, assign to Society / Supplier / B2B / Bid, and send agreements live to App & Website."
         icon={FileText}
         breadcrumb="Custom Agreements"
         actions={
@@ -92,6 +221,12 @@ export function CustomAgreementsPage() {
         }
       />
 
+      {toast && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#064E3B]">
+          {toast}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -103,7 +238,7 @@ export function CustomAgreementsPage() {
           }`}
         >
           <Building2 className="h-4 w-4" />
-          B2B Bulk Supply Agreement
+          B2B / Society Agreement
         </button>
         <button
           type="button"
@@ -126,7 +261,87 @@ export function CustomAgreementsPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DFF6EA] text-[#059669]">
               <FileText className="h-4 w-4" />
             </div>
-            <h2 className="text-sm font-extrabold text-[#0F172A]">Create / Edit Agreement</h2>
+            <h2 className="text-sm font-extrabold text-[#0F172A]">Create, Assign &amp; Send Agreement</h2>
+          </div>
+
+          <div className="grid gap-3 rounded-xl border border-[#CBEAD9] bg-[#F4FBF7] p-3.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#064E3B]">
+                Assign / Send To *
+              </label>
+              <select
+                value={targetType}
+                onChange={(e) => {
+                  setTargetType(e.target.value as typeof targetType);
+                  setTargetId('');
+                }}
+                className="w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs font-semibold"
+              >
+                <option value="SOCIETY">Society Plan Request</option>
+                <option value="SUPPLIER">Supplier / Fleet Partner</option>
+                <option value="B2B_ENQUIRY">B2B / Enterprise Enquiry</option>
+                <option value="BID">Quick Bid / Auction</option>
+                <option value="GENERAL">General Agreement</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#064E3B]">
+                Select Specific Society / Supplier / Enquiry
+              </label>
+              <select
+                value={targetId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setTargetId(id);
+                  if (targetType === 'SOCIETY') {
+                    const s = societies.find((x) => x.id === id);
+                    if (s) {
+                      setPartyName(s.societyName);
+                      setPartyPhone(
+                        (s as unknown as { authorisedPersonMobile?: string; siteContactMobile?: string })
+                          .authorisedPersonMobile ||
+                          (s as unknown as { siteContactMobile?: string }).siteContactMobile ||
+                          ''
+                      );
+                    }
+                  } else if (targetType === 'SUPPLIER') {
+                    const sp = suppliers.find((x) => x.id === id);
+                    if (sp) {
+                      setPartyName(sp.businessName);
+                      setPartyPhone(sp.ownerName || '');
+                    }
+                  } else if (targetType === 'B2B_ENQUIRY') {
+                    const b = b2bList.find((x) => x.id === id);
+                    if (b) {
+                      setPartyName(b.businessName);
+                      setPartyPhone(b.mobile || '');
+                    }
+                  }
+                }}
+                disabled={targetType === 'GENERAL'}
+                className="w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-2 text-xs"
+              >
+                <option value="">-- Select Target --</option>
+                {targetType === 'SOCIETY' &&
+                  societies.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.societyName} ({s.status})
+                    </option>
+                  ))}
+                {targetType === 'SUPPLIER' &&
+                  suppliers.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.businessName} — {sp.ownerName}
+                    </option>
+                  ))}
+                {targetType === 'B2B_ENQUIRY' &&
+                  b2bList.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.enquiryCode} — {b.businessName}
+                    </option>
+                  ))}
+              </select>
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
@@ -138,7 +353,7 @@ export function CustomAgreementsPage() {
                 type="text"
                 value={partyName}
                 onChange={(e) => setPartyName(e.target.value)}
-                placeholder="ABC Constructions Pvt. Ltd."
+                placeholder="Party or Society Name"
                 className="w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
@@ -184,128 +399,125 @@ export function CustomAgreementsPage() {
               Agreement Clauses (Fully Customizable) *
             </label>
             <textarea
-              rows={13}
+              rows={10}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="w-full rounded-xl p-3.5 font-mono text-xs leading-relaxed"
+              className="w-full rounded-xl px-3 py-2.5 font-mono text-xs leading-relaxed"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF3F0] pt-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#064E3B] px-3.5 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-[#EAFBF1]">
-                <Upload className="h-3.5 w-3.5" />
-                Upload Signed Agreement PDF
-                <input
-                  type="file"
-                  accept="application/pdf,image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) setUploadedFileName(file.name);
-                  }}
-                />
-              </label>
-              {uploadedFileName && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
-                  <CheckCircle2 className="h-3 w-3" /> {uploadedFileName}
-                </span>
-              )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF3F0] pt-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DCE6E2] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              {uploadedFileName ? `Uploaded: ${uploadedFileName}` : 'Upload Signed Agreement PDF'}
+              <input
+                type="file"
+                accept="application/pdf,image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleUploadPdf(file);
+                }}
+              />
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2 text-xs font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Export PDF
+              </button>
+              <button
+                type="button"
+                disabled={saveAgreementMutation.isPending}
+                onClick={() => saveAgreementMutation.mutate()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#053E2F]"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {saveAgreementMutation.isPending ? 'Sending...' : 'Save & Send Agreement'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handlePrintPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#053E2F]"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Export / Print Agreement PDF
-            </button>
           </div>
         </div>
 
-        {/* Right Templates & Checklist */}
-        <div className="space-y-5 lg:col-span-4">
-          <div className="space-y-3 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DFF6EA] text-[#059669]">
-                <Layers className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0F172A]">Agreement Templates</h3>
-                <p className="text-[11px] text-slate-500">
-                  Use pre-defined templates and customize as needed.
-                </p>
-              </div>
+        {/* Right Sidebar */}
+        <div className="space-y-4 lg:col-span-4">
+          <div className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card">
+            <div className="mb-3 flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[#059669]" />
+              <h3 className="text-sm font-extrabold text-[#0F172A]">Agreement Templates</h3>
             </div>
-
-            <button
-              type="button"
-              onClick={() => switchTemplate('B2B')}
-              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
-                templateType === 'B2B'
-                  ? 'border-[#86EFAC] bg-[#EAFBF1]'
-                  : 'border-[#E2EAE6] bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-start gap-2.5">
-                <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => switchTemplate('B2B')}
+                className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${
+                  templateType === 'B2B'
+                    ? 'border-[#059669] bg-[#EAFBF1]'
+                    : 'border-[#DCE6E2] hover:bg-slate-50'
+                }`}
+              >
                 <div>
                   <div className="text-xs font-bold text-[#0F172A]">B2B Bulk Supply Agreement</div>
-                  <div className="text-[11px] text-slate-500">
-                    For construction, industrial and bulk supply clients
-                  </div>
+                  <div className="text-[11px] text-slate-500">For societies, hospitals &amp; industrial clients</div>
                 </div>
-              </div>
-              {templateType === 'B2B' && (
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white">
-                  <Check className="h-3 w-3" />
-                </div>
-              )}
-            </button>
+                {templateType === 'B2B' && <Check className="h-4 w-4 text-[#059669]" />}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => switchTemplate('SUPPLIER')}
-              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
-                templateType === 'SUPPLIER'
-                  ? 'border-[#86EFAC] bg-[#EAFBF1]'
-                  : 'border-[#E2EAE6] bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-start gap-2.5">
-                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+              <button
+                type="button"
+                onClick={() => switchTemplate('SUPPLIER')}
+                className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${
+                  templateType === 'SUPPLIER'
+                    ? 'border-[#059669] bg-[#EAFBF1]'
+                    : 'border-[#DCE6E2] hover:bg-slate-50'
+                }`}
+              >
                 <div>
-                  <div className="text-xs font-bold text-[#0F172A]">
-                    Supplier / Partner Agreement
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    For tanker suppliers, fleet owners and service partners
-                  </div>
+                  <div className="text-xs font-bold text-[#0F172A]">Supplier / Partner Agreement</div>
+                  <div className="text-[11px] text-slate-500">For tanker suppliers &amp; fleet owners</div>
                 </div>
-              </div>
-              {templateType === 'SUPPLIER' && (
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-white">
-                  <Check className="h-3 w-3" />
-                </div>
-              )}
-            </button>
+                {templateType === 'SUPPLIER' && <Check className="h-4 w-4 text-[#059669]" />}
+              </button>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAFBF1] to-[#DFF6EA] p-5">
-            <h3 className="text-sm font-extrabold text-[#0F172A]">Standardize Your Agreements</h3>
-            <ul className="mt-3 space-y-2 text-xs font-medium text-[#065F46]">
-              {[
-                'Customizable legal templates',
-                'Export / Print as PDF',
-                'Upload signed agreements',
-                'Consistent TankerSeva terms',
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+          <div className="rounded-2xl border border-[#CBEAD9] bg-[#F4FBF7] p-5">
+            <h3 className="text-xs font-extrabold text-[#064E3B]">Saved &amp; Sent Agreements ({agreements.length})</h3>
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+              {agreements.length === 0 ? (
+                <p className="text-[11px] text-slate-500">No agreements saved yet.</p>
+              ) : (
+                agreements.map((ag) => (
+                  <div
+                    key={ag.id}
+                    className="flex items-start justify-between gap-2 rounded-xl border border-[#DCE6E2] bg-white p-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-[#0F172A]">{ag.title}</div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <StatusPill label={ag.targetLabel || ag.targetType} tone="green" />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteAgreementMutation.mutate(ag.id)}
+                      className="rounded-lg bg-rose-50 p-1 text-rose-600 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="mt-3 space-y-1 text-[11px] text-slate-600">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" /> Syncs directly to Society / Supplier / Bid
+              </div>
+            </div>
           </div>
         </div>
       </div>

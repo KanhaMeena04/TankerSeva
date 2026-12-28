@@ -309,6 +309,46 @@ b2bRouter.post(
   }
 );
 
+b2bRouter.post(
+  '/admin/enquiries/:enquiryId/push-to-bid',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(
+    z.object({
+      agreementTitle: z.string().optional(),
+      agreementPdfUrl: z.string().optional(),
+      basePriceMinor: z.number().int().min(100).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const enquiry = await B2BEnquiryModel.findById(String(req.params.enquiryId));
+      if (!enquiry) throw new NotFoundError('B2BEnquiry');
+      const updated = await B2BEnquiryModel.findByIdAndUpdate(
+        enquiry._id,
+        {
+          $set: {
+            status: 'QUOTED',
+            pushedToQuickBid: true,
+            quickBidAgreementTitle: req.body.agreementTitle || 'B2B Quick Bid Agreement',
+            quickBidAgreementPdfUrl: req.body.agreementPdfUrl || undefined,
+            quickBidBasePriceMinor: req.body.basePriceMinor || 0,
+            pushedToQuickBidAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      sendSuccess(
+        res,
+        { ...updated?.toObject(), id: String(enquiry._id) },
+        'B2B enquiry pushed to Quick Bid auction with agreement'
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Admin B2B Management
 b2bRouter.get(
   '/admin/enquiries',
@@ -535,6 +575,46 @@ b2bRouter.post(
         contract.detailsUnlocked
           ? 'Advance payment received. Contract details unlocked!'
           : 'Partial advance recorded.'
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+b2bRouter.post(
+  '/admin/enquiries/:enquiryId/push-to-bid',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(
+    z.object({
+      agreementTitle: z.string().optional(),
+      agreementPdfUrl: z.string().optional(),
+      basePriceMinor: z.number().int().min(100).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const enquiry = await B2BEnquiryModel.findById(String(req.params.enquiryId));
+      if (!enquiry) throw new NotFoundError('B2BEnquiry');
+      const updated = await B2BEnquiryModel.findByIdAndUpdate(
+        enquiry._id,
+        {
+          $set: {
+            status: 'QUOTED',
+            pushedToQuickBid: true,
+            quickBidAgreementTitle: req.body.agreementTitle || 'B2B Quick Bid Agreement',
+            quickBidAgreementPdfUrl: req.body.agreementPdfUrl || undefined,
+            quickBidBasePriceMinor: req.body.basePriceMinor || 0,
+            pushedToQuickBidAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      sendSuccess(
+        res,
+        { ...updated?.toObject(), id: String(enquiry._id) },
+        'B2B enquiry pushed to Quick Bid auction with agreement'
       );
     } catch (err) {
       next(err);

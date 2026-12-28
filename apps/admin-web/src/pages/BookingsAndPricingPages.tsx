@@ -27,6 +27,7 @@ import { formatCurrencyMinor, type BookingDTO } from '@tankerseva/shared-types';
 import { HeroBanner, PageHeader, StatCard, StatusPill, type PillTone } from '../components/AdminUi';
 import { BookingDetailDrawer } from '../components/BookingDetailDrawer';
 import { DataTable } from '../components/DataTable';
+import { ImageUploadField } from '../components/ImageUploadField';
 import { adminApi, API_BASE_URL, adminTokenStorage } from '../services/api';
 
 function bookingStatusTone(status: string): PillTone {
@@ -342,15 +343,15 @@ export function PricingPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [deliveryTimeLabel, setDeliveryTimeLabel] = useState('30 - 45 mins');
   const [supportsHalfTanker, setSupportsHalfTanker] = useState(true);
-  const [basePriceInr, setBasePriceInr] = useState('1450');
-  const [halfPriceInr, setHalfPriceInr] = useState('900');
-  const [deliveryChargeInr, setDeliveryChargeInr] = useState('0');
-  const [perKmInr, setPerKmInr] = useState('35');
-  const [freeKm, setFreeKm] = useState('5');
-  const [platformFeeInr, setPlatformFeeInr] = useState('50');
-  const [otherChargesInr, setOtherChargesInr] = useState('0');
+  const [basePriceInr, setBasePriceInr] = useState('');
+  const [halfPriceInr, setHalfPriceInr] = useState('');
+  const [deliveryChargeInr, setDeliveryChargeInr] = useState('');
+  const [perKmInr, setPerKmInr] = useState('');
+  const [freeKm, setFreeKm] = useState('');
+  const [platformFeeInr, setPlatformFeeInr] = useState('');
+  const [otherChargesInr, setOtherChargesInr] = useState('');
   const [peakMultiplier, setPeakMultiplier] = useState('1');
-  const [peakHourChargeInr, setPeakHourChargeInr] = useState('0');
+  const [peakHourChargeInr, setPeakHourChargeInr] = useState('');
   const [peakHoursLabel, setPeakHoursLabel] = useState('7 AM – 10 AM & 6 PM – 9 PM');
   const [isPeakHoursActive, setIsPeakHoursActive] = useState(false);
   const [sortOrder, setSortOrder] = useState('1');
@@ -387,15 +388,15 @@ export function PricingPage() {
     setImageUrl('');
     setDeliveryTimeLabel('30 - 45 mins');
     setSupportsHalfTanker(true);
-    setBasePriceInr('1450');
-    setHalfPriceInr('900');
-    setDeliveryChargeInr('0');
-    setPerKmInr('35');
-    setFreeKm('5');
-    setPlatformFeeInr('50');
-    setOtherChargesInr('0');
+    setBasePriceInr('');
+    setHalfPriceInr('');
+    setDeliveryChargeInr('');
+    setPerKmInr('');
+    setFreeKm('');
+    setPlatformFeeInr('');
+    setOtherChargesInr('');
     setPeakMultiplier('1');
-    setPeakHourChargeInr('0');
+    setPeakHourChargeInr('');
     setPeakHoursLabel('7 AM – 10 AM & 6 PM – 9 PM');
     setIsPeakHoursActive(false);
     setSortOrder('1');
@@ -888,15 +889,12 @@ export function PricingPage() {
               className="w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Tanker Card Image URL
-            </label>
-            <input
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="Tanker Card Image (Upload from computer or paste URL)"
               value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full rounded-xl px-3 py-2 text-xs"
+              onChange={setImageUrl}
+              folder="pricing"
             />
           </div>
 

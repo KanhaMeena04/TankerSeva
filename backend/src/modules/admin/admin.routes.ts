@@ -52,6 +52,7 @@ import { dispatchNotification } from '../notifications/notification.service.js';
 import { CityModel } from '../cities/city.model.js';
 import { CmsContentModel } from '../cms/cmsContent.model.js';
 import { CouponModel } from '../coupons/coupon.model.js';
+import { CustomAgreementModel } from './customAgreement.model.js';
 import { CashCollectionModel } from '../payments/cashCollection.model.js';
 import { PaymentTransactionModel } from '../payments/paymentTransaction.model.js';
 import { RefundModel } from '../refunds/refund.model.js';
@@ -1511,6 +1512,73 @@ adminRouter.patch(
       );
       if (!updated) throw new NotFoundError('Coupon');
       sendSuccess(res, { ...updated.toObject(), id: String(updated._id) }, 'Coupon updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.delete(
+  '/coupons/:couponId',
+  requireAdminPermissions(PERMISSIONS.PRICING_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const deleted = await CouponModel.findByIdAndDelete(String(req.params.couponId));
+      if (!deleted) throw new NotFoundError('Coupon');
+      sendSuccess(res, { deletedId: String(req.params.couponId) }, 'Coupon deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.get(
+  '/agreements',
+  requireAdminPermissions(PERMISSIONS.CMS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const items = await CustomAgreementModel.find().sort({ createdAt: -1 }).limit(100).lean();
+      sendSuccess(res, items.map((a) => ({ ...a, id: String(a._id) })));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/agreements',
+  requireAdminPermissions(PERMISSIONS.CMS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const created = await CustomAgreementModel.create({
+        ...req.body,
+        createdBy: req.actor?.userId,
+      });
+      // If assigned to a Society Plan Request, attach agreement URL/details onto it
+      if (req.body?.targetType === 'SOCIETY' && req.body?.targetId) {
+        const { SocietyPlanRequestModel } = await import('../societies/societyPlanRequest.model.js');
+        await SocietyPlanRequestModel.findByIdAndUpdate(String(req.body.targetId), {
+          $set: {
+            agreementTitle: req.body.title,
+            agreementBody: req.body.body,
+            agreementUrl: req.body.attachmentUrl || undefined,
+          },
+        }).catch(() => undefined);
+      }
+      sendSuccess(res, { ...created.toObject(), id: String(created._id) }, 'Agreement saved & assigned', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.delete(
+  '/agreements/:id',
+  requireAdminPermissions(PERMISSIONS.CMS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await CustomAgreementModel.findByIdAndDelete(String(req.params.id));
+      sendSuccess(res, { deletedId: String(req.params.id) }, 'Agreement deleted');
     } catch (err) {
       next(err);
     }

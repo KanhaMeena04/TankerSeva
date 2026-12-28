@@ -7,6 +7,7 @@ export interface ICmsContent extends Document {
   subtitle?: string;
   body: string;
   imageUrl?: string;
+  targetPlatform?: 'BOTH' | 'CUSTOMER_APP' | 'CUSTOMER_WEB';
   cityIds: mongoose.Types.ObjectId[];
   language: 'en' | 'hi';
   sortOrder: number;
@@ -26,6 +27,7 @@ const cmsContentSchema = new Schema<ICmsContent>(
     subtitle: { type: String },
     body: { type: String, required: true },
     imageUrl: { type: String },
+    targetPlatform: { type: String, enum: ['BOTH', 'CUSTOMER_APP', 'CUSTOMER_WEB'], default: 'BOTH' },
     cityIds: [{ type: Schema.Types.ObjectId, ref: 'City' }],
     language: { type: String, enum: ['en', 'hi'], default: 'en' },
     sortOrder: { type: Number, default: 0 },

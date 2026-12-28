@@ -74,6 +74,21 @@ subscriptionRouter.patch(
   }
 );
 
+subscriptionRouter.delete(
+  '/plans/:id',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const deleted = await SubscriptionPlanModel.findByIdAndDelete(req.params.id);
+      if (!deleted) throw new NotFoundError('SubscriptionPlan');
+      sendSuccess(res, { deletedId: String(req.params.id) }, 'Supplier plan deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 subscriptionRouter.post(
   '/subscribe',
   authenticate,

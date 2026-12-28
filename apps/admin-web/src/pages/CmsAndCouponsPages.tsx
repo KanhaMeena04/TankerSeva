@@ -17,7 +17,8 @@ import {
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
 import { DataTable } from '../components/DataTable';
-import { adminApi } from '../services/api';
+import { ImageUploadField } from '../components/ImageUploadField';
+import { adminApi, adminHttpClient } from '../services/api';
 
 interface CmsRow {
   id: string;
@@ -27,6 +28,7 @@ interface CmsRow {
   subtitle?: string;
   body: string;
   imageUrl?: string;
+  targetPlatform?: 'BOTH' | 'CUSTOMER_APP' | 'CUSTOMER_WEB';
   language: 'en' | 'hi';
   sortOrder: number;
   isActive: boolean;
@@ -40,8 +42,11 @@ export function CmsManagerPage() {
   const [subtitle, setSubtitle] = useState('');
   const [body, setBody] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [targetPlatform, setTargetPlatform] = useState<'BOTH' | 'CUSTOMER_APP' | 'CUSTOMER_WEB'>('BOTH');
+  const [platformTab, setPlatformTab] = useState<'ALL' | 'CUSTOMER_APP' | 'CUSTOMER_WEB'>('ALL');
   const [language, setLanguage] = useState<'en' | 'hi'>('en');
   const [sortOrder, setSortOrder] = useState('1');
+  const [cmsToast, setCmsToast] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ['admin-cms'],
@@ -57,17 +62,25 @@ export function CmsManagerPage() {
         subtitle: subtitle || undefined,
         body,
         imageUrl: imageUrl || undefined,
+        targetPlatform,
         language,
         sortOrder: Number(sortOrder) || 0,
         isActive: true,
-      }),
+      } as Parameters<typeof adminApi.admin.saveCms>[0]),
     onSuccess: () => {
       setSlug('');
       setTitle('');
       setSubtitle('');
       setBody('');
       setImageUrl('');
+      setTargetPlatform('BOTH');
+      setCmsToast('Banner / CMS content published!');
+      setTimeout(() => setCmsToast(null), 3500);
       void queryClient.invalidateQueries({ queryKey: ['admin-cms'] });
+    },
+    onError: (err) => {
+      setCmsToast(`Error: ${(err as { message?: string })?.message || 'Failed to save CMS'}`);
+      setTimeout(() => setCmsToast(null), 4000);
     },
   });
 
@@ -97,11 +110,17 @@ export function CmsManagerPage() {
         breadcrumb="Banners & CMS"
       />
 
+      {cmsToast && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#064E3B]">
+          {cmsToast}
+        </div>
+      )}
+
       <form
         onSubmit={handleSubmit}
         className="space-y-3 rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
           <select
             value={type}
             onChange={(e) => setType(e.target.value as CmsRow['type'])}
@@ -111,6 +130,17 @@ export function CmsManagerPage() {
             <option value="HOMEPAGE_SECTION">Homepage Section</option>
             <option value="FAQ">FAQ Item</option>
             <option value="POLICY">Policy Page (terms/privacy/refund)</option>
+          </select>
+          <select
+            value={targetPlatform}
+            onChange={(e) =>
+              setTargetPlatform(e.target.value as 'BOTH' | 'CUSTOMER_APP' | 'CUSTOMER_WEB')
+            }
+            className="rounded-xl px-3 py-2 text-xs font-semibold"
+          >
+            <option value="BOTH">App &amp; Website (Both)</option>
+            <option value="CUSTOMER_APP">Customer App Only</option>
+            <option value="CUSTOMER_WEB">Customer Website Only</option>
           </select>
           <input
             required
@@ -136,10 +166,10 @@ export function CmsManagerPage() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input
             required
-            placeholder="Title / Question"
+            placeholder="Title / Question *"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
@@ -150,13 +180,14 @@ export function CmsManagerPage() {
             onChange={(e) => setSubtitle(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
           />
-          <input
-            placeholder="Banner Image URL (optional)"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            className="rounded-xl px-3 py-2 text-xs"
-          />
         </div>
+
+        <ImageUploadField
+          label="Banner / Section Image (Upload from computer or paste URL)"
+          value={imageUrl}
+          onChange={setImageUrl}
+          folder="banners"
+        />
 
         <textarea
           required
@@ -172,29 +203,68 @@ export function CmsManagerPage() {
           disabled={saveMutation.isPending}
           className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#053E2F]"
         >
-          Save / Publish CMS Content
+          {saveMutation.isPending ? 'Publishing...' : 'Save / Publish CMS Content'}
         </button>
       </form>
 
+      <div className="flex flex-wrap gap-2">
+        {(['ALL', 'CUSTOMER_APP', 'CUSTOMER_WEB'] as const).map((pt) => (
+          <button
+            key={pt}
+            type="button"
+            onClick={() => setPlatformTab(pt)}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold ${
+              platformTab === pt
+                ? 'bg-[#064E3B] text-white'
+                : 'border border-[#DCE6E2] bg-white text-slate-600'
+            }`}
+          >
+            {pt === 'ALL' ? 'All Platforms' : pt === 'CUSTOMER_APP' ? 'Customer App' : 'Customer Website'}
+          </button>
+        ))}
+      </div>
+
       <div className="space-y-3">
-        {rows.map((row) => (
+        {rows
+          .filter((r) =>
+            platformTab === 'ALL'
+              ? true
+              : (r.targetPlatform || 'BOTH') === platformTab || (r.targetPlatform || 'BOTH') === 'BOTH'
+          )
+          .map((row) => (
           <div
             key={row.id}
             className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#E2EAE6] bg-white p-4 shadow-card"
           >
-            <div className="max-w-2xl space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#15803D]">
-                  {row.type}
-                </span>
-                <span className="font-mono text-xs text-slate-400">{row.slug}</span>
-                <span className="text-xs text-slate-400">({row.language})</span>
-              </div>
-              <div className="font-bold text-[#0F172A]">{row.title}</div>
-              {row.subtitle && (
-                <div className="text-xs font-semibold text-[#059669]">{row.subtitle}</div>
+            <div className="flex max-w-2xl items-start gap-3">
+              {row.imageUrl && (
+                <img
+                  src={row.imageUrl}
+                  alt={row.title}
+                  className="h-16 w-24 shrink-0 rounded-xl border border-slate-200 object-cover"
+                />
               )}
-              <p className="whitespace-pre-line text-xs text-slate-600">{row.body}</p>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#15803D]">
+                    {row.type}
+                  </span>
+                  <span className="rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[10px] font-bold text-[#0369A1]">
+                    {row.targetPlatform === 'CUSTOMER_APP'
+                      ? 'App Only'
+                      : row.targetPlatform === 'CUSTOMER_WEB'
+                        ? 'Website Only'
+                        : 'App & Web'}
+                  </span>
+                  <span className="font-mono text-xs text-slate-400">{row.slug}</span>
+                  <span className="text-xs text-slate-400">({row.language})</span>
+                </div>
+                <div className="font-bold text-[#0F172A]">{row.title}</div>
+                {row.subtitle && (
+                  <div className="text-xs font-semibold text-[#059669]">{row.subtitle}</div>
+                )}
+                <p className="whitespace-pre-line text-xs text-slate-600">{row.body}</p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -216,6 +286,7 @@ export function CmsManagerPage() {
                   setSubtitle(row.subtitle ?? '');
                   setBody(row.body);
                   setImageUrl(row.imageUrl ?? '');
+                  setTargetPlatform(row.targetPlatform ?? 'BOTH');
                   setLanguage(row.language);
                   setSortOrder(String(row.sortOrder));
                 }}
@@ -257,8 +328,9 @@ export function CouponsManagerPage() {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [discountType, setDiscountType] = useState<'PERCENT' | 'FLAT_MINOR'>('FLAT_MINOR');
-  const [discountValue, setDiscountValue] = useState('100');
-  const [minOrderInr, setMinOrderInr] = useState('500');
+  const [discountValue, setDiscountValue] = useState('');
+  const [minOrderInr, setMinOrderInr] = useState('');
+  const [couponToast, setCouponToast] = useState<string | null>(null);
   const [validUntil, setValidUntil] = useState(
     new Date(Date.now() + 30 * 86400 * 1000).toISOString().slice(0, 10)
   );
@@ -285,6 +357,23 @@ export function CouponsManagerPage() {
     onSuccess: () => {
       setCode('');
       setTitle('');
+      setDiscountValue('');
+      setMinOrderInr('');
+      setCouponToast('Coupon created!');
+      setTimeout(() => setCouponToast(null), 3000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-coupons'] });
+    },
+    onError: (err) => {
+      setCouponToast(`Error: ${(err as { message?: string })?.message || 'Failed to create coupon'}`);
+      setTimeout(() => setCouponToast(null), 4000);
+    },
+  });
+
+  const deleteCouponMutation = useMutation({
+    mutationFn: (id: string) => adminHttpClient.delete(`/admin/coupons/${id}`),
+    onSuccess: () => {
+      setCouponToast('Coupon deleted.');
+      setTimeout(() => setCouponToast(null), 3000);
       void queryClient.invalidateQueries({ queryKey: ['admin-coupons'] });
     },
   });
@@ -391,13 +480,23 @@ export function CouponsManagerPage() {
     {
       header: 'Actions',
       cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => toggleMutation.mutate(row.original)}
-          className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          {row.original.isActive ? 'Disable' : 'Enable'}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => toggleMutation.mutate(row.original)}
+            className="rounded-lg border border-[#DCE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {row.original.isActive ? 'Disable' : 'Enable'}
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteCouponMutation.mutate(row.original.id)}
+            className="rounded-lg bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+            title="Delete Coupon"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
       ),
     },
   ];
@@ -415,6 +514,12 @@ export function CouponsManagerPage() {
         icon={Tag}
         breadcrumb="Coupons & Offers"
       />
+
+      {couponToast && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#064E3B]">
+          {couponToast}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Coupons" value={coupons.length} tone="green" icon={Ticket} />

@@ -80,9 +80,11 @@ export function SuppliersPage() {
   const [businessAddress, setBusinessAddress] = useState('');
   const [cityId, setCityId] = useState('');
   const [zoneId, setZoneId] = useState('');
-  const [panNumber, setPanNumber] = useState('ABCDE1234F');
-  const [accountNumber, setAccountNumber] = useState('50100012345678');
-  const [ifscCode, setIfscCode] = useState('HDFC0001234');
+  const [panNumber, setPanNumber] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [ifscCode, setIfscCode] = useState('');
+  const [supplierType, setSupplierType] = useState<'INDIVIDUAL' | 'FLEET'>('INDIVIDUAL');
   const [loginPin, setLoginPin] = useState('');
 
   useEffect(() => {
@@ -152,34 +154,64 @@ export function SuppliersPage() {
   const manualCreateMutation = useMutation({
     mutationFn: async () => {
       const targetCity = cities.find((c) => c.id === cityId) ?? cities[0];
+      if (!targetCity) {
+        throw new Error('Please add at least one City in Cities & Zones first.');
+      }
       const targetZone = zones.find((z) => z.id === zoneId) ?? zones[0];
+      const cleanDigits = mobile.replace(/\D/g, '');
+      const resolvedPin =
+        loginPin.trim().length === 4
+          ? loginPin.trim()
+          : cleanDigits.length >= 4
+            ? cleanDigits.slice(-4)
+            : '1234';
       const res = await adminApi.admin.createSupplierManual({
-        ownerName,
-        mobile,
-        businessName,
-        businessAddress,
+        ownerName: ownerName.trim(),
+        mobile: mobile.trim(),
+        businessName: businessName.trim(),
+        businessAddress: businessAddress.trim(),
+        supplierType,
         cityId: targetCity.id,
         zoneIds: targetZone ? [targetZone.id] : [],
         serviceLocation: targetCity.center,
-        panNumber: panNumber.toUpperCase(),
-        loginPin: loginPin.trim() || undefined,
+        panNumber: panNumber.trim().toUpperCase(),
+        loginPin: resolvedPin,
         bankDetails: {
-          accountHolderName: ownerName,
-          bankName: 'HDFC Bank',
-          accountNumber,
-          ifscCode: ifscCode.toUpperCase(),
+          accountHolderName: ownerName.trim(),
+          bankName: bankName.trim() || 'Bank Account',
+          accountNumber: accountNumber.trim(),
+          ifscCode: ifscCode.trim().toUpperCase(),
         },
         autoApprove: true,
-      } as Parameters<typeof adminApi.admin.createSupplierManual>[0] & { loginPin?: string });
+      } as Parameters<typeof adminApi.admin.createSupplierManual>[0] & {
+        loginPin?: string;
+        supplierType?: string;
+      });
       return res.data as unknown as { temporaryPin: string; mobile: string };
     },
     onSuccess: (data) => {
       setCreatedCreds(
         `Pre-Approved Supplier created! Login Mobile: ${data.mobile || mobile} · 4-Digit Login PIN: ${data.temporaryPin}`
       );
+      setOwnerName('');
+      setMobile('+91');
+      setBusinessName('');
+      setBusinessAddress('');
+      setPanNumber('');
+      setBankName('');
+      setAccountNumber('');
+      setIfscCode('');
       setLoginPin('');
       setShowCreate(false);
       void queryClient.invalidateQueries({ queryKey: ['admin-suppliers'] });
+    },
+    onError: (err) => {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data
+          ?.message ||
+        (err as { message?: string })?.message ||
+        'Failed to create supplier';
+      setActionToast({ message: `Error: ${msg}`, targetTab: 'ALL', tone: 'rose' });
     },
   });
 
@@ -594,23 +626,37 @@ export function SuppliersPage() {
               </option>
             ))}
           </select>
+          <select
+            value={supplierType}
+            onChange={(e) => setSupplierType(e.target.value as 'INDIVIDUAL' | 'FLEET')}
+            className="rounded-xl px-3 py-2 text-xs"
+          >
+            <option value="INDIVIDUAL">Individual Tanker Owner</option>
+            <option value="FLEET">Fleet Owner (Multiple Tankers)</option>
+          </select>
           <input
             required
-            placeholder="PAN (ABCDE1234F)"
+            placeholder="PAN Number *"
             value={panNumber}
             onChange={(e) => setPanNumber(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
           />
           <input
+            placeholder="Bank Name"
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            className="rounded-xl px-3 py-2 text-xs"
+          />
+          <input
             required
-            placeholder="Bank Account No."
+            placeholder="Bank Account No. *"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
           />
           <input
             required
-            placeholder="IFSC Code"
+            placeholder="IFSC Code *"
             value={ifscCode}
             onChange={(e) => setIfscCode(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"

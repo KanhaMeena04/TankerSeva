@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Crown, Percent, Plus, Power, ShieldCheck } from 'lucide-react';
+import { CalendarClock, Crown, Percent, Plus, Power, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader, StatusPill } from '../components/AdminUi';
 import { adminHttpClient as adminApi } from '../services/api';
 
@@ -59,19 +59,27 @@ export function DynamicConfigPage() {
     name: '',
     code: '',
     tier: 'SMART',
-    priceMinor: '29900',
+    priceInr: '',
     durationDays: '30',
-    deliveryDiscountPercent: '10',
+    deliveryDiscountPercent: '',
+    targetPlatform: 'BOTH',
     allowRecurringSchedules: true,
   });
+  const [configToast, setConfigToast] = useState<string | null>(null);
+  const showToast = (msg: string) => {
+    setConfigToast(msg);
+    setTimeout(() => setConfigToast(null), 3500);
+  };
 
   const createCustPlan = useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       adminApi.post('/subscriptions/customer-plans', payload),
     onSuccess: () => {
-      setCustForm({ ...custForm, name: '', code: '' });
+      setCustForm({ ...custForm, name: '', code: '', priceInr: '', deliveryDiscountPercent: '' });
+      showToast('Customer plan created!');
       void queryClient.invalidateQueries({ queryKey: ['admin-customer-plans'] });
     },
+    onError: (err) => showToast(`Error: ${(err as { message?: string })?.message || 'Failed'}`),
   });
 
   const toggleCustPlan = useMutation({
@@ -80,29 +88,47 @@ export function DynamicConfigPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-customer-plans'] }),
   });
 
+  const deleteCustPlan = useMutation({
+    mutationFn: (id: string) => adminApi.delete(`/subscriptions/customer-plans/${id}`),
+    onSuccess: () => {
+      showToast('Customer plan deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['admin-customer-plans'] });
+    },
+  });
+
   const [supForm, setSupForm] = useState({
     name: '',
     code: '',
-    priceMinor: '99900',
+    priceInr: '',
     duration: 'MONTHLY',
     durationDays: '30',
-    commissionPercent: '5',
-    zeroCommissionQuota: '20',
+    commissionPercent: '',
+    zeroCommissionQuota: '',
     priorityBoost: '2',
   });
 
   const createSupPlan = useMutation({
     mutationFn: (payload: Record<string, unknown>) => adminApi.post('/subscriptions/plans', payload),
     onSuccess: () => {
-      setSupForm({ ...supForm, name: '', code: '' });
+      setSupForm({ ...supForm, name: '', code: '', priceInr: '', commissionPercent: '', zeroCommissionQuota: '' });
+      showToast('Supplier plan created!');
       void queryClient.invalidateQueries({ queryKey: ['admin-supplier-plans'] });
     },
+    onError: (err) => showToast(`Error: ${(err as { message?: string })?.message || 'Failed'}`),
   });
 
   const toggleSupPlan = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       adminApi.patch(`/subscriptions/plans/${id}`, { isActive }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-supplier-plans'] }),
+  });
+
+  const deleteSupPlan = useMutation({
+    mutationFn: (id: string) => adminApi.delete(`/subscriptions/plans/${id}`),
+    onSuccess: () => {
+      showToast('Supplier plan deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['admin-supplier-plans'] });
+    },
   });
 
   return (
@@ -225,13 +251,13 @@ export function DynamicConfigPage() {
               <option value="SMART">SMART</option>
               <option value="PREMIUM">PREMIUM</option>
             </select>
-            <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
-                placeholder="Price (paise)"
+                placeholder="Price (₹)"
                 className="rounded-xl px-3 py-2"
-                value={custForm.priceMinor}
-                onChange={(e) => setCustForm({ ...custForm, priceMinor: e.target.value })}
+                value={custForm.priceInr}
+                onChange={(e) => setCustForm({ ...custForm, priceInr: e.target.value })}
               />
               <input
                 type="number"
@@ -243,16 +269,28 @@ export function DynamicConfigPage() {
                 }
               />
             </div>
+            <select
+              className="w-full rounded-xl px-3 py-2"
+              value={custForm.targetPlatform}
+              onChange={(e) => setCustForm({ ...custForm, targetPlatform: e.target.value })}
+            >
+              <option value="BOTH">Show on App &amp; Website</option>
+              <option value="CUSTOMER_APP">Customer App Only</option>
+              <option value="CUSTOMER_WEB">Customer Website Only</option>
+            </select>
             <button
               type="button"
               disabled={createCustPlan.isPending}
               onClick={() =>
                 createCustPlan.mutate({
-                  ...custForm,
-                  priceMinor: Number(custForm.priceMinor),
-                  durationDays: Number(custForm.durationDays),
-                  deliveryDiscountPercent: Number(custForm.deliveryDiscountPercent),
-                  benefits: [`${custForm.deliveryDiscountPercent}% delivery discount`],
+                  name: custForm.name,
+                  code: custForm.code,
+                  tier: custForm.tier,
+                  priceMinor: Math.round(Number(custForm.priceInr || 0) * 100),
+                  durationDays: Number(custForm.durationDays) || 30,
+                  deliveryDiscountPercent: Number(custForm.deliveryDiscountPercent || 0),
+                  allowRecurringSchedules: custForm.allowRecurringSchedules,
+                  benefits: [`${custForm.deliveryDiscountPercent || 0}% delivery discount`],
                 })
               }
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] py-2.5 font-bold text-white hover:bg-[#053E2F]"
@@ -262,6 +300,11 @@ export function DynamicConfigPage() {
           </div>
 
           <div className="rounded-2xl border border-[#E2EAE6] bg-white p-5 shadow-card lg:col-span-2">
+            {configToast && (
+              <div className="mb-3 rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-3 py-2 text-xs font-semibold text-[#064E3B]">
+                {configToast}
+              </div>
+            )}
             <h2 className="mb-4 text-sm font-extrabold text-[#0F172A]">
               Customer Plans ({customerPlans.length})
             </h2>
@@ -283,19 +326,29 @@ export function DynamicConfigPage() {
                       {String(p.durationDays)}d • {String(p.deliveryDiscountPercent)}% off
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleCustPlan.mutate({ id: String(p.id), isActive: !p.isActive })
-                    }
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      p.isActive
-                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    <Power className="h-3.5 w-3.5" /> {p.isActive ? 'Active' : 'Inactive'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleCustPlan.mutate({ id: String(p.id), isActive: !p.isActive })
+                      }
+                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                        p.isActive
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      <Power className="h-3.5 w-3.5" /> {p.isActive ? 'Enabled' : 'Disabled'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCustPlan.mutate(String(p.id))}
+                      className="rounded-xl bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
+                      title="Delete Plan"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -322,10 +375,10 @@ export function DynamicConfigPage() {
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
-                placeholder="Price (paise)"
+                placeholder="Price (₹)"
                 className="rounded-xl px-3 py-2"
-                value={supForm.priceMinor}
-                onChange={(e) => setSupForm({ ...supForm, priceMinor: e.target.value })}
+                value={supForm.priceInr}
+                onChange={(e) => setSupForm({ ...supForm, priceInr: e.target.value })}
               />
               <input
                 type="number"
@@ -340,13 +393,15 @@ export function DynamicConfigPage() {
               disabled={createSupPlan.isPending}
               onClick={() =>
                 createSupPlan.mutate({
-                  ...supForm,
-                  priceMinor: Number(supForm.priceMinor),
-                  durationDays: Number(supForm.durationDays),
-                  commissionPercent: Number(supForm.commissionPercent),
-                  zeroCommissionQuota: Number(supForm.zeroCommissionQuota),
-                  priorityBoost: Number(supForm.priorityBoost),
-                  benefits: [`${supForm.zeroCommissionQuota} zero-commission bookings`],
+                  name: supForm.name,
+                  code: supForm.code,
+                  priceMinor: Math.round(Number(supForm.priceInr || 0) * 100),
+                  duration: supForm.duration,
+                  durationDays: Number(supForm.durationDays) || 30,
+                  commissionPercent: Number(supForm.commissionPercent || 0),
+                  zeroCommissionQuota: Number(supForm.zeroCommissionQuota || 0),
+                  priorityBoost: Number(supForm.priorityBoost) || 1,
+                  benefits: [`${supForm.zeroCommissionQuota || 0} zero-commission bookings`],
                 })
               }
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] py-2.5 font-bold text-white hover:bg-[#053E2F]"
@@ -378,19 +433,29 @@ export function DynamicConfigPage() {
                       quota
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleSupPlan.mutate({ id: String(p.id), isActive: !p.isActive })
-                    }
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      p.isActive
-                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    <Power className="h-3.5 w-3.5" /> {p.isActive ? 'Active' : 'Inactive'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleSupPlan.mutate({ id: String(p.id), isActive: !p.isActive })
+                      }
+                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                        p.isActive
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      <Power className="h-3.5 w-3.5" /> {p.isActive ? 'Enabled' : 'Disabled'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteSupPlan.mutate(String(p.id))}
+                      className="rounded-xl bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
+                      title="Delete Plan"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

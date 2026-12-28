@@ -303,6 +303,19 @@ serviceCatalogRouter.patch('/admin/categories/:id', ...adminOnly, async (req: Re
   }
 });
 
+serviceCatalogRouter.delete('/admin/categories/:id', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const deleted = await ServiceCategoryModel.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      res.status(404).json({ success: false, message: 'Service category not found' });
+      return;
+    }
+    res.json({ success: true, data: { deletedId: req.params.id } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 serviceCatalogRouter.post('/admin/seed', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const count = await seedDefaultServiceCategories();

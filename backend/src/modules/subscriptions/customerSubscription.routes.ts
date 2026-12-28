@@ -346,6 +346,21 @@ customerSubscriptionRouter.patch(
   }
 );
 
+customerSubscriptionRouter.delete(
+  '/customer-plans/:id',
+  authenticate,
+  requireAdminPermissions(PERMISSIONS.SUBSCRIPTIONS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const deleted = await CustomerSubscriptionPlanModel.findByIdAndDelete(req.params.id);
+      if (!deleted) throw new NotFoundError('CustomerSubscriptionPlan');
+      sendSuccess(res, { deletedId: String(req.params.id) }, 'Customer plan deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Admin: recurring schedule job visibility & execution logs
 customerSubscriptionRouter.get(
   '/admin/recurring-jobs',

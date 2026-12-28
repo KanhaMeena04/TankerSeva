@@ -59,6 +59,18 @@ export function B2BManagementPage() {
     queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/b2b/admin/invoices')).data,
   });
 
+  const pushToBidMutation = useMutation({
+    mutationFn: (enquiryId: string) =>
+      adminApi.post(`/b2b/admin/enquiries/${enquiryId}/push-to-bid`, {
+        agreementTitle: 'B2B Quick Bid Agreement',
+      }),
+    onSuccess: () => {
+      setQuoteSuccessMsg('B2B Enquiry pushed to Quick Bid Auction with Agreement!');
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-b2b-enquiries'] });
+    },
+  });
+
   const sendQuoteMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) => adminApi.post('/b2b/admin/quotations', payload),
     onSuccess: () => {
@@ -275,17 +287,27 @@ export function B2BManagementPage() {
                       <StatusPill label={String(e.status)} tone="green" />
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAgreementPdf(null);
-                          setUploadError(null);
-                          setSelectedEnquiry(e);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
-                      >
-                        <Send className="h-3 w-3" /> Send Quote
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAgreementPdf(null);
+                            setUploadError(null);
+                            setSelectedEnquiry(e);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                        >
+                          <Send className="h-3 w-3" /> Send Quote
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pushToBidMutation.isPending}
+                          onClick={() => pushToBidMutation.mutate(String(e.id))}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                        >
+                          Push to Quick Bid
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
