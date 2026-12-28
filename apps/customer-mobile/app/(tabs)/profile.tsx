@@ -265,7 +265,7 @@ export default function CustomerProfileScreen() {
   const pinDigits = (profileRes?.data.fixedDeliveryPin || '----').slice(0, 4).split('');
 
   const menuItems: Array<{
-    key: Exclude<ProfileSheetType, null | 'EDIT_PROFILE'>;
+    key: Exclude<ProfileSheetType, null>;
     icon: keyof typeof Ionicons.glyphMap;
     rightIcon: keyof typeof Ionicons.glyphMap;
     rightColor: string;
@@ -327,6 +327,15 @@ export default function CustomerProfileScreen() {
       title: 'Refer & Earn',
       sub: 'Invite friends and earn rewards',
     },
+    {
+      key: 'EDIT_PROFILE',
+      icon: 'create-outline',
+      rightIcon: 'person-circle',
+      rightColor: '#123456',
+      rightBg: '#E0F2FE',
+      title: 'Edit Profile',
+      sub: 'Update your name, email & profile photo',
+    },
   ];
 
   const sheetTitle =
@@ -386,12 +395,12 @@ export default function CustomerProfileScreen() {
   return (
     <View style={styles.safe}>
       <View style={styles.framedWhiteCard}>
-        {/* Fixed Top Curved Gold Header (Matches Supplier App) */}
-        <View style={styles.heroHeader}>
+        {/* Fixed Top Curved Gold Header (Compact, Clean) */}
+        <View style={[styles.heroHeader, { paddingTop: 2, paddingBottom: 14 }]}>
           <View style={styles.headerGlowLeft} />
           <View style={styles.headerGlowRight} />
           <SafeAreaView edges={['top']}>
-            <View style={styles.topBrandRow}>
+            <View style={[styles.topBrandRow, { marginBottom: 4 }]}>
               <Pressable
                 onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
                 style={{
@@ -407,44 +416,13 @@ export default function CustomerProfileScreen() {
               </Pressable>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: 186, height: 52 }}
+                style={{ width: 156, height: 42 }}
                 resizeMode="contain"
               />
-              <View style={styles.topRightIcons}>
-                <Pressable
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 12,
-                    backgroundColor: 'rgba(255,255,255,0.7)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  onPress={() => {
-                    setActiveSheet('NOTIFICATIONS');
-                    void refetchNotifications();
-                  }}
-                >
-                  <Ionicons name="notifications-outline" size={20} color={COLORS.navy} />
-                  <View style={styles.notifDot} />
-                </Pressable>
-                <Pressable
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 12,
-                    backgroundColor: 'rgba(255,255,255,0.7)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  onPress={() => (user ? setActiveSheet('EDIT_PROFILE') : setLoginModalOpen(true))}
-                >
-                  <Ionicons name="settings-outline" size={20} color={COLORS.navy} />
-                </Pressable>
-              </View>
+              <View style={{ width: 38 }} />
             </View>
 
-          <View style={styles.profileRow}>
+          <View style={[styles.profileRow, { marginTop: 2 }]}>
             <Pressable style={styles.avatarWrap} onPress={() => void handlePickAvatar()}>
               <View style={styles.avatar}>
                 {uploadingAvatar ? (
@@ -468,34 +446,34 @@ export default function CustomerProfileScreen() {
                 {user ? (profileRes?.data.user?.name ?? user.name ?? 'Customer') : 'Guest User'}
               </Text>
               {user ? (
-                <Text style={styles.mobile}>
-                  {user.mobile}
-                  {customerCode ? `  •  ID: ${customerCode}` : ''}
-                </Text>
+                <>
+                  <Text style={styles.mobile} numberOfLines={1}>
+                    {user.mobile}
+                  </Text>
+                  {customerCode ? (
+                    <Text style={[styles.mobile, { marginTop: 2, fontWeight: '800' }]} numberOfLines={1}>
+                      ID: {customerCode}
+                    </Text>
+                  ) : null}
+                </>
               ) : (
-                <Text style={styles.mobile}>Tap to sign in &amp; unlock bookings</Text>
+                <>
+                  <Text style={styles.mobile}>Tap to sign in &amp; unlock bookings</Text>
+                  <Pressable
+                    style={styles.verifiedPill}
+                    onPress={() => setLoginModalOpen(true)}
+                  >
+                    <Ionicons name="log-in-outline" size={12} color="#FFFFFF" />
+                    <Text style={styles.verifiedText}>Guest Mode · Login</Text>
+                  </Pressable>
+                </>
               )}
-              <Pressable
-                style={styles.verifiedPill}
-                onPress={() => {
-                  if (!user) setLoginModalOpen(true);
-                }}
-              >
-                <Ionicons
-                  name={user ? 'shield-checkmark' : 'log-in-outline'}
-                  size={12}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.verifiedText}>
-                  {user ? 'Verified Account' : 'Guest Mode · Login'}
-                </Text>
-              </Pressable>
             </View>
 
             <View style={styles.heroTankerArt}>
               <Image
                 source={require('../../assets/spl4.png')}
-                style={{ width: 102, height: 102 }}
+                style={{ width: 124, height: 124 }}
                 resizeMode="contain"
               />
             </View>

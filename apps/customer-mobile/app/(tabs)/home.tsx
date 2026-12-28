@@ -275,15 +275,23 @@ export default function CustomerHomeScreen() {
   return (
     <View style={styles.safe}>
       <View style={styles.framedWhiteCard}>
-        {/* Fixed Top Curved Gold Header (Matches Supplier App Theme) */}
-        <View style={styles.mergedHeader}>
-          <View style={styles.headerGlowLeft} />
-          <View style={styles.headerGlowRight} />
-          <SafeAreaView edges={['top']} style={{ gap: 12 }}>
-            <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+        {/* Status bar safe area in gold so sticky search bar never overlaps status bar */}
+        <SafeAreaView edges={['top']} style={{ backgroundColor: '#E8C65B' }} />
+
+        <ScrollView
+          style={styles.page}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          stickyHeaderIndices={[1]}
+        >
+          {/* Child 0: Scrollable Compact Top Gold Section (Logo + Location + Icons) */}
+          <View style={styles.mergedHeaderTop}>
+            <View style={styles.headerGlowLeft} />
+            <View style={styles.headerGlowRight} />
+            <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: 196, height: 54 }}
+                style={{ width: 158, height: 42 }}
                 resizeMode="contain"
               />
             </View>
@@ -329,8 +337,10 @@ export default function CustomerHomeScreen() {
                 </Pressable>
               </View>
             </View>
+          </View>
 
-            {/* Search Pill + White Circle Filter Button */}
+          {/* Child 1: Sticky Search Pill + Filter Button */}
+          <View style={styles.stickySearchHeader}>
             <View style={styles.searchRow}>
               <View style={styles.searchBox}>
                 <Ionicons name="search" size={18} color={COLORS.muted} />
@@ -360,10 +370,8 @@ export default function CustomerHomeScreen() {
                   freeDeliveryOnly) && <View style={styles.filterActiveDotRed} />}
               </Pressable>
             </View>
-          </SafeAreaView>
-        </View>
+          </View>
 
-        <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.bodyPad}>
           {/* Dynamic Hero Banners Carousel (from Admin Panel) */}
           {cmsBanners.length > 0 && (
@@ -1264,15 +1272,21 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     marginTop: 0,
   },
-  mergedHeader: {
+  mergedHeaderTop: {
     backgroundColor: '#E8C65B',
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 18,
+    paddingTop: 2,
+    paddingBottom: 6,
     overflow: 'hidden',
     position: 'relative',
+  },
+  stickySearchHeader: {
+    backgroundColor: '#E8C65B',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 12,
   },
   headerGlowLeft: {
     position: 'absolute',
