@@ -28,36 +28,40 @@ export function BottomSheetScreen({
 }: BottomSheetScreenProps) {
   return (
     <View style={styles.root}>
-      <View style={styles.topGoldStrip} />
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-        <KeyboardAvoidingView
+      {/* Full-width Curved Golden Yellow Header (Matches Supplier App Screens) */}
+      <View style={styles.headerOuter}>
+        <View style={styles.headerGlowLeft} />
+        <View style={styles.headerGlowRight} />
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.headerInner}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={styles.sub} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+            <Ionicons name="close" size={20} color="#123456" />
+          </Pressable>
+        </SafeAreaView>
+      </View>
+
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.kbWrap}
       >
-        <View style={styles.mainContainer}>
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text style={styles.sub} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#123456" />
-            </Pressable>
-          </View>
+        <View style={styles.body}>{children}</View>
 
-          <View style={styles.body}>{children}</View>
-
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </View>
+        {footer ? (
+          <SafeAreaView edges={['bottom']} style={styles.footerSafe}>
+            <View style={styles.footer}>{footer}</View>
+          </SafeAreaView>
+        ) : null}
       </KeyboardAvoidingView>
-      </SafeAreaView>
     </View>
   );
 }
@@ -66,71 +70,67 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  headerOuter: {
+    backgroundColor: '#E8C65B',
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+    overflow: 'hidden',
     position: 'relative',
   },
-  topGoldStrip: {
+  headerGlowLeft: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 118,
-    backgroundColor: '#E8C65B',
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    top: -40,
+    left: -30,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
-  safe: {
-    flex: 1,
-    backgroundColor: 'transparent',
+  headerGlowRight: {
+    position: 'absolute',
+    bottom: -55,
+    right: -20,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: 'rgba(209, 162, 34, 0.30)',
   },
-  kbWrap: {
-    flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  mainContainer: {
-    flex: 1,
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    overflow: 'hidden',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  header: {
+  headerInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    paddingTop: 10,
+    paddingBottom: 16,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '900',
     color: '#123456',
   },
   sub: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 1,
+    fontSize: 12,
+    color: '#334155',
+    fontWeight: '600',
+    marginTop: 2,
   },
   closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F1F5F9',
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  kbWrap: {
+    flex: 1,
+  },
   body: {
     flex: 1,
-    minHeight: 0,
+    backgroundColor: COLORS.background,
+  },
+  footerSafe: {
     backgroundColor: '#FFFFFF',
   },
   footer: {

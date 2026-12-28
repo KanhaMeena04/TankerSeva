@@ -503,15 +503,15 @@ export default function CustomerHomeScreen() {
         </View>
 
         <View style={styles.mainWhiteSheet}>
-        {/* Unified Quick Actions Container with Blue Border */}
+        {/* Unified Quick Actions Container (Matches Supplier App 2x2 Grid Card) */}
         <View style={styles.quickActionsContainer}>
-          <View style={styles.actionsRow}>
+          <View style={[styles.actionsRow, { gap: 0, borderBottomWidth: 1, borderBottomColor: '#E6EEF5' }]}>
             <Pressable
-              style={styles.actionCard}
+              style={[styles.actionCard, { borderRightWidth: 1, borderRightColor: '#E6EEF5' }]}
               onPress={() => router.push('/booking/new?type=INSTANT')}
             >
               <View style={styles.actionIcon}>
-                <Ionicons name="flash" size={20} color="#0F172A" />
+                <Ionicons name="flash" size={20} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Instant Booking</Text>
@@ -524,7 +524,7 @@ export default function CustomerHomeScreen() {
               onPress={() => router.push('/booking/new?type=SCHEDULED')}
             >
               <View style={styles.actionIcon}>
-                <Ionicons name="calendar-outline" size={20} color="#0F172A" />
+                <Ionicons name="calendar-outline" size={20} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Schedule Booking</Text>
@@ -533,13 +533,13 @@ export default function CustomerHomeScreen() {
             </Pressable>
           </View>
 
-          <View style={styles.actionsRow}>
+          <View style={[styles.actionsRow, { gap: 0, borderBottomWidth: 1, borderBottomColor: '#E6EEF5' }]}>
             <Pressable
-              style={styles.actionCard}
+              style={[styles.actionCard, { borderRightWidth: 1, borderRightColor: '#E6EEF5' }]}
               onPress={() => router.push('/societies')}
             >
               <View style={styles.actionIcon}>
-                <Ionicons name="business-outline" size={20} color="#0F172A" />
+                <Ionicons name="business-outline" size={20} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Society &amp; Corporate</Text>
@@ -552,7 +552,7 @@ export default function CustomerHomeScreen() {
               onPress={() => router.push('/subscriptions' as never)}
             >
               <View style={styles.actionIcon}>
-                <Ionicons name="ribbon-outline" size={20} color="#0F172A" />
+                <Ionicons name="ribbon-outline" size={20} color="#123456" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>Water Plans</Text>
@@ -563,17 +563,17 @@ export default function CustomerHomeScreen() {
 
           {/* Rapido-style Quick Bid / Offer Your Price */}
           <Pressable
-            style={[styles.societyCenterTab, { marginBottom: 0 }]}
+            style={[styles.actionCard, { paddingVertical: 12, paddingHorizontal: 14 }]}
             onPress={() => requireAuth(() => router.push('/quick-bid' as never))}
           >
-            <View style={styles.actionIcon}>
-              <Ionicons name="flash-outline" size={20} color="#0F172A" />
+            <View style={[styles.actionIcon, { backgroundColor: '#FDF4D1' }]}>
+              <Ionicons name="flash-outline" size={20} color="#123456" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionTitle}>Quick Bid • Offer Your Price</Text>
               <Text style={styles.actionSub}>Set your fare &amp; search nearby verified tankers</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#123456" />
+            <Ionicons name="chevron-forward" size={18} color="#64748B" />
           </Pressable>
         </View>
 
@@ -1220,9 +1220,9 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 100 },
   mainWhiteSheet: {
     backgroundColor: COLORS.background,
-    paddingTop: 16,
-    paddingBottom: 20,
-    marginTop: 4,
+    paddingTop: 4,
+    paddingBottom: 14,
+    marginTop: 0,
   },
   mergedHeader: {
     backgroundColor: '#E8C65B',
@@ -1401,7 +1401,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroTankerLabel: { fontSize: 10, fontWeight: '800', color: COLORS.secondary, marginTop: 4 },
-  dotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 12 },
+  dotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8, marginBottom: 4 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.border },
   dotActive: { width: 18, backgroundColor: COLORS.secondary },
   sectionHeader: {
@@ -1493,13 +1493,17 @@ const styles = StyleSheet.create({
   actionsRow: { flexDirection: 'row', gap: 10 },
   quickActionsContainer: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: '#123456',
-    padding: 10,
-    gap: 10,
-    marginTop: 6,
-    marginBottom: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E5DDA9',
+    overflow: 'hidden',
+    marginTop: 2,
+    marginBottom: 14,
+    shadowColor: COLORS.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
   actionCard: {
     flex: 1,
@@ -1507,18 +1511,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
   },
   actionIcon: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.primary,
+    backgroundColor: '#FDF4D1',
     alignItems: 'center',
     justifyContent: 'center',
   },
