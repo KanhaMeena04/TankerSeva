@@ -416,7 +416,7 @@ export default function CustomerProfileScreen() {
               </Pressable>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: 156, height: 42 }}
+                style={{ width: 196, height: 52 }}
                 resizeMode="contain"
               />
               <View style={{ width: 38 }} />
