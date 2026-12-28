@@ -27,6 +27,7 @@ web-build/
 .env.test.local
 .env.production.local
 *.pem
+credentials.json
 firebase-service-account.json
 
 # Logs & Runtime

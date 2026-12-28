@@ -65,7 +65,11 @@
       "expo-sharing"
     ],
     "extra": {
-      "router": {}
-    }
+      "router": {},
+      "eas": {
+        "projectId": "c40757af-1d94-4e37-9ce9-477b9458c6ff"
+      }
+    },
+    "owner": "tankerseva4"
   }
 }
