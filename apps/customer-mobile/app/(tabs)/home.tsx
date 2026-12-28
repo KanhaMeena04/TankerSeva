@@ -324,7 +324,7 @@ export default function CustomerHomeScreen() {
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: 162, height: 44 }}
+                style={{ width: 196, height: 54 }}
                 resizeMode="contain"
               />
             </View>
