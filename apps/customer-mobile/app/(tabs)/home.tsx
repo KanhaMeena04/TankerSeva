@@ -366,14 +366,23 @@ export default function CustomerHomeScreen() {
                         style={[
                           styles.offerCard,
                           { width: BANNER_WIDTH },
-                          banner.imageUrl ? { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' } : undefined,
+                          banner.imageUrl
+                            ? {
+                                height: undefined,
+                                aspectRatio: 16 / 9,
+                                backgroundColor: '#FFFFFF',
+                                paddingHorizontal: 0,
+                                paddingVertical: 0,
+                                overflow: 'hidden',
+                              }
+                            : undefined,
                         ]}
                       >
                         {banner.imageUrl ? (
                           <Image
                             source={{ uri: banner.imageUrl }}
-                            style={{ width: '100%', height: '100%', borderRadius: 16 }}
-                            resizeMode="cover"
+                            style={{ width: '100%', height: '100%', borderRadius: 18 }}
+                            resizeMode="contain"
                           />
                         ) : (
                           <>

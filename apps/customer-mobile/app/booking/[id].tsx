@@ -629,84 +629,6 @@ export default function MobileBookingDetailScreen() {
             )}
           </View>
 
-          {/* 4. NetBanking / Bank Details */}
-          <View
-            style={[
-              styles.payOptionCard,
-              openMethod === 'NETBANKING' && { borderColor: '#123456', borderWidth: 1.5 },
-            ]}
-          >
-            <Pressable
-              style={styles.payMethodHeader}
-              onPress={() => setOpenMethod((m) => (m === 'NETBANKING' ? null : 'NETBANKING'))}
-            >
-              <View style={styles.payMethodLeft}>
-                <Ionicons name="business-outline" size={20} color={COLORS.text} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={styles.payMethodTitle}>NetBanking &amp; Banks</Text>
-                    {defaultMethod === 'NETBANKING' && (
-                      <View style={{ backgroundColor: '#EAF4FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                        <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#123456' }}>DEFAULT</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.payMethodSub}>All major Indian banks supported</Text>
-                </View>
-              </View>
-              <Ionicons
-                name={openMethod === 'NETBANKING' ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={COLORS.text}
-              />
-            </Pressable>
-
-            {openMethod === 'NETBANKING' && (
-              <View style={[styles.methodExpandBody, { gap: 10 }]}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank', 'Kotak Bank'].map((bk) => (
-                    <Pressable
-                      key={bk}
-                      onPress={() => {
-                        setSelectedBank(bk);
-                        if (payError) setPayError(null);
-                      }}
-                      style={{
-                        paddingHorizontal: 11,
-                        paddingVertical: 7,
-                        borderRadius: 9,
-                        borderWidth: 1,
-                        borderColor: selectedBank === bk ? '#123456' : '#CBD5E1',
-                        backgroundColor: selectedBank === bk ? '#123456' : '#F8FAFC',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: '700',
-                          color: selectedBank === bk ? '#FFFFFF' : '#123456',
-                        }}
-                      >
-                        {bk}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Pressable
-                  style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
-                  disabled={payAdvanceMutation.isPending}
-                  onPress={() => handlePayNow('NETBANKING')}
-                >
-                  <Text style={styles.goldPayBtnText}>
-                    {payAdvanceMutation.isPending
-                      ? 'Connecting Cashfree NetBanking...'
-                      : `Pay ${advanceLabel} via ${selectedBank}`}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-
           <Pressable
             style={[styles.cancelLinkBtn, cancelMutation.isPending && { opacity: 0.6 }]}
             disabled={cancelMutation.isPending}
@@ -728,6 +650,16 @@ export default function MobileBookingDetailScreen() {
               {cancelMutation.isPending ? 'Cancelling Booking...' : 'Cancel Booking'}
             </Text>
           </Pressable>
+
+          {/* Brand Footer Watermark */}
+          <View style={{ marginTop: 22, marginBottom: 12, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+            <Text style={{ fontSize: 28, fontWeight: '900', color: '#CBD5E1', lineHeight: 33, letterSpacing: -0.6 }}>
+              Thank You for{'\n'}choosing us ❤️
+            </Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#94A3B8', marginTop: 8 }}>
+              We love Indore
+            </Text>
+          </View>
         </ScrollView>
       </BottomSheetScreen>
     );

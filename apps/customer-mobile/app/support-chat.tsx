@@ -57,7 +57,7 @@ export default function CustomerSupportChatScreen() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['mobile-support-chat-me'],
     queryFn: async () =>
-      (await customerHttpClient.get<ChatMeResponse>('/engagement/support/chat/me')).data,
+      (await customerHttpClient.get<ChatMeResponse>('/support/chat/me')).data,
     enabled: Boolean(user),
   });
 
@@ -84,7 +84,7 @@ export default function CustomerSupportChatScreen() {
 
   const sendMutation = useMutation({
     mutationFn: ({ text, faqId }: { text: string; faqId?: string }) =>
-      customerHttpClient.post<ChatMeResponse['thread']>('/engagement/support/chat/me/message', { text, faqId }),
+      customerHttpClient.post<ChatMeResponse['thread']>('/support/chat/me/message', { text, faqId }),
     onSuccess: async (res) => {
       setMessageText('');
       if (res?.data) {

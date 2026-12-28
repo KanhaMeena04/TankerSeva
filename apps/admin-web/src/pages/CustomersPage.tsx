@@ -213,12 +213,27 @@ export function CustomersPage() {
     },
     {
       header: 'Addresses',
-      cell: ({ row }) => (
-        <span className="inline-flex items-center gap-1.5 text-slate-600">
-          <MapPin className="h-3.5 w-3.5 text-slate-400" />
-          {row.original.savedAddresses.length} saved
-        </span>
-      ),
+      cell: ({ row }) => {
+        const addrs = row.original.savedAddresses ?? [];
+        if (addrs.length === 0) {
+          return <span className="text-slate-400">No address</span>;
+        }
+        const first = addrs[0];
+        const fullText = [first.houseOrFlat, first.street, first.pincode].filter(Boolean).join(', ');
+        return (
+          <div className="max-w-[230px] text-xs text-slate-700">
+            <div className="flex items-start gap-1">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#059669]" />
+              <span className="line-clamp-2 font-medium">{fullText || first.label || 'Saved Address'}</span>
+            </div>
+            {addrs.length > 1 && (
+              <span className="ml-4 text-[10px] font-semibold text-slate-400">
+                +{addrs.length - 1} more
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       header: 'Referral & Wallet',

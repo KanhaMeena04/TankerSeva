@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
-import { USER_ROLES } from '@tankerseva/shared-constants';
+import { BOOKING_STATUSES, USER_ROLES } from '@tankerseva/shared-constants';
 import {
   cancelBookingSchema,
   createBookingSchema,
@@ -443,7 +443,7 @@ bookingRouter.post(
           balanceAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
         },
         paymentCollectionMethod: 'CASH_ON_DELIVERY',
-        status: 'SEARCHING_SUPPLIER',
+        status: BOOKING_STATUSES.ALLOCATING,
         notes: `Quick Bid Offer: ₹${Math.round(req.body.offeredPriceMinor / 100)}`,
       });
 
