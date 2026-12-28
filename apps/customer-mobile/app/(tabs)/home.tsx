@@ -363,42 +363,48 @@ export default function CustomerHomeScreen() {
                       <Pressable
                         key={banner.id}
                         onPress={() => router.push('/booking/new?type=INSTANT')}
-                        style={[styles.offerCard, { width: BANNER_WIDTH }]}
+                        style={[
+                          styles.offerCard,
+                          { width: BANNER_WIDTH },
+                          banner.imageUrl ? { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' } : undefined,
+                        ]}
                       >
-                        <View style={styles.offerLeft}>
-                          <View style={styles.offerTagPill}>
-                            <Text style={styles.offerTagText}>{banner.tag}</Text>
-                          </View>
-                          <Text style={styles.offerSubtitle} numberOfLines={1}>
-                            {banner.subtitle}
-                          </Text>
-                          <Text style={styles.offerHighlight} numberOfLines={1}>
-                            {banner.highlight}
-                          </Text>
-                          <View style={styles.claimBtn}>
-                            <Text style={styles.claimBtnText}>{banner.cta}</Text>
-                          </View>
-                        </View>
+                        {banner.imageUrl ? (
+                          <Image
+                            source={{ uri: banner.imageUrl }}
+                            style={{ width: '100%', height: '100%', borderRadius: 16 }}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <>
+                            <View style={styles.offerLeft}>
+                              <View style={styles.offerTagPill}>
+                                <Text style={styles.offerTagText}>{banner.tag}</Text>
+                              </View>
+                              <Text style={styles.offerSubtitle} numberOfLines={1}>
+                                {banner.subtitle}
+                              </Text>
+                              <Text style={styles.offerHighlight} numberOfLines={1}>
+                                {banner.highlight}
+                              </Text>
+                              <View style={styles.claimBtn}>
+                                <Text style={styles.claimBtnText}>{banner.cta}</Text>
+                              </View>
+                            </View>
 
-                        <View style={styles.offerRightVisual}>
-                          {banner.imageUrl ? (
-                            <Image
-                              source={{ uri: banner.imageUrl }}
-                              style={{ width: '100%', height: '100%', borderRadius: 14 }}
-                              resizeMode="cover"
-                            />
-                          ) : (
-                            <Image
-                              source={
-                                banner.idx % 2 === 0
-                                  ? require('../../assets/spl4.png')
-                                  : require('../../assets/spl3.png')
-                              }
-                              style={{ width: '100%', height: '100%', borderRadius: 14 }}
-                              resizeMode="contain"
-                            />
-                          )}
-                        </View>
+                            <View style={styles.offerRightVisual}>
+                              <Image
+                                source={
+                                  banner.idx % 2 === 0
+                                    ? require('../../assets/spl4.png')
+                                    : require('../../assets/spl3.png')
+                                }
+                                style={{ width: '100%', height: '100%', borderRadius: 14 }}
+                                resizeMode="contain"
+                              />
+                            </View>
+                          </>
+                        )}
                       </Pressable>
                     ))}
                 </View>

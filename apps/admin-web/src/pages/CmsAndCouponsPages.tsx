@@ -54,19 +54,23 @@ export function CmsManagerPage() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      adminApi.admin.saveCms({
+    mutationFn: () => {
+      const resolvedSlug =
+        slug.trim().toLowerCase().replace(/\s+/g, '-') ||
+        `${type.toLowerCase()}-${Date.now().toString(36)}`;
+      return adminApi.admin.saveCms({
         type,
-        slug: slug.trim().toLowerCase().replace(/\s+/g, '-'),
-        title,
+        slug: resolvedSlug,
+        title: title.trim() || (type === 'BANNER' ? 'Promotional Banner' : ''),
         subtitle: subtitle || undefined,
-        body,
+        body: body.trim(),
         imageUrl: imageUrl || undefined,
         targetPlatform,
         language,
         sortOrder: Number(sortOrder) || 0,
         isActive: true,
-      } as Parameters<typeof adminApi.admin.saveCms>[0]),
+      } as Parameters<typeof adminApi.admin.saveCms>[0]);
+    },
     onSuccess: () => {
       setSlug('');
       setTitle('');
@@ -143,8 +147,8 @@ export function CmsManagerPage() {
             <option value="CUSTOMER_WEB">Customer Website Only</option>
           </select>
           <input
-            required
-            placeholder="Unique Slug (e.g. summer-offer-banner)"
+            required={type !== 'BANNER'}
+            placeholder="Unique Slug (auto-generated if blank)"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
@@ -168,8 +172,8 @@ export function CmsManagerPage() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input
-            required
-            placeholder="Title / Question *"
+            required={type !== 'BANNER'}
+            placeholder={type === 'BANNER' ? 'Title (Optional for image banner)' : 'Title / Question *'}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="rounded-xl px-3 py-2 text-xs"
@@ -190,9 +194,9 @@ export function CmsManagerPage() {
         />
 
         <textarea
-          required
+          required={type !== 'BANNER'}
           rows={3}
-          placeholder="Content / Answer / Policy Text..."
+          placeholder={type === 'BANNER' ? 'Content / Description (Optional for image banner)...' : 'Content / Answer / Policy Text...'}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           className="w-full rounded-xl px-3 py-2 text-xs"
