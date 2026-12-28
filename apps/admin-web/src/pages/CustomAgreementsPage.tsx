@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -65,9 +66,13 @@ interface AgreementRow {
 
 export function CustomAgreementsPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const initialTargetType = (searchParams.get('targetType') as 'GENERAL' | 'SOCIETY' | 'B2B_ENQUIRY' | 'SUPPLIER' | 'BID') || 'SOCIETY';
+  const initialTargetId = searchParams.get('targetId') || '';
+
   const [templateType, setTemplateType] = useState<'B2B' | 'SUPPLIER' | 'SOCIETY' | 'BID'>('B2B');
-  const [targetType, setTargetType] = useState<'GENERAL' | 'SOCIETY' | 'B2B_ENQUIRY' | 'SUPPLIER' | 'BID'>('SOCIETY');
-  const [targetId, setTargetId] = useState('');
+  const [targetType, setTargetType] = useState<'GENERAL' | 'SOCIETY' | 'B2B_ENQUIRY' | 'SUPPLIER' | 'BID'>(initialTargetType);
+  const [targetId, setTargetId] = useState(initialTargetId);
   const [title, setTitle] = useState('TANKERSEVA B2B BULK WATER SUPPLY SERVICE AGREEMENT');
   const [partyName, setPartyName] = useState('');
   const [partyPhone, setPartyPhone] = useState('');
@@ -106,6 +111,40 @@ export function CustomAgreementsPage() {
     queryFn: () => adminApi.admin.listSuppliers(),
   });
   const suppliers = suppliersRes?.data?.items ?? [];
+
+  useEffect(() => {
+    if (!initialTargetId || initialTargetType !== 'SOCIETY' || societies.length === 0) return;
+    const s = societies.find((x) => x.id === initialTargetId);
+    if (!s) return;
+    const sAny = s as unknown as {
+      fullAddress?: string;
+      authorisedPersonMobile?: string;
+      siteContactMobile?: string;
+    };
+    setPartyName(s.societyName);
+    setPartyPhone(sAny.authorisedPersonMobile || sAny.siteContactMobile || '');
+    setTitle(`TANKERSEVA BULK WATER SUPPLY AGREEMENT — ${s.societyName.toUpperCase()}`);
+    setBody(
+      `1. PARTIES & AGREEMENT DETAILS
+Service Provider: TankerSeva Operating Entity
+Customer Organisation / Society: ${s.societyName} (#${s.requestCode})
+Site / Delivery Address: ${sAny.fullAddress || s.cityName}
+Authorised Signatory: ${s.authorisedPersonName} (${sAny.authorisedPersonMobile || ''})
+
+2. SERVICE DESCRIPTION & REQUIREMENT
+Supply: ${s.tankersPerDelivery} × ${s.capacityLiters} L Tanker (${s.deliveriesPerWeek}x/week, ${s.monthlyTrips} trips/month)
+Preferred Window: ${s.preferredTimeWindow}
+
+3. ESTIMATED MONTHLY BILLING
+Estimated Monthly Value: ₹${Math.round((s.estimatedMonthlyMinor || 0) / 100).toLocaleString('en-IN')}/month
+
+4. WATER CATEGORY, QUALITY & PAYMENT
+Verified tanker supply with Gate PIN delivery confirmation and consolidated monthly GST invoice.
+
+5. SIGNATURES & ACCEPTANCE
+Valid upon digital acceptance by Customer Authorised Signatory.`
+    );
+  }, [initialTargetId, initialTargetType, societies]);
 
   const switchTemplate = (type: 'B2B' | 'SUPPLIER') => {
     setTemplateType(type);

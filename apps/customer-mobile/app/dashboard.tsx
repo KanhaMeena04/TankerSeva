@@ -99,6 +99,23 @@ export default function MyDashboardScreen() {
     }
   };
 
+  const handleSignSocietyAgreement = async (requestId: string) => {
+    setSigningId(requestId);
+    try {
+      await api.post(`/societies/requests/${requestId}/sign-agreement`, {});
+      Alert.alert(
+        'Agreement Signed!',
+        'Thank you! Your agreement is signed. Waiting for Admin to assign a verified supplier.'
+      );
+      setSelectedDetail(null);
+      await loadDashboard();
+    } catch (err) {
+      Alert.alert('Sign Agreement', err instanceof Error ? err.message : 'Unable to sign agreement');
+    } finally {
+      setSigningId(null);
+    }
+  };
+
   const totalPaid = invoices
     .filter((i) => i.status === 'PAID')
     .reduce((sum, i) => sum + Number(i.totalAmountMinor ?? 0), 0);
@@ -122,11 +139,15 @@ export default function MyDashboardScreen() {
       const st = String(req.status ?? 'PENDING_APPROVAL');
       const isPending = st === 'PENDING_APPROVAL';
       const isApproved = st === 'APPROVED';
+      const agStatus = String(req.agreementStatus ?? 'NONE');
+      const agSent = agStatus === 'PENDING_SIGNATURE' || agStatus === 'SIGNED';
+      const agSigned = agStatus === 'SIGNED';
+      const hasSupplier = Boolean(req.assignedSupplierName);
       const steps = [
         { label: 'Submitted', done: true },
         { label: 'Admin Review', done: isApproved },
-        { label: 'Agreement Sent', done: isApproved },
-        { label: 'Active Supply', done: false },
+        { label: 'Agreement Signed', done: agSigned },
+        { label: 'Supplier Assigned', done: hasSupplier },
       ];
 
       return (
@@ -198,11 +219,79 @@ export default function MyDashboardScreen() {
                     >
                       {isPending
                         ? 'Waiting for TankerSeva Admin approval & agreement. Once sent, you can sign to start supply.'
-                        : isApproved
-                          ? 'Approved by Admin! Check Agreements section to sign and activate your contract.'
-                          : `Request Status: ${st}`}
+                        : hasSupplier
+                          ? `Supplier Assigned: ${String(req.assignedSupplierName)} (${String(req.assignedSupplierMobile || '')})`
+                          : agSigned
+                            ? 'Agreement Signed! Waiting for Admin to assign a verified supplier.'
+                            : agSent
+                              ? 'Agreement received from Admin! Please read and sign below to proceed.'
+                              : isApproved
+                                ? 'Approved by Admin! Admin will send your custom supply agreement shortly.'
+                                : `Request Status: ${st}`}
                     </Text>
                   </View>
+
+                  {agSent && (
+                    <View style={{ marginTop: 12, borderRadius: 12, borderWidth: 1, borderColor: '#CBEAD9', backgroundColor: '#F4FBF7', padding: 12, gap: 8 }}>
+                      <View style={styles.rowBetween}>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.primary, flex: 1 }}>
+                          {String(req.agreementTitle || 'Bulk Water Supply Agreement')}
+                        </Text>
+                        <View style={[styles.badge, { backgroundColor: agSigned ? '#DCFCE7' : '#FEF3C7' }]}>
+                          <Text style={[styles.badgeText, { color: agSigned ? '#15803D' : '#B45309' }]}>
+                            {agSigned ? 'Signed' : 'Pending Sign'}
+                          </Text>
+                        </View>
+                      </View>
+                      {req.agreementBody ? (
+                        <Text style={{ fontSize: 11, color: '#334155', lineHeight: 16 }}>
+                          {String(req.agreementBody)}
+                        </Text>
+                      ) : null}
+                      {req.agreementUrl ? (
+                        <TouchableOpacity onPress={() => void Linking.openURL(String(req.agreementUrl))}>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0284C7' }}>
+                            View / Download Signed Agreement PDF ↗
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                      {!agSigned && (
+                        <TouchableOpacity
+                          style={[styles.cta, signingId === String(req.id) && { opacity: 0.6 }]}
+                          disabled={signingId === String(req.id)}
+                          onPress={() => void handleSignSocietyAgreement(String(req.id))}
+                        >
+                          <Text style={styles.ctaText}>
+                            {signingId === String(req.id)
+                              ? 'Signing Agreement...'
+                              : 'Agree & Sign Agreement →'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+
+                  {hasSupplier && (
+                    <View style={{ marginTop: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF', padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#1D4ED8' }}>ASSIGNED SUPPLIER</Text>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.primary }}>
+                          {String(req.assignedSupplierName)}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: '#475569' }}>
+                          {String(req.assignedSupplierMobile || '')}
+                        </Text>
+                      </View>
+                      {req.assignedSupplierMobile ? (
+                        <TouchableOpacity
+                          onPress={() => callPhone(String(req.assignedSupplierMobile))}
+                          style={{ backgroundColor: '#1D4ED8', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Call</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  )}
                 </View>
 
                 {/* Requirement Graphics */}
@@ -712,7 +801,13 @@ export default function MyDashboardScreen() {
                       <Text style={{ fontSize: 11, color: isPending ? '#B45309' : '#047857', fontWeight: '600', flex: 1 }}>
                         {isPending
                           ? 'Waiting for Admin approval & agreement'
-                          : 'Tap to view complete status & details'}
+                          : req.assignedSupplierName
+                            ? `Supplier: ${String(req.assignedSupplierName)} (${String(req.assignedSupplierMobile || '')})`
+                            : req.agreementStatus === 'SIGNED'
+                              ? 'Agreement Signed • Waiting for Supplier'
+                              : req.agreementStatus === 'PENDING_SIGNATURE'
+                                ? 'Agreement Ready • Tap to Read & Sign'
+                                : 'Approved • Tap to view details'}
                       </Text>
                       <Text style={{ fontSize: 11, fontWeight: '800', color: COLORS.primary }}>
                         Details →

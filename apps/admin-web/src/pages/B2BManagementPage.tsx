@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -23,7 +24,10 @@ type Tab = 'enquiries' | 'societies' | 'contracts' | 'invoices';
 
 export function B2BManagementPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('enquiries');
+  const [assigningSocietyId, setAssigningSocietyId] = useState<string | null>(null);
+  const [selectedSupplierId, setSelectedSupplierId] = useState('');
   const [search, setSearch] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState<Record<string, unknown> | null>(null);
   const [quoteForm, setQuoteForm] = useState({
@@ -73,6 +77,33 @@ export function B2BManagementPage() {
       setTimeout(() => setQuoteSuccessMsg(null), 4000);
       void queryClient.invalidateQueries({ queryKey: ['admin-society-plans-b2b'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-society-plans'] });
+    },
+  });
+
+  const { data: suppliersForAssignRes } = useQuery({
+    queryKey: ['admin-suppliers-for-b2b-assign'],
+    queryFn: () => adminSdk.admin.listSuppliers({ page: 1, limit: 200 }),
+  });
+  const allSuppliers = suppliersForAssignRes?.data?.items ?? [];
+
+  const assignSocietySupplierMutation = useMutation({
+    mutationFn: ({ societyId, supplierId }: { societyId: string; supplierId: string }) =>
+      adminApi.post(`/admin/society-plans/${societyId}/assign-supplier`, { supplierId }),
+    onSuccess: () => {
+      setAssigningSocietyId(null);
+      setSelectedSupplierId('');
+      setQuoteSuccessMsg('Supplier assigned! Customer & Supplier both notified.');
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-society-plans-b2b'] });
+    },
+  });
+
+  const pushSocietyBidMutation = useMutation({
+    mutationFn: (societyId: string) => adminApi.post(`/admin/society-plans/${societyId}/push-to-bid`, {}),
+    onSuccess: () => {
+      setQuoteSuccessMsg('Contract pushed to Suppliers Bid section!');
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-society-plans-b2b'] });
     },
   });
 
@@ -381,10 +412,27 @@ export function B2BManagementPage() {
                       ₹{Math.round((s.estimatedMonthlyMinor || 0) / 100).toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3">
-                      <StatusPill
-                        label={s.status.replace(/_/g, ' ')}
-                        tone={s.status === 'APPROVED' ? 'green' : s.status === 'REJECTED' ? 'rose' : 'amber'}
-                      />
+                      <div className="space-y-1">
+                        <StatusPill
+                          label={s.status.replace(/_/g, ' ')}
+                          tone={s.status === 'APPROVED' ? 'green' : s.status === 'REJECTED' ? 'rose' : 'amber'}
+                        />
+                        {s.status === 'APPROVED' && (
+                          <div className="text-[10px] font-bold text-slate-600">
+                            Agreement:{' '}
+                            {(s as unknown as { agreementStatus?: string }).agreementStatus === 'SIGNED'
+                              ? 'Signed'
+                              : (s as unknown as { agreementStatus?: string }).agreementStatus === 'PENDING_SIGNATURE'
+                                ? 'Pending Sign'
+                                : 'Not Sent'}
+                          </div>
+                        )}
+                        {(s as unknown as { assignedSupplierName?: string }).assignedSupplierName && (
+                          <div className="text-[10px] font-bold text-[#059669]">
+                            Supplier: {(s as unknown as { assignedSupplierName?: string }).assignedSupplierName}
+                          </div>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       {s.status === 'PENDING_APPROVAL' ? (
@@ -404,8 +452,36 @@ export function B2BManagementPage() {
                             Reject
                           </button>
                         </div>
+                      ) : s.status === 'APPROVED' ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/agreements?targetType=SOCIETY&targetId=${s.id}`)}
+                            className="rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                          >
+                            Send Agreement
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAssigningSocietyId(s.id);
+                              setSelectedSupplierId(allSuppliers[0]?.id ?? '');
+                            }}
+                            className="rounded-lg border border-[#CBEAD9] bg-[#EAFBF1] px-2.5 py-1.5 text-[11px] font-bold text-[#064E3B] hover:bg-[#D7F5E5]"
+                          >
+                            Assign Supplier
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pushSocietyBidMutation.isPending}
+                            onClick={() => pushSocietyBidMutation.mutate(s.id)}
+                            className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                          >
+                            Place Bid
+                          </button>
+                        </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">Reviewed</span>
+                        <span className="text-[11px] text-slate-400">Rejected</span>
                       )}
                     </td>
                   </tr>
@@ -726,6 +802,62 @@ export function B2BManagementPage() {
                     ? 'Send Quotation & PDF'
                     : 'Send Quotation'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {assigningSocietyId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E2EAE6] pb-3">
+              <h3 className="text-sm font-extrabold text-[#0F172A]">Assign Supplier to Society Contract</h3>
+              <button
+                type="button"
+                onClick={() => setAssigningSocietyId(null)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3">
+              <label className="block text-xs font-bold text-slate-700">
+                Select Verified Supplier *
+              </label>
+              <select
+                value={selectedSupplierId}
+                onChange={(e) => setSelectedSupplierId(e.target.value)}
+                className="w-full rounded-xl border border-[#DCE6E2] px-3 py-2.5 text-xs"
+              >
+                <option value="">-- Choose Supplier --</option>
+                {allSuppliers.map((sup) => (
+                  <option key={sup.id} value={sup.id}>
+                    {sup.businessName} — {sup.ownerName} ({sup.mobile}) [{sup.verificationStatus}]
+                  </option>
+                ))}
+              </select>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAssigningSocietyId(null)}
+                  className="rounded-xl border border-[#DCE6E2] px-4 py-2 text-xs font-bold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedSupplierId || assignSocietySupplierMutation.isPending}
+                  onClick={() =>
+                    assignSocietySupplierMutation.mutate({
+                      societyId: assigningSocietyId,
+                      supplierId: selectedSupplierId,
+                    })
+                  }
+                  className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#053E2F] disabled:opacity-50"
+                >
+                  {assignSocietySupplierMutation.isPending ? 'Assigning...' : 'Confirm & Assign'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

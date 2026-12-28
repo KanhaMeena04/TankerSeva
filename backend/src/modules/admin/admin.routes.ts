@@ -1606,18 +1606,114 @@ adminRouter.post(
         ...req.body,
         createdBy: req.actor?.userId,
       });
-      // If assigned to a Society Plan Request, attach agreement URL/details onto it
+      // If assigned to a Society Plan Request, attach agreement URL/details onto it & notify Customer
       if (req.body?.targetType === 'SOCIETY' && req.body?.targetId) {
         const { SocietyPlanRequestModel } = await import('../societies/societyPlanRequest.model.js');
-        await SocietyPlanRequestModel.findByIdAndUpdate(String(req.body.targetId), {
-          $set: {
-            agreementTitle: req.body.title,
-            agreementBody: req.body.body,
-            agreementUrl: req.body.attachmentUrl || undefined,
+        const soc = await SocietyPlanRequestModel.findByIdAndUpdate(
+          String(req.body.targetId),
+          {
+            $set: {
+              agreementStatus: 'PENDING_SIGNATURE',
+              agreementTitle: req.body.title,
+              agreementBody: req.body.body,
+              agreementUrl: req.body.attachmentUrl || undefined,
+              agreementSentAt: new Date(),
+            },
           },
-        }).catch(() => undefined);
+          { new: true }
+        ).catch(() => null);
+        if (soc) {
+          await dispatchNotification({
+            userId: String(soc.customerId),
+            event: NOTIFICATION_EVENTS.BOOKING_CONFIRMED,
+            title: `Agreement Ready to Sign (#${soc.requestCode})`,
+            body: `TankerSeva Admin sent your bulk supply agreement for ${soc.societyName}. Open Contract Dashboard to read & sign.`,
+            data: { requestId: String(soc._id), requestCode: soc.requestCode },
+          }).catch(() => undefined);
+        }
       }
       sendSuccess(res, { ...created.toObject(), id: String(created._id) }, 'Agreement saved & assigned', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/society-plans/:id/assign-supplier',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(z.object({ supplierId: z.string().min(8) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { SocietyPlanRequestModel } = await import('../societies/societyPlanRequest.model.js');
+      const [soc, supplier] = await Promise.all([
+        SocietyPlanRequestModel.findById(String(req.params.id)),
+        SupplierProfileModel.findById(req.body.supplierId),
+      ]);
+      if (!soc) throw new NotFoundError('SocietyPlanRequest');
+      if (!supplier) throw new NotFoundError('SupplierProfile');
+
+      soc.assignedSupplierId = supplier._id as mongoose.Types.ObjectId;
+      soc.assignedSupplierName = supplier.businessName;
+      soc.assignedSupplierMobile = supplier.mobile;
+      soc.assignedAt = new Date();
+      await soc.save();
+
+      await Promise.all([
+        dispatchNotification({
+          userId: String(soc.customerId),
+          event: NOTIFICATION_EVENTS.BOOKING_CONFIRMED,
+          title: `Supplier Assigned (#${soc.requestCode})`,
+          body: `${supplier.businessName} (${supplier.mobile}) has been assigned for ${soc.societyName}.`,
+          data: { requestId: String(soc._id), supplierName: supplier.businessName },
+        }).catch(() => undefined),
+        dispatchNotification({
+          userId: String(supplier.userId),
+          event: NOTIFICATION_EVENTS.SUPPLIER_REQUEST,
+          title: `Society Contract Assigned (#${soc.requestCode})`,
+          body: `Admin assigned ${soc.societyName} (${soc.capacityLiters}L, ${soc.deliveriesPerWeek}x/wk) to you. Contact: ${soc.authorisedPersonName} (${soc.authorisedPersonMobile}).`,
+          data: { requestId: String(soc._id), requestCode: soc.requestCode },
+        }).catch(() => undefined),
+      ]);
+
+      sendSuccess(res, { assigned: true, supplierName: supplier.businessName }, `Assigned to ${supplier.businessName}`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/society-plans/:id/push-to-bid',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { SocietyPlanRequestModel } = await import('../societies/societyPlanRequest.model.js');
+      const soc = await SocietyPlanRequestModel.findByIdAndUpdate(
+        String(req.params.id),
+        { $set: { pushedToBid: true, pushedToBidAt: new Date() } },
+        { new: true }
+      );
+      if (!soc) throw new NotFoundError('SocietyPlanRequest');
+      const suppliers = await SupplierProfileModel.find({
+        cityId: soc.cityId,
+        verificationStatus: 'APPROVED',
+        isDeleted: false,
+      })
+        .select('userId')
+        .lean();
+      await Promise.all(
+        suppliers.map((sup) =>
+          dispatchNotification({
+            userId: String(sup.userId),
+            event: NOTIFICATION_EVENTS.SUPPLIER_REQUEST,
+            title: `New Society Bid Contract (#${soc.requestCode})`,
+            body: `${soc.societyName} • ${soc.capacityLiters}L (${soc.deliveriesPerWeek}x/wk). Open Bids & Agreement to place bid.`,
+            data: { requestId: String(soc._id), requestCode: soc.requestCode },
+          }).catch(() => undefined)
+        )
+      );
+      sendSuccess(res, { pushedToBid: true }, 'Pushed to Suppliers Bid section');
     } catch (err) {
       next(err);
     }

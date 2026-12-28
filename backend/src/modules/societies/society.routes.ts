@@ -110,6 +110,19 @@ export function mapSocietyPlanToDTO(doc: ISocietyPlanRequest) {
     adminReviewNotes: doc.adminReviewNotes,
     reviewedAt: doc.reviewedAt ? doc.reviewedAt.toISOString() : undefined,
     notes: doc.notes,
+    agreementStatus: doc.agreementStatus ?? 'NONE',
+    agreementTitle: doc.agreementTitle,
+    agreementBody: doc.agreementBody,
+    agreementUrl: doc.agreementUrl,
+    agreementSentAt: doc.agreementSentAt ? doc.agreementSentAt.toISOString() : undefined,
+    agreementSignedAt: doc.agreementSignedAt ? doc.agreementSignedAt.toISOString() : undefined,
+    agreementSignedByName: doc.agreementSignedByName,
+    assignedSupplierId: doc.assignedSupplierId ? String(doc.assignedSupplierId) : undefined,
+    assignedSupplierName: doc.assignedSupplierName,
+    assignedSupplierMobile: doc.assignedSupplierMobile,
+    assignedAt: doc.assignedAt ? doc.assignedAt.toISOString() : undefined,
+    pushedToBid: Boolean(doc.pushedToBid),
+    pushedToBidAt: doc.pushedToBidAt ? doc.pushedToBidAt.toISOString() : undefined,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -184,6 +197,32 @@ societyRouter.get(
         customerId: req.actor!.userId,
       }).sort({ createdAt: -1 });
       sendSuccess(res, rows.map(mapSocietyPlanToDTO));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+societyRouter.post(
+  '/requests/:id/sign-agreement',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const doc = await SocietyPlanRequestModel.findOne({
+        _id: req.params.id,
+        customerId: req.actor!.userId,
+      });
+      if (!doc) {
+        res.status(404).json({ success: false, message: 'Society request not found' });
+        return;
+      }
+      doc.agreementStatus = 'SIGNED';
+      doc.agreementSignedAt = new Date();
+      doc.agreementSignedByName =
+        typeof req.body?.signerName === 'string' && req.body.signerName.trim()
+          ? req.body.signerName.trim()
+          : doc.authorisedPersonName;
+      await doc.save();
+      sendSuccess(res, mapSocietyPlanToDTO(doc), 'Agreement signed! Waiting for supplier assignment.');
     } catch (err) {
       next(err);
     }

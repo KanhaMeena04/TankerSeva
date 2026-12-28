@@ -32,6 +32,19 @@ export interface ISocietyPlanRequest extends Document {
   reviewedBy?: mongoose.Types.ObjectId;
   reviewedAt?: Date;
   notes?: string;
+  agreementStatus?: 'NONE' | 'PENDING_SIGNATURE' | 'SIGNED';
+  agreementTitle?: string;
+  agreementBody?: string;
+  agreementUrl?: string;
+  agreementSentAt?: Date;
+  agreementSignedAt?: Date;
+  agreementSignedByName?: string;
+  assignedSupplierId?: mongoose.Types.ObjectId;
+  assignedSupplierName?: string;
+  assignedSupplierMobile?: string;
+  assignedAt?: Date;
+  pushedToBid?: boolean;
+  pushedToBidAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,6 +86,23 @@ const societyPlanRequestSchema = new Schema<ISocietyPlanRequest>(
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     reviewedAt: { type: Date },
     notes: { type: String, trim: true },
+    agreementStatus: {
+      type: String,
+      enum: ['NONE', 'PENDING_SIGNATURE', 'SIGNED'],
+      default: 'NONE',
+    },
+    agreementTitle: { type: String, trim: true },
+    agreementBody: { type: String },
+    agreementUrl: { type: String, trim: true },
+    agreementSentAt: { type: Date },
+    agreementSignedAt: { type: Date },
+    agreementSignedByName: { type: String, trim: true },
+    assignedSupplierId: { type: Schema.Types.ObjectId, ref: 'SupplierProfile' },
+    assignedSupplierName: { type: String, trim: true },
+    assignedSupplierMobile: { type: String, trim: true },
+    assignedAt: { type: Date },
+    pushedToBid: { type: Boolean, default: false },
+    pushedToBidAt: { type: Date },
   },
   { timestamps: true, collection: 'society_plan_requests' }
 );
