@@ -64,9 +64,11 @@ export async function uploadSupplierImage(
   folder = 'suppliers'
 ): Promise<string | undefined> {
   if (!uri) return undefined;
+  if (/^https?:\/\//i.test(uri)) return uri;
+
   const token = await supplierTokenStorage.getAccessToken();
   const formData = new FormData();
-  const filename = uri.split('/').pop() || `photo-${Date.now()}.jpg`;
+  const filename = uri.split('/').pop()?.split('?')[0] || `photo-${Date.now()}.jpg`;
   const ext = filename.split('.').pop()?.toLowerCase();
   const mimeType =
     ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
@@ -79,24 +81,50 @@ export async function uploadSupplierImage(
     const resp = await fetch(uri);
     const blob = await resp.blob();
     appendField('file', blob, filename);
-  } else {
-    appendField('file', {
-      uri,
-      name: filename,
-      type: mimeType,
+    formData.append('folder', folder);
+
+    const res = await fetch(`${API_BASE_URL}/uploads`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
     });
+    if (!res.ok) return undefined;
+    const json = (await res.json()) as {
+      data?: { fileKey?: string; url?: string; signedDownloadPath?: string };
+    };
+    return json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey;
   }
+
+  // Native (Android/iOS): Use XMLHttpRequest so React Native NetworkingModule handles { uri, name, type }
+  // without WinterCG/expo fetch throwing "Unsupported FormDataPart implementation".
+  appendField('file', {
+    uri,
+    name: filename,
+    type: mimeType,
+  });
   formData.append('folder', folder);
 
-  const res = await fetch(`${API_BASE_URL}/uploads`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    body: formData,
+  return new Promise<string | undefined>((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE_URL}/uploads`);
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+    xhr.onload = () => {
+      try {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const json = JSON.parse(xhr.responseText) as {
+            data?: { fileKey?: string; url?: string; signedDownloadPath?: string };
+          };
+          resolve(json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey);
+        } else {
+          resolve(undefined);
+        }
+      } catch {
+        resolve(undefined);
+      }
+    };
+    xhr.onerror = () => resolve(undefined);
+    xhr.send(formData as never);
   });
-
-  if (!res.ok) return undefined;
-  const json = (await res.json()) as {
-    data?: { fileKey?: string; url?: string; signedDownloadPath?: string };
-  };
-  return json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey;
 }

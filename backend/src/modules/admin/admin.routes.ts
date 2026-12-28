@@ -1155,6 +1155,81 @@ adminRouter.get(
   }
 );
 
+adminRouter.get(
+  '/bids',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
+  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const bids = await ScheduledBookingBidModel.find()
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean();
+      const bookingIds = [...new Set(bids.map((b) => String(b.bookingId)))];
+      const supplierIds = [...new Set(bids.map((b) => String(b.supplierId)))];
+      const [bookings, suppliers] = await Promise.all([
+        BookingModel.find({ _id: { $in: bookingIds } })
+          .select('bookingCode bookingType status deliveryAddress totalAmountMinor customerId')
+          .lean(),
+        SupplierProfileModel.find({ _id: { $in: supplierIds } })
+          .select('businessName ownerName mobile')
+          .lean(),
+      ]);
+      const bookingMap = new Map(bookings.map((b) => [String(b._id), b]));
+      const supplierMap = new Map(suppliers.map((s) => [String(s._id), s]));
+
+      const enriched = bids.map((bid) => {
+        const bk = bookingMap.get(String(bid.bookingId));
+        const sup = supplierMap.get(String(bid.supplierId));
+        return {
+          id: String(bid._id),
+          bookingId: String(bid.bookingId),
+          bookingCode: bk?.bookingCode ?? '—',
+          bookingType: bk?.bookingType ?? 'SCHEDULED',
+          bookingStatus: bk?.status ?? 'PENDING',
+          deliveryAddress:
+            (bk?.deliveryAddress as { formattedAddress?: string } | undefined)?.formattedAddress ??
+            '—',
+          supplierId: String(bid.supplierId),
+          supplierName: sup?.businessName ?? 'Supplier',
+          ownerName: sup?.ownerName ?? '',
+          supplierMobile: sup?.mobile ?? '',
+          proposedRateMinor: bid.proposedRateMinor,
+          notes: bid.notes ?? '',
+          status: bid.status,
+          createdAt: (bid as unknown as { createdAt?: Date }).createdAt,
+        };
+      });
+      sendSuccess(res, enriched);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
+  '/bookings/:bookingId/bids/:bidId/reject',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const bid = await ScheduledBookingBidModel.findOneAndUpdate(
+        { _id: req.params.bidId, bookingId: req.params.bookingId },
+        {
+          $set: {
+            status: 'REJECTED',
+            reviewedBy: new mongoose.Types.ObjectId(req.actor!.userId),
+            reviewedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      if (!bid) throw new NotFoundError('Bid');
+      sendSuccess(res, { id: String(bid._id), status: bid.status }, 'Bid rejected');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 adminRouter.post(
   '/bookings/:bookingId/bids/:bidId/approve',
   requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),

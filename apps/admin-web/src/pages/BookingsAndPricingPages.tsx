@@ -28,7 +28,7 @@ import { HeroBanner, PageHeader, StatCard, StatusPill, type PillTone } from '../
 import { BookingDetailDrawer } from '../components/BookingDetailDrawer';
 import { DataTable } from '../components/DataTable';
 import { ImageUploadField } from '../components/ImageUploadField';
-import { adminApi, API_BASE_URL, adminTokenStorage } from '../services/api';
+import { adminApi, adminHttpClient, API_BASE_URL, adminTokenStorage } from '../services/api';
 
 function bookingStatusTone(status: string): PillTone {
   const s = status.toUpperCase();
@@ -44,6 +44,8 @@ export function BookingsControlPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<BookingDTO | null>(null);
+  const [activeTab, setActiveTab] = useState<'BOOKINGS' | 'BIDS'>('BOOKINGS');
+  const [bidToast, setBidToast] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ['admin-bookings', statusFilter, typeFilter],
@@ -54,6 +56,50 @@ export function BookingsControlPage() {
         status: statusFilter || undefined,
         bookingType: typeFilter || undefined,
       }),
+  });
+
+  const { data: bidsRes } = useQuery({
+    queryKey: ['admin-all-bids'],
+    queryFn: () =>
+      adminHttpClient.get<
+        Array<{
+          id: string;
+          bookingId: string;
+          bookingCode: string;
+          bookingType: string;
+          bookingStatus: string;
+          deliveryAddress: string;
+          supplierId: string;
+          supplierName: string;
+          ownerName: string;
+          supplierMobile: string;
+          proposedRateMinor: number;
+          notes: string;
+          status: string;
+        }>
+      >('/admin/bids'),
+  });
+  const bidsList = bidsRes?.data ?? [];
+
+  const approveBidMutation = useMutation({
+    mutationFn: ({ bookingId, bidId }: { bookingId: string; bidId: string }) =>
+      adminHttpClient.post(`/admin/bookings/${bookingId}/bids/${bidId}/approve`, {}),
+    onSuccess: () => {
+      setBidToast('Bid approved & booking assigned to Supplier! Notification sent.');
+      setTimeout(() => setBidToast(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-all-bids'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-bookings'] });
+    },
+  });
+
+  const rejectBidMutation = useMutation({
+    mutationFn: ({ bookingId, bidId }: { bookingId: string; bidId: string }) =>
+      adminHttpClient.post(`/admin/bookings/${bookingId}/bids/${bidId}/reject`, {}),
+    onSuccess: () => {
+      setBidToast('Bid rejected.');
+      setTimeout(() => setBidToast(null), 3000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-all-bids'] });
+    },
   });
 
   const autoAllocateMutation = useMutation({
@@ -199,7 +245,7 @@ export function BookingsControlPage() {
             className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#053E2F]"
           >
             <Eye className="h-3.5 w-3.5" />
-            View
+            View / Assign
           </button>
           <button
             type="button"
@@ -259,6 +305,131 @@ export function BookingsControlPage() {
         />
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('BOOKINGS')}
+          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            activeTab === 'BOOKINGS'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          All Bookings &amp; Dispatch ({totalCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('BIDS')}
+          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            activeTab === 'BIDS'
+              ? 'bg-[#064E3B] text-white shadow-sm'
+              : 'border border-[#DCE6E2] bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          Supplier Bids &amp; Assignment ({bidsList.length})
+        </button>
+      </div>
+
+      {bidToast && (
+        <div className="rounded-xl border border-[#CBEAD9] bg-[#EAFBF1] px-4 py-2.5 text-xs font-semibold text-[#064E3B]">
+          {bidToast}
+        </div>
+      )}
+
+      {activeTab === 'BIDS' ? (
+        <div className="overflow-hidden rounded-2xl border border-[#E2EAE6] bg-white shadow-card">
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Booking</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Customer Location</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Supplier</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Bid Price</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bidsList.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                      No supplier bids submitted yet.
+                    </td>
+                  </tr>
+                ) : (
+                  bidsList.map((bid) => (
+                    <tr key={bid.id} className="hover:bg-[#F5FBF8]">
+                      <td className="px-4 py-3">
+                        <div className="font-mono font-bold text-[#059669]">{bid.bookingCode}</div>
+                        <div className="text-[11px] text-slate-500">{bid.bookingType}</div>
+                      </td>
+                      <td className="max-w-xs truncate px-4 py-3 text-slate-600">
+                        {bid.deliveryAddress}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-[#0F172A]">{bid.supplierName}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {bid.ownerName} · {bid.supplierMobile}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-extrabold text-[#0F172A]">
+                        {formatCurrencyMinor(bid.proposedRateMinor)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusPill
+                          label={bid.status}
+                          tone={
+                            bid.status === 'APPROVED'
+                              ? 'green'
+                              : bid.status === 'REJECTED'
+                                ? 'rose'
+                                : 'amber'
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        {bid.status === 'PENDING' ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={approveBidMutation.isPending}
+                              onClick={() =>
+                                approveBidMutation.mutate({
+                                  bookingId: bid.bookingId,
+                                  bidId: bid.id,
+                                })
+                              }
+                              className="rounded-lg bg-[#064E3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                            >
+                              Approve &amp; Assign
+                            </button>
+                            <button
+                              type="button"
+                              disabled={rejectBidMutation.isPending}
+                              onClick={() =>
+                                rejectBidMutation.mutate({
+                                  bookingId: bid.bookingId,
+                                  bidId: bid.id,
+                                })
+                              }
+                              className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Reviewed</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
       <DataTable
         columns={columns}
         data={rows}
@@ -291,6 +462,7 @@ export function BookingsControlPage() {
           </div>
         }
       />
+      )}
 
       <BookingDetailDrawer
         bookingId={selectedBooking?.id ?? null}
