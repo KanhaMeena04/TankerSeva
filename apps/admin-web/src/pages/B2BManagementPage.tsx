@@ -17,9 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import { PageHeader, StatCard, StatusPill } from '../components/AdminUi';
-import { API_BASE_URL, adminHttpClient as adminApi, adminTokenStorage } from '../services/api';
+import { API_BASE_URL, adminApi as adminSdk, adminHttpClient as adminApi, adminTokenStorage } from '../services/api';
 
-type Tab = 'enquiries' | 'contracts' | 'invoices';
+type Tab = 'enquiries' | 'societies' | 'contracts' | 'invoices';
 
 export function B2BManagementPage() {
   const queryClient = useQueryClient();
@@ -57,6 +57,23 @@ export function B2BManagementPage() {
   const { data: invoices = [] } = useQuery({
     queryKey: ['admin-b2b-invoices'],
     queryFn: async () => (await adminApi.get<Record<string, unknown>[]>('/b2b/admin/invoices')).data,
+  });
+
+  const { data: societyRes } = useQuery({
+    queryKey: ['admin-society-plans-b2b'],
+    queryFn: () => adminSdk.admin.listSocietyPlans(),
+  });
+  const societyRequests = societyRes?.data ?? [];
+
+  const reviewSocietyMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'APPROVED' | 'REJECTED' }) =>
+      adminSdk.admin.reviewSocietyPlan(id, { status }),
+    onSuccess: (_res, vars) => {
+      setQuoteSuccessMsg(`Society request ${vars.status.toLowerCase()}!`);
+      setTimeout(() => setQuoteSuccessMsg(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-society-plans-b2b'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-society-plans'] });
+    },
   });
 
   const pushToBidMutation = useMutation({
@@ -209,6 +226,7 @@ export function B2BManagementPage() {
           <div className="flex flex-wrap gap-2">
             {[
               { id: 'enquiries' as const, label: `B2B Enquiries (${enquiries.length})`, icon: Building2 },
+              { id: 'societies' as const, label: `Society & Corporate (${societyRequests.length})`, icon: Users },
               { id: 'contracts' as const, label: `Contracts (${contracts.length})`, icon: FileText },
               { id: 'invoices' as const, label: `Invoices (${invoices.length})`, icon: Receipt },
             ].map((item) => {
@@ -315,6 +333,87 @@ export function B2BManagementPage() {
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
                       No B2B enquiries yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'societies' && (
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-[#E8F6EE] text-[#0F2A1F]">
+                <tr>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Request Code</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Society / Org &amp; Address</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Authorised &amp; Site Contact</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Tanker &amp; Schedule</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Est. Monthly</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Status</th>
+                  <th className="border border-[#B4CABF] px-4 py-3 font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {societyRequests.map((s) => (
+                  <tr key={s.id} className="hover:bg-[#F5FBF8]">
+                    <td className="px-4 py-3 font-mono font-bold text-[#059669]">#{s.requestCode}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-[#0F172A]">{s.societyName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {s.cityName}
+                        {s.totalFlatsOrUnits ? ` • ${s.totalFlatsOrUnits} Units/Flats` : ''}
+                        {s.registrationOrGstin ? ` • GSTIN: ${s.registrationOrGstin}` : ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0F172A]">{s.authorisedPersonName}</div>
+                      <div className="text-[11px] text-slate-500">{s.authorisedPersonMobile}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0F172A]">
+                        {s.tankersPerDelivery} × {s.capacityLiters} L ({s.deliveriesPerWeek}×/wk)
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {s.preferredTimeWindow} • {s.monthlyTrips} trips/mo
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-extrabold text-[#064E3B]">
+                      ₹{Math.round((s.estimatedMonthlyMinor || 0) / 100).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill
+                        label={s.status.replace(/_/g, ' ')}
+                        tone={s.status === 'APPROVED' ? 'green' : s.status === 'REJECTED' ? 'rose' : 'amber'}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      {s.status === 'PENDING_APPROVAL' ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => reviewSocietyMutation.mutate({ id: s.id, status: 'APPROVED' })}
+                            className="rounded-lg bg-[#064E3B] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#053E2F]"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => reviewSocietyMutation.mutate({ id: s.id, status: 'REJECTED' })}
+                            className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">Reviewed</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {societyRequests.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                      No society / corporate requests yet.
                     </td>
                   </tr>
                 )}
