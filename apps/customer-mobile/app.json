@@ -65,11 +65,7 @@
       "expo-sharing"
     ],
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "1e12b0c2-fddb-4610-81e2-41056873ee0e"
-      }
-    },
-    "owner": "kanha_meena04"
+      "router": {}
+    }
   }
 }

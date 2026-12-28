@@ -2,7 +2,7 @@
   "expo": {
     "name": "TankerSeva Partner",
     "slug": "tankerseva-supplier",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tankerseva-supplier",
@@ -61,14 +61,7 @@
       "expo-audio"
     ],
     "extra": {
-      "router": {},
-      "extra": {
-        "router": {}
-      },
-      "eas": {
-        "projectId": "790be200-38ab-43e2-91b8-dbd6a4a2ec1f"
-      }
-    },
-    "owner": "kanha_meena04"
+      "router": {}
+    }
   }
 }
