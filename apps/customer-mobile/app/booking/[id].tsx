@@ -652,13 +652,50 @@ export default function MobileBookingDetailScreen() {
           </Pressable>
 
           {/* Brand Footer Watermark */}
-          <View style={{ marginTop: 22, marginBottom: 12, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
-            <Text style={{ fontSize: 28, fontWeight: '900', color: '#CBD5E1', lineHeight: 33, letterSpacing: -0.6 }}>
+          <View
+            style={{
+              marginTop: 24,
+              marginBottom: 16,
+              paddingTop: 18,
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 28,
+                fontWeight: '900',
+                color: '#CBD5E1',
+                lineHeight: 34,
+                letterSpacing: -0.6,
+                textAlign: 'center',
+              }}
+            >
               Thank You for{'\n'}choosing us ❤️
             </Text>
-            <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#94A3B8', marginTop: 8 }}>
-              We love Indore
-            </Text>
+            <View
+              style={{
+                marginTop: 10,
+                paddingHorizontal: 14,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: '#F1F5F9',
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: '800',
+                  color: '#64748B',
+                  letterSpacing: 0.4,
+                  textAlign: 'center',
+                }}
+              >
+                We love Indore ❤️
+              </Text>
+            </View>
           </View>
         </ScrollView>
       </BottomSheetScreen>

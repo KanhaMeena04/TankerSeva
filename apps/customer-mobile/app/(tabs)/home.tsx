@@ -368,8 +368,7 @@ export default function CustomerHomeScreen() {
                           { width: BANNER_WIDTH },
                           banner.imageUrl
                             ? {
-                                height: undefined,
-                                aspectRatio: 16 / 9,
+                                height: 168,
                                 backgroundColor: '#FFFFFF',
                                 paddingHorizontal: 0,
                                 paddingVertical: 0,
@@ -381,8 +380,8 @@ export default function CustomerHomeScreen() {
                         {banner.imageUrl ? (
                           <Image
                             source={{ uri: banner.imageUrl }}
-                            style={{ width: '100%', height: '100%', borderRadius: 18 }}
-                            resizeMode="contain"
+                            style={{ width: '100%', height: '100%', borderRadius: 19 }}
+                            resizeMode="cover"
                           />
                         ) : (
                           <>

@@ -22,9 +22,22 @@ export default function TrackingTabScreen() {
   });
 
   const bookings = bookingsRes?.data.items ?? [];
-  const activeBookings = bookings.filter(
-    (b) => !['DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'REFUNDED'].includes(b.status)
-  );
+  const UNACCEPTED_STATUSES = new Set([
+    'ALLOCATING',
+    'SEARCHING_SUPPLIER',
+    'ESCALATED',
+    'PAYMENT_PENDING',
+  ]);
+  const activeBookings = bookings.filter((b) => {
+    if (['DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'REFUNDED'].includes(b.status)) {
+      return false;
+    }
+    const hasSupplier = Boolean(b.items?.[0]?.supplierSnapshot?.businessName);
+    if (UNACCEPTED_STATUSES.has(b.status) && !hasSupplier) {
+      return false;
+    }
+    return true;
+  });
   const activeBooking =
     activeBookings.find((b) => b.id === selectedId) ?? activeBookings[0];
 

@@ -53,7 +53,20 @@ export default function QuickBidScreen() {
     bookingId: string;
     bookingCode: string;
     price: number;
-  }>({ open: false, bookingId: '', bookingCode: '', price: 0 });
+    nearbySuppliers: Array<{ id: string; name: string; supplierType: string; availability: string }>;
+    acceptedSupplier: {
+      businessName: string;
+      ownerName?: string;
+      vehicleNumber?: string;
+    } | null;
+  }>({
+    open: false,
+    bookingId: '',
+    bookingCode: '',
+    price: 0,
+    nearbySuppliers: [],
+    acceptedSupplier: null,
+  });
 
   // In-place Google Map Add Address Modal
   const [addAddrOpen, setAddAddrOpen] = useState(false);
@@ -92,23 +105,40 @@ export default function QuickBidScreen() {
     }
   }, [savedAddresses, address]);
 
-  // Poll booking while Searching modal is open: as soon as supplier accepts, jump to Live Tracking
+  // Poll booking while Searching modal is open: wait until a supplier actually accepts
   useEffect(() => {
-    if (!searchingModal.open || !searchingModal.bookingId) return;
+    if (!searchingModal.open || !searchingModal.bookingId || searchingModal.acceptedSupplier) return;
+    const ACCEPTED_STATUSES = new Set([
+      'SUPPLIER_ACCEPTED',
+      'SUPPLIER_ALLOCATED',
+      'PARTIALLY_ALLOCATED',
+      'ON_THE_WAY',
+      'IN_TRANSIT',
+      'ARRIVED',
+      'DELIVERED',
+      'COMPLETED',
+    ]);
     const timer = setInterval(() => {
       void customerApi.bookings
         .getById(searchingModal.bookingId)
         .then((res) => {
           const st = String(res.data?.status ?? '');
-          if (st && st !== 'SEARCHING_SUPPLIER' && st !== 'PAYMENT_PENDING' && st !== 'CANCELLED') {
-            setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 });
-            router.replace(`/tracking/${res.data.id}`);
+          const snap = res.data?.items?.[0]?.supplierSnapshot;
+          if (ACCEPTED_STATUSES.has(st) || Boolean(snap?.businessName)) {
+            setSearchingModal((prev) => ({
+              ...prev,
+              acceptedSupplier: {
+                businessName: snap?.businessName || 'Verified Tanker Partner',
+                ownerName: snap?.ownerName,
+                vehicleNumber: snap?.vehicleNumber,
+              },
+            }));
           }
         })
         .catch(() => {});
     }, 3000);
     return () => clearInterval(timer);
-  }, [searchingModal.open, searchingModal.bookingId, router]);
+  }, [searchingModal.open, searchingModal.bookingId, searchingModal.acceptedSupplier]);
 
   const handleUseCurrentLocation = async () => {
     setLocating(true);
@@ -215,7 +245,11 @@ export default function QuickBidScreen() {
     }
     setSearching(true);
     try {
-      const res = await api.post<{ id?: string; bookingCode: string }>('/bookings/quick-bid', {
+      const res = await api.post<{
+        id?: string;
+        bookingCode: string;
+        nearbySuppliers?: Array<{ id: string; name: string; supplierType: string; availability: string }>;
+      }>('/bookings/quick-bid', {
         address: address.trim(),
         capacityLiters: capacity,
         offeredPriceMinor: Math.round(priceRupees * 100),
@@ -225,11 +259,24 @@ export default function QuickBidScreen() {
         recipientName: bookFor === 'OTHER' ? recipientName.trim() : undefined,
         recipientPhone: bookFor === 'OTHER' ? recipientPhone.trim() : undefined,
       });
+      let nearby = res.data?.nearbySuppliers ?? [];
+      if (nearby.length === 0) {
+        try {
+          const nb = await api.get<
+            Array<{ id: string; name: string; supplierType: string; availability: string }>
+          >(`/bookings/nearby-suppliers?cityId=${encodeURIComponent(selectedCityId || cities[0]?.id || '')}`);
+          nearby = nb.data ?? [];
+        } catch {
+          nearby = [];
+        }
+      }
       setSearchingModal({
         open: true,
         bookingId: res.data?.id ?? '',
         bookingCode: res.data?.bookingCode ?? 'BID-LIVE',
         price: priceRupees,
+        nearbySuppliers: nearby,
+        acceptedSupplier: null,
       });
     } catch (err) {
       Alert.alert('Request Failed', err instanceof Error ? err.message : 'Unable to broadcast request');
@@ -239,8 +286,16 @@ export default function QuickBidScreen() {
   };
 
   const handleCancelBid = async () => {
+    const emptyState = {
+      open: false,
+      bookingId: '',
+      bookingCode: '',
+      price: 0,
+      nearbySuppliers: [],
+      acceptedSupplier: null,
+    };
     if (!searchingModal.bookingId) {
-      setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 });
+      setSearchingModal(emptyState);
       return;
     }
     setCancelling(true);
@@ -248,9 +303,9 @@ export default function QuickBidScreen() {
       await customerApi.bookings.cancel(searchingModal.bookingId, {
         reason: 'Customer cancelled quick bid',
       });
-      setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 });
+      setSearchingModal(emptyState);
     } catch {
-      setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 });
+      setSearchingModal(emptyState);
     } finally {
       setCancelling(false);
     }
@@ -425,22 +480,150 @@ export default function QuickBidScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Searching Nearby Tankers Modal with Close (X) & Cancel Bid */}
+      {/* Searching Nearby Tankers Modal with Close (X), Nearby Supplier Names & Track (enabled only after accept) */}
       <Modal visible={searchingModal.open} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Pressable
-              onPress={() => setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 })}
+              onPress={() =>
+                setSearchingModal((prev) => ({
+                  ...prev,
+                  open: false,
+                }))
+              }
               style={styles.modalCloseX}
             >
               <Ionicons name="close" size={18} color="#123456" />
             </Pressable>
-            <ActivityIndicator size="large" color="#123456" />
-            <Text style={styles.modalTitle}>Searching Nearby Tankers</Text>
-            <Text style={styles.modalSub}>
-              Request {searchingModal.bookingCode} ({capacity.toLocaleString()} L) sent to nearby
-              verified partners at ₹{searchingModal.price}.
+
+            {searchingModal.acceptedSupplier ? (
+              <View
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  backgroundColor: '#DCFCE7',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="checkmark-circle" size={34} color="#15803D" />
+              </View>
+            ) : (
+              <ActivityIndicator size="large" color="#123456" />
+            )}
+
+            <Text style={styles.modalTitle}>
+              {searchingModal.acceptedSupplier ? 'Supplier Accepted!' : 'Searching Nearby Tankers'}
             </Text>
+            <Text style={styles.modalSub}>
+              {searchingModal.acceptedSupplier
+                ? `Your Quick Bid ${searchingModal.bookingCode} at ₹${searchingModal.price} has been accepted.`
+                : `Request ${searchingModal.bookingCode} (${capacity.toLocaleString()} L) sent to nearby verified partners at ₹${searchingModal.price}.`}
+            </Text>
+
+            {searchingModal.acceptedSupplier ? (
+              <View
+                style={{
+                  width: '100%',
+                  backgroundColor: '#F0FDF4',
+                  borderWidth: 1,
+                  borderColor: '#BBF7D0',
+                  borderRadius: 12,
+                  padding: 12,
+                  marginBottom: 14,
+                  gap: 3,
+                }}
+              >
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#14532D' }}>
+                  {searchingModal.acceptedSupplier.businessName}
+                </Text>
+                {searchingModal.acceptedSupplier.ownerName ? (
+                  <Text style={{ fontSize: 12, color: '#166534' }}>
+                    Partner: {searchingModal.acceptedSupplier.ownerName}
+                  </Text>
+                ) : null}
+                {searchingModal.acceptedSupplier.vehicleNumber ? (
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#166534' }}>
+                    Tanker: {searchingModal.acceptedSupplier.vehicleNumber}
+                  </Text>
+                ) : null}
+              </View>
+            ) : (
+              <View
+                style={{
+                  width: '100%',
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 12,
+                  padding: 10,
+                  marginBottom: 14,
+                  maxHeight: 150,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '800',
+                    color: '#475569',
+                    marginBottom: 6,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Nearby Verified Suppliers ({searchingModal.nearbySuppliers.length})
+                </Text>
+                {searchingModal.nearbySuppliers.length === 0 ? (
+                  <Text style={{ fontSize: 12, color: '#64748B' }}>
+                    Notifying available tanker partners in your city...
+                  </Text>
+                ) : (
+                  <ScrollView style={{ maxHeight: 110 }} showsVerticalScrollIndicator={false}>
+                    <View style={{ gap: 6 }}>
+                      {searchingModal.nearbySuppliers.map((sup) => (
+                        <View
+                          key={sup.id}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: '#FFFFFF',
+                            paddingHorizontal: 10,
+                            paddingVertical: 7,
+                            borderRadius: 8,
+                            borderWidth: 1,
+                            borderColor: '#E2E8F0',
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                            <Ionicons name="business-outline" size={14} color="#123456" />
+                            <Text
+                              style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A', flex: 1 }}
+                              numberOfLines={1}
+                            >
+                              {sup.name}
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              backgroundColor: '#EFF6FF',
+                              paddingHorizontal: 7,
+                              paddingVertical: 2,
+                              borderRadius: 999,
+                            }}
+                          >
+                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#1D4ED8' }}>
+                              {sup.supplierType === 'INDIVIDUAL' ? 'Individual' : 'Fleet'}
+                            </Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  </ScrollView>
+                )}
+              </View>
+            )}
+
             <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
               <TouchableOpacity
                 style={[styles.modalCancelBtn, { flex: 1 }]}
@@ -452,15 +635,26 @@ export default function QuickBidScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, { flex: 1 }]}
+                disabled={!searchingModal.acceptedSupplier}
+                style={[
+                  styles.modalBtn,
+                  { flex: 1 },
+                  !searchingModal.acceptedSupplier && { backgroundColor: '#CBD5E1', opacity: 0.7 },
+                ]}
                 onPress={() => {
                   const targetId = searchingModal.bookingId;
-                  setSearchingModal({ open: false, bookingId: '', bookingCode: '', price: 0 });
+                  setSearchingModal((prev) => ({ ...prev, open: false }));
                   if (targetId) router.replace(`/tracking/${targetId}`);
-                  else router.replace('/(tabs)/tracking');
                 }}
               >
-                <Text style={styles.modalBtnText}>Track Request →</Text>
+                <Text
+                  style={[
+                    styles.modalBtnText,
+                    !searchingModal.acceptedSupplier && { color: '#475569' },
+                  ]}
+                >
+                  {searchingModal.acceptedSupplier ? 'Track Tanker →' : 'Track (Wait)'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

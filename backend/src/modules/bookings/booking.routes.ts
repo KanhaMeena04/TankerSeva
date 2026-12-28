@@ -331,6 +331,40 @@ bookingRouter.post(
   }
 );
 
+bookingRouter.get(
+  '/nearby-suppliers',
+  requireRoles(USER_ROLES.CUSTOMER),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const cityIdParam = typeof req.query.cityId === 'string' ? req.query.cityId : undefined;
+      const filter: Record<string, unknown> = {
+        verificationStatus: 'VERIFIED',
+        availability: { $ne: 'OFFLINE' },
+      };
+      if (cityIdParam) filter.cityId = cityIdParam;
+
+      const rows = await SupplierProfileModel.find(filter)
+        .select('_id businessName ownerName supplierType availability')
+        .sort({ reliabilityScore: -1 })
+        .limit(25)
+        .lean();
+
+      sendSuccess(
+        res,
+        rows.map((s) => ({
+          id: String(s._id),
+          name: s.businessName || s.ownerName || 'Verified Tanker Partner',
+          supplierType: s.supplierType,
+          availability: s.availability,
+        })),
+        'Nearby verified suppliers'
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 bookingRouter.get('/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     const booking = await getBookingByIdForActor(String(req.params.id), req.actor!);
@@ -474,7 +508,34 @@ bookingRouter.post(
 
       await dispatchNextSupplierOffer(String(item._id)).catch(() => {});
 
-      sendSuccess(res, { id: String(booking._id), bookingCode: booking.bookingCode }, 'Quick bid broadcast to nearby tankers', 201);
+      // Fetch nearby verified suppliers in the city (names & type ONLY — no phone numbers)
+      const nearbyRows = await SupplierProfileModel.find({
+        cityId: city._id,
+        verificationStatus: 'VERIFIED',
+        availability: { $ne: 'OFFLINE' },
+      })
+        .select('_id businessName ownerName supplierType availability')
+        .sort({ reliabilityScore: -1 })
+        .limit(20)
+        .lean();
+
+      const nearbySuppliers = nearbyRows.map((s) => ({
+        id: String(s._id),
+        name: s.businessName || s.ownerName || 'Verified Tanker Partner',
+        supplierType: s.supplierType,
+        availability: s.availability,
+      }));
+
+      sendSuccess(
+        res,
+        {
+          id: String(booking._id),
+          bookingCode: booking.bookingCode,
+          nearbySuppliers,
+        },
+        'Quick bid broadcast to nearby tankers',
+        201
+      );
     } catch (err) {
       next(err);
     }

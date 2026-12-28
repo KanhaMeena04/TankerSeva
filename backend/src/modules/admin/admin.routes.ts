@@ -2194,12 +2194,14 @@ adminRouter.get(
         .lean();
 
       const userIds = users.map((u) => u._id);
-      const [profiles, bookings] = await Promise.all([
+      const [profiles, bookings, cities] = await Promise.all([
         CustomerProfileModel.find({ userId: { $in: userIds } }).lean(),
         BookingModel.find({ customerId: { $in: userIds } })
           .sort({ createdAt: -1 })
           .lean(),
+        CityModel.find({}, { _id: 1, name: 1 }).lean(),
       ]);
+      const cityNameMap = new Map(cities.map((c) => [String(c._id), c.name]));
 
       const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
       const userMap = new Map(users.map((u) => [String(u._id), u]));
@@ -2256,7 +2258,10 @@ adminRouter.get(
           referralEarningsMinor: prof?.referralEarningsMinor ?? 0,
           referralCount: prof?.referralCount ?? 0,
           referredUsers: referredUsersByReferrer.get(uid) ?? [],
-          savedAddresses: prof?.savedAddresses ?? [],
+          savedAddresses: (prof?.savedAddresses ?? []).map((addr) => ({
+            ...addr,
+            cityName: addr.cityId ? cityNameMap.get(String(addr.cityId)) ?? '' : '',
+          })),
           totalBookings: userBookings.length,
           activeBookings,
           completedBookings,

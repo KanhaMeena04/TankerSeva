@@ -53,13 +53,13 @@ export function ChatSupportPage() {
   const { data: threadsRes, refetch: refetchChats } = useQuery({
     queryKey: ['admin-support-chats'],
     queryFn: async () =>
-      (await adminHttpClient.get<SupportChatThread[]>('/engagement/support/chats')).data,
+      (await adminHttpClient.get<SupportChatThread[]>('/support/chats')).data,
   });
 
   const { data: faqsRes, refetch: refetchFaqs } = useQuery({
     queryKey: ['admin-support-faqs'],
     queryFn: async () =>
-      (await adminHttpClient.get<SupportFaqItem[]>('/engagement/support/faqs')).data,
+      (await adminHttpClient.get<SupportFaqItem[]>('/support/faqs')).data,
   });
 
   const threads = Array.isArray(threadsRes) ? threadsRes : [];
@@ -95,7 +95,7 @@ export function ChatSupportPage() {
 
   const sendReplyMutation = useMutation({
     mutationFn: ({ userId, text }: { userId: string; text: string }) =>
-      adminHttpClient.post<SupportChatThread>(`/engagement/support/chats/${userId}/reply`, {
+      adminHttpClient.post<SupportChatThread>(`/support/chats/${userId}/reply`, {
         text,
       }),
     onSuccess: () => {
@@ -106,7 +106,7 @@ export function ChatSupportPage() {
 
   const saveFaqsMutation = useMutation({
     mutationFn: (items: SupportFaqItem[]) =>
-      adminHttpClient.put<SupportFaqItem[]>('/engagement/support/faqs', { faqs: items }),
+      adminHttpClient.put<SupportFaqItem[]>('/support/faqs', { faqs: items }),
     onSuccess: () => {
       setFaqModalOpen(false);
       void refetchFaqs();

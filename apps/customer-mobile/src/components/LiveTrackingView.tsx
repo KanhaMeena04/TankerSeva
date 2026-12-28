@@ -151,49 +151,49 @@ export function LiveTrackingView({
   });
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.framedWhiteCard}>
+    <View style={styles.safe}>
+      {/* Curved Gold Header matching Customer App Theme */}
+      <View style={styles.headerOuter}>
+        <View style={styles.headerGlowLeft} />
+        <View style={styles.headerGlowRight} />
+        <SafeAreaView edges={['top']}>
+          <View style={styles.brandTopBar}>
+            <Pressable
+              style={styles.topIconBtn}
+              onPress={() => (showBackButton ? router.back() : router.replace('/(tabs)/home'))}
+            >
+              <Ionicons
+                name={showBackButton ? 'arrow-back' : 'home-outline'}
+                size={20}
+                color={COLORS.navy}
+              />
+            </Pressable>
+
+            <View style={styles.brandCenter}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 136, height: 34 }}
+                resizeMode="contain"
+              />
+              <Text style={styles.brandSub}>Live Tanker Tracking</Text>
+            </View>
+
+            <View style={styles.topRightGroup}>
+              <Pressable style={styles.avatarCircle} onPress={() => router.push('/(tabs)/profile')}>
+                <Ionicons name="person" size={17} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      </View>
+
       <ScrollView
         style={styles.page}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Brand Bar matching Screenshot 3 */}
-        <View style={styles.brandTopBar}>
-          <Pressable
-            style={styles.topIconBtn}
-            onPress={() => (showBackButton ? router.back() : router.replace('/(tabs)/home'))}
-          >
-            <Ionicons
-              name={showBackButton ? 'arrow-back' : 'home-outline'}
-              size={20}
-              color={COLORS.primary}
-            />
-          </Pressable>
-
-          <View style={styles.brandCenter}>
-            <Image
-              source={require('../../assets/logo.png')}
-              style={{ width: 112, height: 28 }}
-              resizeMode="contain"
-            />
-            <Text style={styles.brandSub}>Track Your Water Tanker</Text>
-          </View>
-
-          <View style={styles.topRightGroup}>
-            <Pressable style={styles.avatarCircle} onPress={() => router.push('/(tabs)/profile')}>
-              <Ionicons name="person" size={17} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
-
         {/* Page Title */}
         <View style={styles.titleRow}>
-          {showBackButton && (
-            <Pressable style={{ paddingRight: 6 }} onPress={() => router.back()}>
-              <Ionicons name="chevron-back" size={22} color={COLORS.text} />
-            </Pressable>
-          )}
           <View style={{ flex: 1 }}>
             <Text style={styles.heading}>Live Tracking</Text>
             <Text style={styles.sub}>Track your active &amp; scheduled tankers in real-time</Text>
@@ -496,26 +496,48 @@ export function LiveTrackingView({
         </View>
         </View>
       </ScrollView>
-      </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.gold, paddingHorizontal: 10, paddingVertical: 8 },
-  framedWhiteCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
+  safe: { flex: 1, backgroundColor: '#F5F7F6' },
+  headerOuter: {
+    backgroundColor: '#E8C65B',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    overflow: 'hidden',
+  },
+  headerGlowLeft: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    top: -40,
+    left: -30,
+  },
+  headerGlowRight: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(212,163,40,0.28)',
+    bottom: -30,
+    right: -20,
+  },
   mainWhiteSheet: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 4,
+    backgroundColor: 'transparent',
     gap: 12,
   },
   unifiedTrackingBox: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: '#123456',
-    padding: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 12,
     gap: 10,
     marginBottom: 14,
   },
@@ -526,15 +548,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 2,
+    paddingTop: 4,
   },
   topIconBtn: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5EAE7',
+    backgroundColor: 'rgba(255,255,255,0.75)',
     alignItems: 'center',
     justifyContent: 'center',
   },
