@@ -528,8 +528,12 @@ export async function getPublicTankerCatalog(params: {
   const config = await getPlatformBusinessConfig();
   const instantAdvancePercent = cityDoc.instantAdvancePercent ?? config.instantAdvancePercent;
   const scheduledAdvancePercent = cityDoc.scheduledAdvancePercent ?? config.scheduledAdvancePercent;
-  const taxPercent = cityDoc.taxPercent ?? config.taxPercent;
-  const defaultPlatformFeePercent = cityDoc.platformFeePercent ?? config.platformFeePercent;
+  const taxPercent =
+    cityDoc.gstEnabled === false ? 0 : (cityDoc.taxPercent ?? config.taxPercent);
+  const defaultPlatformFeePercent =
+    cityDoc.platformFeeEnabled === false
+      ? 0
+      : (cityDoc.platformFeePercent ?? config.platformFeePercent);
 
   // Fetch active rules in this city (prefer zone-specific + STANDARD)
   const rules = await PricingRuleModel.find({
@@ -578,8 +582,10 @@ export async function getPublicTankerCatalog(params: {
     .map((rule) => {
       const spec = defaultSpecMap.get(rule.capacityLiters);
       const supportsHalfTanker = Boolean(rule.supportsHalfTanker) || rule.capacityLiters >= 6000;
+      const effectiveRule =
+        cityDoc.platformFeeEnabled === false ? { ...rule, platformFeeMinor: 0 } : rule;
       const fullBreakdown = computeBreakdownForRule({
-        rule,
+        rule: effectiveRule,
         variant: 'FULL',
         distanceKm: 0,
         advancePercent: instantAdvancePercent,
@@ -589,7 +595,7 @@ export async function getPublicTankerCatalog(params: {
       });
       const halfBreakdown = supportsHalfTanker
         ? computeBreakdownForRule({
-            rule,
+            rule: effectiveRule,
             variant: 'HALF',
             distanceKm: 0,
             advancePercent: instantAdvancePercent,
