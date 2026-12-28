@@ -22,59 +22,6 @@ import { useCustomerAuthStore } from '../../src/store/authStore';
 import { CustomerLoginSheet } from '../../src/components/CustomerLoginSheet';
 import { COLORS } from '../../src/theme/colors';
 
-type CapacityMeta = {
-  key: string;
-  label: string;
-  sub: string;
-  liters: number;
-  title: string;
-  desc: string;
-  fallbackMinor: number;
-};
-
-const DEFAULT_CAPACITIES = [3000, 6000, 10000];
-
-const KNOWN_CAPACITY_META: Record<number, Omit<CapacityMeta, 'key' | 'liters'>> = {
-  3000: {
-    label: 'Compact',
-    sub: '3,000 L',
-    title: '3 KL Water Tanker (3,000 L)',
-    desc: 'Duplexes, small homes & urgent top-ups',
-    fallbackMinor: 95000,
-  },
-  6000: {
-    label: 'Medium',
-    sub: '6,000 L',
-    title: '6 KL Water Tanker (6,000 L)',
-    desc: 'Independent houses, villas & shops (Half / Full)',
-    fallbackMinor: 145000,
-  },
-  10000: {
-    label: 'Large',
-    sub: '10,000 L',
-    title: '10 KL Water Tanker (10,000 L)',
-    desc: 'Apartments, societies & events (Half / Full)',
-    fallbackMinor: 215000,
-  },
-};
-
-function buildCapacityMeta(liters: number): CapacityMeta {
-  const known = KNOWN_CAPACITY_META[liters];
-  if (known) {
-    return { key: String(liters), liters, ...known };
-  }
-  const klLabel = liters >= 1000 ? `${Number((liters / 1000).toFixed(1))} KL` : `${liters} L`;
-  return {
-    key: String(liters),
-    label: klLabel,
-    sub: `${liters.toLocaleString('en-IN')} L`,
-    liters,
-    title: `${klLabel} Water Tanker`,
-    desc: 'Available in your selected city zone',
-    fallbackMinor: Math.max(95000, Math.round(liters * 22)),
-  };
-}
-
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const BANNER_WIDTH = Math.min(SCREEN_WIDTH - 48, 420);
 const REC_CARD_WIDTH = Math.min(SCREEN_WIDTH - 68, 360);
@@ -87,40 +34,6 @@ const SOCIETY_ICON_BY_KEY: Record<string, keyof typeof Ionicons.glyphMap> = {
   shield: 'shield-checkmark-outline',
   headphones: 'headset-outline',
 };
-
-const FALLBACK_SOCIETY_HIGHLIGHTS = [
-  { icon: 'repeat', title: 'Recurring schedules' },
-  { icon: 'layers', title: 'Several tankers per slot' },
-  { icon: 'file', title: 'One monthly GST invoice' },
-  { icon: 'sun', title: 'Priority in summer' },
-];
-
-const DEFAULT_OFFERS = [
-  {
-    id: 'offer-1',
-    tag: "Today's Exclusive Deals",
-    subtitle: 'Instant Water Tanker',
-    highlight: '6,000 L (Half / Full)',
-    cta: 'Book Now',
-    route: '/booking/new?type=INSTANT&capacity=6000',
-  },
-  {
-    id: 'offer-2',
-    tag: 'Verified Tanker Supply',
-    subtitle: 'Fast Water Tanker Express',
-    highlight: '30-Min Delivery',
-    cta: 'Book Now',
-    route: '/booking/new?type=INSTANT&capacity=3000',
-  },
-  {
-    id: 'offer-3',
-    tag: 'Housing Societies Plan',
-    subtitle: 'Recurring Tanker Slots',
-    highlight: 'Priority Bulk Supply',
-    cta: 'Estimate',
-    route: '/societies',
-  },
-] as const;
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
@@ -179,7 +92,7 @@ export default function CustomerHomeScreen() {
     })();
   }, []);
 
-  const { data: citiesRes } = useQuery({
+  const { data: citiesRes, isFetched: citiesFetched } = useQuery({
     queryKey: ['mobile-public-cities'],
     queryFn: () => customerApi.cities.listPublic(),
   });
@@ -213,7 +126,13 @@ export default function CustomerHomeScreen() {
   }, [homeParams.addrCity, homeParams.addrLabel, homeParams.serviceable, cities]);
 
   useEffect(() => {
-    if (serviceabilityCheckedRef.current || !deviceCoords || cities.length === 0) return;
+    if (serviceabilityCheckedRef.current || !citiesFetched) return;
+    if (cities.length === 0) {
+      serviceabilityCheckedRef.current = true;
+      setUnserviceableModalOpen(true);
+      return;
+    }
+    if (!deviceCoords) return;
     serviceabilityCheckedRef.current = true;
 
     const toRad = (d: number) => (d * Math.PI) / 180;
@@ -259,18 +178,15 @@ export default function CustomerHomeScreen() {
   });
 
   const dynamicTankers = catalogRes?.data?.tankers ?? [];
-  const availableSizes =
-    dynamicTankers.length > 0
-      ? dynamicTankers.map((t) => ({
-          key: String(t.capacityLiters),
-          label: t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`,
-          sub: `${t.capacityLiters.toLocaleString('en-IN')} L`,
-          liters: t.capacityLiters,
-          title: t.title,
-          desc: t.subtitle || t.description,
-          fallbackMinor: t.fullTotalMinor,
-        }))
-      : DEFAULT_CAPACITIES.map(buildCapacityMeta);
+  const availableSizes = dynamicTankers.map((t) => ({
+    key: String(t.capacityLiters),
+    label: t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`,
+    sub: `${t.capacityLiters.toLocaleString('en-IN')} L`,
+    liters: t.capacityLiters,
+    title: t.title,
+    desc: t.subtitle || t.description,
+    fallbackMinor: t.fullTotalMinor,
+  }));
 
   useEffect(() => {
     if (availableSizes.length > 0 && !availableSizes.some((s) => s.liters === selectedSize)) {
@@ -308,8 +224,7 @@ export default function CustomerHomeScreen() {
   const defaultAddress = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
 
   const societyProgram = societyProgramRes?.data;
-  const societyHighlights =
-    societyProgram?.features?.slice(0, 4) ?? FALLBACK_SOCIETY_HIGHLIGHTS;
+  const societyHighlights = societyProgram?.features?.slice(0, 4) ?? [];
 
   const latestBooking = bookingsRes?.data.items?.[0];
 
@@ -407,99 +322,84 @@ export default function CustomerHomeScreen() {
         <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.bodyPad}>
           {/* Dynamic Hero Banners Carousel (from Admin Panel) */}
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={BANNER_WIDTH + 12}
-            decelerationRate="fast"
-            style={{ marginTop: 16 }}
-            onMomentumScrollEnd={(e) => {
-              const idx = Math.round(e.nativeEvent.contentOffset.x / (BANNER_WIDTH + 12));
-              setActiveBannerIdx(idx);
-            }}
-          >
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              {(cmsBanners.length > 1
-                ? cmsBanners.map((b, i) => ({
-                    id: b.id,
-                    tag: "Today's Deal",
-                    subtitle: b.title,
-                    highlight: b.subtitle || 'Book Instantly',
-                    cta: 'Book Now',
-                    imageUrl: b.imageUrl,
-                    idx: i,
-                  }))
-                : cmsBanners.length === 1
-                  ? [
-                      {
-                        id: cmsBanners[0].id,
-                        tag: "Today's Deal",
-                        subtitle: cmsBanners[0].title,
-                        highlight: cmsBanners[0].subtitle || 'Book Instantly',
-                        cta: 'Book Now',
-                        imageUrl: cmsBanners[0].imageUrl,
-                        idx: 0,
-                      },
-                      ...DEFAULT_OFFERS.slice(0, 2).map((o, i) => ({
-                        ...o,
-                        cta: 'Book Now',
-                        imageUrl: undefined,
-                        idx: i + 1,
-                      })),
-                    ]
-                  : DEFAULT_OFFERS.map((o, i) => ({ ...o, cta: 'Book Now', imageUrl: undefined, idx: i }))
-              ).map((banner) => (
-                <Pressable
-                  key={banner.id}
-                  onPress={() => router.push('/booking/new?type=INSTANT')}
-                  style={[styles.offerCard, { width: BANNER_WIDTH }]}
-                >
-                  <View style={styles.offerLeft}>
-                    <View style={styles.offerTagPill}>
-                      <Text style={styles.offerTagText}>{banner.tag}</Text>
-                    </View>
-                    <Text style={styles.offerSubtitle} numberOfLines={1}>
-                      {banner.subtitle}
-                    </Text>
-                    <Text style={styles.offerHighlight} numberOfLines={1}>
-                      {banner.highlight}
-                    </Text>
-                    <View style={styles.claimBtn}>
-                      <Text style={styles.claimBtnText}>{banner.cta}</Text>
-                    </View>
-                  </View>
+          {cmsBanners.length > 0 && (
+            <>
+              <ScrollView
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={BANNER_WIDTH + 12}
+                decelerationRate="fast"
+                style={{ marginTop: 16 }}
+                onMomentumScrollEnd={(e) => {
+                  const idx = Math.round(e.nativeEvent.contentOffset.x / (BANNER_WIDTH + 12));
+                  setActiveBannerIdx(idx);
+                }}
+              >
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {cmsBanners
+                    .map((b, i) => ({
+                      id: b.id,
+                      tag: "Today's Deal",
+                      subtitle: b.title,
+                      highlight: b.subtitle || 'Book Instantly',
+                      cta: 'Book Now',
+                      imageUrl: b.imageUrl,
+                      idx: i,
+                    }))
+                    .map((banner) => (
+                      <Pressable
+                        key={banner.id}
+                        onPress={() => router.push('/booking/new?type=INSTANT')}
+                        style={[styles.offerCard, { width: BANNER_WIDTH }]}
+                      >
+                        <View style={styles.offerLeft}>
+                          <View style={styles.offerTagPill}>
+                            <Text style={styles.offerTagText}>{banner.tag}</Text>
+                          </View>
+                          <Text style={styles.offerSubtitle} numberOfLines={1}>
+                            {banner.subtitle}
+                          </Text>
+                          <Text style={styles.offerHighlight} numberOfLines={1}>
+                            {banner.highlight}
+                          </Text>
+                          <View style={styles.claimBtn}>
+                            <Text style={styles.claimBtnText}>{banner.cta}</Text>
+                          </View>
+                        </View>
 
-                  <View style={styles.offerRightVisual}>
-                    {banner.imageUrl ? (
-                      <Image
-                        source={{ uri: banner.imageUrl }}
-                        style={{ width: '100%', height: '100%', borderRadius: 14 }}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <Image
-                        source={
-                          banner.idx % 2 === 0
-                            ? require('../../assets/spl4.png')
-                            : require('../../assets/spl3.png')
-                        }
-                        style={{ width: '100%', height: '100%', borderRadius: 14 }}
-                        resizeMode="contain"
-                      />
-                    )}
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          </ScrollView>
+                        <View style={styles.offerRightVisual}>
+                          {banner.imageUrl ? (
+                            <Image
+                              source={{ uri: banner.imageUrl }}
+                              style={{ width: '100%', height: '100%', borderRadius: 14 }}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <Image
+                              source={
+                                banner.idx % 2 === 0
+                                  ? require('../../assets/spl4.png')
+                                  : require('../../assets/spl3.png')
+                              }
+                              style={{ width: '100%', height: '100%', borderRadius: 14 }}
+                              resizeMode="contain"
+                            />
+                          )}
+                        </View>
+                      </Pressable>
+                    ))}
+                </View>
+              </ScrollView>
 
-          {/* Carousel Dots */}
-          <View style={styles.dotsRow}>
-            {(cmsBanners.length > 0 ? cmsBanners : DEFAULT_OFFERS).map((_, i) => (
-              <View key={i} style={[styles.dot, activeBannerIdx === i && styles.dotActive]} />
-            ))}
-          </View>
+              {/* Carousel Dots */}
+              <View style={styles.dotsRow}>
+                {cmsBanners.map((_, i) => (
+                  <View key={i} style={[styles.dot, activeBannerIdx === i && styles.dotActive]} />
+                ))}
+              </View>
+            </>
+          )}
         </View>
 
         <View style={styles.mainWhiteSheet}>
@@ -580,15 +480,26 @@ export default function CustomerHomeScreen() {
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>
-          <Pressable onPress={() => router.push('/booking/available')}>
-            <Text style={styles.viewAll}>View All →</Text>
-          </Pressable>
+          {dynamicTankers.length > 0 && (
+            <Pressable onPress={() => router.push('/booking/available')}>
+              <Text style={styles.viewAll}>View All →</Text>
+            </Pressable>
+          )}
         </View>
 
+        {dynamicTankers.length === 0 ? (
+          <View style={{ backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 16, marginBottom: 16, alignItems: 'center' }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#123456' }}>
+              No tankers available in your city yet
+            </Text>
+            <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4, textAlign: 'center' }}>
+              Tanker options &amp; rates will appear once Admin configures your city and pricing catalog.
+            </Text>
+          </View>
+        ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            {(dynamicTankers.length > 0
-              ? dynamicTankers.map((t, idx) => ({
+            {dynamicTankers.map((t, idx) => ({
                   tag: t.badge || (idx === 0 ? 'BESTSELLER' : idx === 1 ? 'MOST BOOKED' : 'BULK SUPPLY'),
                   meta: {
                     key: String(t.capacityLiters),
@@ -606,20 +517,6 @@ export default function CustomerHomeScreen() {
                   priceMinor: t.fullTotalMinor,
                   eta: t.deliveryTimeLabel,
                 }))
-              : [3000, 6000, 10000].map((cap, idx) => {
-                  const meta = buildCapacityMeta(cap);
-                  return {
-                    tag: idx === 0 ? 'BESTSELLER' : idx === 1 ? 'MOST BOOKED' : 'BULK SUPPLY',
-                    meta,
-                    title: meta.title,
-                    deliveryType: cap >= 10000 ? ('SCHEDULED' as const) : ('EXPRESS' as const),
-                    freeDelivery: true,
-                    imageUrl: undefined,
-                    priceMinor: meta.fallbackMinor,
-                    eta: '30 - 45 mins',
-                  };
-                })
-            )
               .filter((p) => (filterCapacity ? p.meta.liters === filterCapacity : true))
               .filter((p) => (filterDeliveryTime === 'ALL' ? true : p.deliveryType === filterDeliveryTime))
               .filter((p) => (freeDeliveryOnly ? p.freeDelivery : true))
@@ -674,8 +571,11 @@ export default function CustomerHomeScreen() {
             ))}
           </View>
         </ScrollView>
+        )}
 
         {/* Best Plans for Society, Corporate & Hospitals (Dynamic from Admin Catalog & Society Program) */}
+        {dynamicTankers.length > 0 && (
+        <>
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
         </View>
@@ -695,7 +595,7 @@ export default function CustomerHomeScreen() {
             const matchedTanker =
               dynamicTankers.find((t) => t.capacityLiters === bulkCap) ??
               dynamicTankers[dynamicTankers.length - 1];
-            const unitMinor = matchedTanker?.fullTotalMinor ?? 215000;
+            const unitMinor = matchedTanker?.fullTotalMinor ?? 0;
             const discountedUnitMinor = Math.round(unitMinor * (1 - discountPct / 100));
             const kl = bulkCap >= 1000 ? `${bulkCap / 1000}KL` : `${bulkCap}L`;
             const weeklyCount = societyProgram?.deliveriesPerWeekOptions?.[1] ?? 7;
@@ -756,6 +656,8 @@ export default function CustomerHomeScreen() {
             </Pressable>
           ))}
         </ScrollView>
+        </>
+        )}
 
         {/* Built for Facility Managers & Housing Societies (Dynamic from Admin DB) */}
         <View style={styles.societyCard}>

@@ -91,21 +91,9 @@ export default function AvailableTankersScreen() {
   });
 
   const catalogTankers = catalogRes?.data?.tankers ?? [];
-  const cityCapacities =
-    catalogTankers.length > 0 ? catalogTankers.map((t) => t.capacityLiters) : [3000, 6000, 10000];
+  const cityCapacities = catalogTankers.map((t) => t.capacityLiters);
 
-  const allOptions = (catalogTankers.length > 0
-    ? catalogTankers
-    : [3000, 6000, 10000].map((cap) => ({
-        id: String(cap),
-        capacityLiters: cap,
-        title: `${cap / 1000} KL Water Tanker`,
-        deliveryTimeLabel: '30 - 45 mins',
-        badge: cap === 6000 ? 'MOST BOOKED' : undefined,
-        fullTotalMinor: cap === 3000 ? 95000 : cap === 6000 ? 145000 : 215000,
-        supportsHalfTanker: cap >= 6000,
-      }))
-  ).flatMap((t) => {
+  const allOptions = catalogTankers.flatMap((t) => {
     const klLabel = t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`;
     return [
       {
@@ -215,7 +203,18 @@ export default function AvailableTankersScreen() {
           <Text style={styles.countText}>{filteredOptions.length} Options Found</Text>
         </View>
 
-        {filteredOptions.map((opt) => (
+        {filteredOptions.length === 0 ? (
+          <View style={[styles.card, { alignItems: 'center', paddingVertical: 28 }]}>
+            <Ionicons name="water-outline" size={32} color={COLORS.primary} />
+            <Text style={[styles.cardTitle, { marginTop: 10, textAlign: 'center' }]}>
+              No Tankers Available in This City
+            </Text>
+            <Text style={[styles.metaText, { textAlign: 'center', marginTop: 4 }]}>
+              Service &amp; pricing options will appear once Admin configures this city.
+            </Text>
+          </View>
+        ) : (
+        filteredOptions.map((opt) => (
           <View
             key={opt.id}
             style={[styles.card, opt.badge ? styles.cardHighlight : undefined]}
@@ -265,7 +264,8 @@ export default function AvailableTankersScreen() {
               </View>
             </View>
           </View>
-        ))}
+        ))
+        )}
       </ScrollView>
 
       {/* Filter Dropdown Picker Modal */}
