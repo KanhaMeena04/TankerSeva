@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { io } from 'socket.io-client';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -83,10 +84,20 @@ export default function CustomerSupportChatScreen() {
 
   const sendMutation = useMutation({
     mutationFn: ({ text, faqId }: { text: string; faqId?: string }) =>
-      customerHttpClient.post('/engagement/support/chat/me/message', { text, faqId }),
-    onSuccess: async () => {
+      customerHttpClient.post<ChatMeResponse['thread']>('/engagement/support/chat/me/message', { text, faqId }),
+    onSuccess: async (res) => {
       setMessageText('');
+      if (res?.data) {
+        queryClient.setQueryData<ChatMeResponse>(['mobile-support-chat-me'], (old) => ({
+          thread: res.data,
+          faqs: old?.faqs ?? [],
+        }));
+      }
       await queryClient.invalidateQueries({ queryKey: ['mobile-support-chat-me'] });
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Unable to send message. Please try again.';
+      Alert.alert('Support Chat', msg);
     },
   });
 
@@ -103,6 +114,10 @@ export default function CustomerSupportChatScreen() {
   const handleSend = (overrideText?: string, faqId?: string) => {
     const txt = (overrideText ?? messageText).trim();
     if (!txt || sendMutation.isPending) return;
+    if (!user) {
+      Alert.alert('Login Required', 'Please login first to chat with TankerSeva Support.');
+      return;
+    }
     sendMutation.mutate({ text: txt, faqId });
   };
 

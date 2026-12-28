@@ -126,6 +126,10 @@ export async function createPaymentOrder(params: {
         : 'https://api.cashfree.com/pg/orders';
     const orderAmountInr = Number((amountMinor / 100).toFixed(2));
     const cleanPhone = (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
+    const returnBase =
+      cfg.cashfreeEnv === 'production' && !env.PUBLIC_WEB_URL.startsWith('https://')
+        ? 'https://tankerseva.onrender.com'
+        : env.PUBLIC_WEB_URL;
 
     const cfRes = (await fetch(cfBase, {
       method: 'POST',
@@ -146,7 +150,7 @@ export async function createPaymentOrder(params: {
           customer_phone: cleanPhone,
         },
         order_meta: {
-          return_url: `${env.PUBLIC_WEB_URL}/bookings/${params.bookingId}?order_id={order_id}`,
+          return_url: `${returnBase}/bookings/${params.bookingId}?order_id={order_id}`,
         },
       }),
     })) as unknown as { ok: boolean; status: number; json: () => Promise<unknown>; text: () => Promise<string> };
@@ -157,6 +161,7 @@ export async function createPaymentOrder(params: {
     } else {
       const errText = await cfRes.text();
       logger.warn({ status: cfRes.status, errText, gatewayOrderId }, 'Cashfree order creation returned non-OK');
+      throw new BadRequestError(`Cashfree error (${cfRes.status}): ${errText}`);
     }
   }
 

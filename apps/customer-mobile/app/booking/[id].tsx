@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
@@ -410,49 +410,7 @@ export default function MobileBookingDetailScreen() {
             </View>
           </View>
 
-          {/* 1. Recommended for You (Google Pay / Instant UPI) */}
-          <View style={styles.payOptionCard}>
-            <Pressable
-              style={styles.payMethodHeader}
-              onPress={() =>
-                setOpenMethod((m) => (m === 'RECOMMENDED' ? null : 'RECOMMENDED'))
-              }
-            >
-              <View style={styles.payMethodLeft}>
-                <Ionicons name="thumbs-up-outline" size={18} color={COLORS.text} />
-                <Text style={styles.payMethodTitle}>Recommended for You</Text>
-              </View>
-              <Ionicons
-                name={openMethod === 'RECOMMENDED' ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={COLORS.text}
-              />
-            </Pressable>
-
-            {openMethod === 'RECOMMENDED' && (
-              <View style={styles.recMethodInner}>
-                <View style={styles.gpayRow}>
-                  <Text style={styles.gpayText}>Google Pay / Instant UPI</Text>
-                  <View style={styles.upiLogoBadge}>
-                    <MaterialCommunityIcons name="contactless-payment" size={18} color="#123456" />
-                    <Text style={styles.upiBadgeLabel}>UPI</Text>
-                  </View>
-                </View>
-
-                <Pressable
-                  style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
-                  disabled={payAdvanceMutation.isPending}
-                  onPress={() => payAdvanceMutation.mutate()}
-                >
-                  <Text style={styles.goldPayBtnText}>
-                    {payAdvanceMutation.isPending ? 'Processing Payment...' : `Pay ${advanceLabel}`}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-
-          {/* 2. UPI with Verify UPI ID & Save Default */}
+          {/* 1. UPI with Verify & Pay + Direct Device UPI */}
           <View
             style={[
               styles.payOptionCard,
@@ -511,6 +469,7 @@ export default function MobileBookingDetailScreen() {
                     }}
                   />
                   <Pressable
+                    disabled={payAdvanceMutation.isPending}
                     onPress={() => {
                       setPayError(null);
                       if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
@@ -518,6 +477,7 @@ export default function MobileBookingDetailScreen() {
                         return;
                       }
                       setUpiVerified(true);
+                      void handlePayNow('UPI');
                     }}
                     style={{
                       height: 44,
@@ -526,10 +486,16 @@ export default function MobileBookingDetailScreen() {
                       backgroundColor: upiVerified ? '#16A34A' : '#123456',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexDirection: 'row',
+                      gap: 4,
                     }}
                   >
                     <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                      {upiVerified ? '✓ Verified' : 'Verify'}
+                      {payAdvanceMutation.isPending
+                        ? 'Paying...'
+                        : upiVerified
+                          ? '✓ Verified & Pay'
+                          : 'Verify & Pay'}
                     </Text>
                   </Pressable>
                 </View>
@@ -539,42 +505,28 @@ export default function MobileBookingDetailScreen() {
                 )}
 
                 <Pressable
-                  style={[styles.goldPayBtn, payAdvanceMutation.isPending && { opacity: 0.6 }]}
-                  disabled={payAdvanceMutation.isPending}
-                  onPress={() => handlePayNow('UPI')}
-                >
-                  <Text style={styles.goldPayBtnText}>
-                    {payAdvanceMutation.isPending
-                      ? 'Opening Cashfree UPI...'
-                      : `Pay ${advanceLabel} via Cashfree UPI`}
-                  </Text>
-                </Pressable>
-
-                <Pressable
                   onPress={() => {
                     const amountRs = (booking.advanceAmountMinor / 100).toFixed(2);
                     const upiUrl = `upi://pay?pa=tankerseva@upi&pn=TankerSeva&am=${amountRs}&cu=INR&tn=${encodeURIComponent(
                       `Booking ${booking.bookingCode}`
                     )}`;
                     void Linking.openURL(upiUrl).catch(() => {
-                      Alert.alert('UPI App', 'No UPI app found on this device. Use Cashfree UPI above.');
+                      Alert.alert('UPI App', 'No UPI app found on this device. Use Verify & Pay above.');
                     });
                   }}
                   style={{
-                    height: 42,
+                    height: 46,
                     borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: '#123456',
-                    backgroundColor: '#EAF4FF',
+                    backgroundColor: '#123456',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
+                    gap: 8,
                   }}
                 >
-                  <Ionicons name="phone-portrait-outline" size={16} color="#123456" />
-                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }}>
-                    Open Device UPI App (GPay / PhonePe / Paytm) · {advanceLabel}
+                  <Ionicons name="phone-portrait-outline" size={17} color="#FFFFFF" />
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>
+                    Pay Now · {advanceLabel}
                   </Text>
                 </Pressable>
               </View>
