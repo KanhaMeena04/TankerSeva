@@ -93,30 +93,27 @@ export default function AvailableTankersScreen() {
   const catalogTankers = catalogRes?.data?.tankers ?? [];
   const cityCapacities = catalogTankers.map((t) => t.capacityLiters);
 
-  const allOptions = catalogTankers.flatMap((t) => {
-    const klLabel = t.capacityLiters >= 1000 ? `${t.capacityLiters / 1000} KL` : `${t.capacityLiters} L`;
-    return [
-      {
-        id: `inst-${t.capacityLiters}`,
-        title: `${klLabel} Water Tanker · Instant`,
-        badge: t.badge || (t.capacityLiters === 6000 ? 'Recommended' : undefined),
-        capacity: t.capacityLiters,
-        type: 'INSTANT' as const,
-        eta: t.deliveryTimeLabel || '30 - 45 mins',
-        distance: 'Verified Zone Rate',
-        priceMinor: t.fullTotalMinor,
-      },
-      {
-        id: `sched-${t.capacityLiters}`,
-        title: `${klLabel} Water Tanker · Scheduled`,
-        badge: undefined,
-        capacity: t.capacityLiters,
-        type: 'SCHEDULED' as const,
-        eta: 'Choose preferred slot',
-        distance: 'Verified Zone Rate',
-        priceMinor: t.fullTotalMinor,
-      },
-    ];
+  const allOptions = catalogTankers.map((t) => {
+    const klLabel =
+      t.capacityLiters >= 1000
+        ? `${Number((t.capacityLiters / 1000).toFixed(1))} KL`
+        : `${t.capacityLiters} L`;
+    const effectiveType: 'INSTANT' | 'SCHEDULED' =
+      selectedType === 'SCHEDULED' ? 'SCHEDULED' : 'INSTANT';
+    return {
+      id: t.id || `tanker-${t.capacityLiters}`,
+      title: t.title || `${klLabel} Water Tanker`,
+      badge: t.badge || undefined,
+      capacity: t.capacityLiters,
+      type: effectiveType,
+      eta:
+        effectiveType === 'SCHEDULED'
+          ? 'Choose preferred slot'
+          : t.deliveryTimeLabel || '30 - 45 mins',
+      distance: t.subtitle || 'Verified Zone Rate',
+      priceMinor: t.fullTotalMinor,
+      imageUrl: t.imageUrl || undefined,
+    };
   });
 
   const filteredOptions = allOptions
@@ -233,11 +230,11 @@ export default function AvailableTankersScreen() {
             </View>
 
             <View style={styles.cardBody}>
-              <View style={[styles.thumb, { backgroundColor: '#FFFFFF', padding: 2, overflow: 'hidden' }]}>
+              <View style={[styles.thumb, { backgroundColor: '#FFFFFF', padding: opt.imageUrl ? 0 : 2, overflow: 'hidden' }]}>
                 <Image
-                  source={require('../../assets/spl1 copy.png')}
+                  source={opt.imageUrl ? { uri: opt.imageUrl } : require('../../assets/spl1 copy.png')}
                   style={{ width: '100%', height: '100%' }}
-                  resizeMode="contain"
+                  resizeMode={opt.imageUrl ? 'cover' : 'contain'}
                 />
               </View>
               <View style={{ flex: 1 }}>

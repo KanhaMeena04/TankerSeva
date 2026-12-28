@@ -535,11 +535,11 @@ export default function CustomerHomeScreen() {
               )
               .map((pick) => (
               <View key={pick.title + pick.tag} style={styles.pickCard}>
-                <View style={[styles.pickTopVisual, { backgroundColor: '#FFFFFF', padding: 4, overflow: 'hidden' }]}>
+                <View style={[styles.pickTopVisual, { backgroundColor: '#FFFFFF', padding: pick.imageUrl ? 0 : 4, overflow: 'hidden' }]}>
                   <Image
-                    source={require('../../assets/spl1 copy.png')}
+                    source={pick.imageUrl ? { uri: pick.imageUrl } : require('../../assets/spl1 copy.png')}
                     style={{ width: '100%', height: '100%' }}
-                    resizeMode="contain"
+                    resizeMode={pick.imageUrl ? 'cover' : 'contain'}
                   />
                   <View style={styles.pickTag}>
                     <Text style={styles.pickTagText}>{pick.tag}</Text>
@@ -574,8 +574,8 @@ export default function CustomerHomeScreen() {
         </ScrollView>
         )}
 
-        {/* Best Plans for Society, Corporate & Hospitals (Dynamic from Admin Catalog & Society Program) */}
-        {dynamicTankers.length > 0 && (
+        {/* Best Plans for Society, Corporate & Hospitals (Dynamic from Admin Society Plan Packages) */}
+        {(societyProgram?.packages ?? []).filter((p) => p.isActive !== false).length > 0 && (
         <>
         <View style={[styles.sectionHeader, { marginTop: 6 }]}>
           <Text style={styles.sectionTitle}>Best Plans for Society &amp; Corporate</Text>
@@ -585,49 +585,31 @@ export default function CustomerHomeScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}
         >
-          {(() => {
-            const discountPct = societyProgram?.societyDiscountPercent ?? 12;
-            const bulkCap =
-              societyProgram?.allowedCapacitiesLiters?.[
-                societyProgram.allowedCapacitiesLiters.length - 1
-              ] ??
-              dynamicTankers[dynamicTankers.length - 1]?.capacityLiters ??
-              10000;
-            const matchedTanker =
-              dynamicTankers.find((t) => t.capacityLiters === bulkCap) ??
-              dynamicTankers[dynamicTankers.length - 1];
-            const unitMinor = matchedTanker?.fullTotalMinor ?? 0;
-            const discountedUnitMinor = Math.round(unitMinor * (1 - discountPct / 100));
-            const kl = bulkCap >= 1000 ? `${bulkCap / 1000}KL` : `${bulkCap}L`;
-            const weeklyCount = societyProgram?.deliveriesPerWeekOptions?.[1] ?? 7;
-
-            return [
-              {
-                tag: 'DAILY COMBO',
-                title: `Society Daily (2× ${kl})`,
-                sub: `${(bulkCap * 2).toLocaleString('en-IN')} L/day • ${discountPct}% B2B discount & Gate PIN`,
-                price: `${formatCurrencyMinor(discountedUnitMinor * 2).replace(/\.00$/, '')}/day`,
-                cap: bulkCap,
+          {(societyProgram?.packages ?? [])
+            .filter((p) => p.isActive !== false)
+            .map((pkg) => {
+              const matchedTanker =
+                dynamicTankers.find((t) => t.capacityLiters === pkg.capacityLiters) ??
+                dynamicTankers[0];
+              const unitMinor = matchedTanker?.fullTotalMinor ?? 0;
+              const discountedUnitMinor = Math.round(
+                unitMinor * (1 - (pkg.discountPercent ?? 0) / 100)
+              );
+              const weeklyMinor =
+                discountedUnitMinor * (pkg.deliveriesPerWeek || 1) * (pkg.tankersPerDelivery || 1);
+              return {
+                tag: pkg.badge || pkg.code,
+                title: pkg.name,
+                sub: pkg.description || `${pkg.recommendedFor} • ${pkg.discountPercent}% OFF`,
+                price:
+                  weeklyMinor > 0
+                    ? `${formatCurrencyMinor(weeklyMinor).replace(/\.00$/, '')}/wk`
+                    : `${pkg.discountPercent}% OFF`,
+                cap: pkg.capacityLiters,
                 route: '/societies' as const,
-              },
-              {
-                tag: 'WEEKLY PACK',
-                title: `Hospital & Hotel (${weeklyCount}× ${kl})`,
-                sub: `${weeklyCount} scheduled tankers/wk • Priority dispatch SLA`,
-                price: `${formatCurrencyMinor(discountedUnitMinor * weeklyCount).replace(/\.00$/, '')}/wk`,
-                cap: bulkCap,
-                route: '/societies' as const,
-              },
-              {
-                tag: 'MONTHLY B2B',
-                title: societyProgram?.heroTitle || 'Recurring Society Contract',
-                sub: `Save ${discountPct}% on every tanker • Dedicated account manager`,
-                price: `${discountPct}% OFF`,
-                cap: bulkCap,
-                route: '/societies' as const,
-              },
-            ];
-          })().map((combo, idx) => (
+              };
+            })
+            .map((combo, idx) => (
             <Pressable
               key={idx}
               style={{

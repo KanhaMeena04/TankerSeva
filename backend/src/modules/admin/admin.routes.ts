@@ -882,30 +882,7 @@ adminRouter.post(
   }
 );
 
-// Customers
-adminRouter.get(
-  '/customers',
-  requireAdminPermissions(PERMISSIONS.CUSTOMERS_READ),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { page, limit, skip, sort } = parsePagination(req.query as Record<string, unknown>);
-      const filter: Record<string, unknown> = { role: USER_ROLES.CUSTOMER, isDeleted: false };
-      if (typeof req.query.search === 'string' && req.query.search.trim()) {
-        const regex = new RegExp(req.query.search.trim(), 'i');
-        filter.$or = [{ name: regex }, { mobile: regex }, { email: regex }];
-      }
-
-      const [rows, total] = await Promise.all([
-        UserModel.find(filter).sort(sort).skip(skip).limit(limit),
-        UserModel.countDocuments(filter),
-      ]);
-
-      sendPaginated(res, rows.map(mapUserToDTO), page, limit, total);
-    } catch (err) {
-      next(err);
-    }
-  }
-);
+// Customers (handled by enriched /customers route below)
 
 adminRouter.patch(
   '/customers/:userId/block',

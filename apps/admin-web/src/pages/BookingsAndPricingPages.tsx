@@ -508,6 +508,7 @@ export function PricingPage() {
   const [cityId, setCityId] = useState('');
   const [zoneId, setZoneId] = useState('');
   const [capacityLiters, setCapacityLiters] = useState('6000');
+  const [customCapacityLiters, setCustomCapacityLiters] = useState('');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
@@ -576,7 +577,13 @@ export function PricingPage() {
 
   const saveRuleMutation = useMutation({
     mutationFn: () => {
-      const cap = Number(capacityLiters);
+      const cap =
+        capacityLiters === '__CUSTOM__'
+          ? Number(customCapacityLiters)
+          : Number(capacityLiters);
+      if (!Number.isFinite(cap) || cap < 500) {
+        throw new Error('Please enter a valid tanker capacity (min 500 L)');
+      }
       const payload = {
         cityId: activeCityId,
         zoneId: zoneId || undefined,
@@ -911,7 +918,9 @@ export function PricingPage() {
               onChange={(e) => {
                 const next = e.target.value;
                 setCapacityLiters(next);
-                setSupportsHalfTanker(Number(next) >= 6000);
+                if (next !== '__CUSTOM__') {
+                  setSupportsHalfTanker(Number(next) >= 6000);
+                }
               }}
               className="w-full rounded-xl px-3 py-2 text-xs"
             >
@@ -921,7 +930,22 @@ export function PricingPage() {
                   {c.supportsHalf ? ' – Half / Full' : ''}
                 </option>
               ))}
+              <option value="__CUSTOM__">+ Add Custom Size (Liters)</option>
             </select>
+            {capacityLiters === '__CUSTOM__' && (
+              <input
+                type="number"
+                min={500}
+                required
+                placeholder="Enter liters (e.g. 12000)"
+                value={customCapacityLiters}
+                onChange={(e) => {
+                  setCustomCapacityLiters(e.target.value);
+                  setSupportsHalfTanker(Number(e.target.value) >= 6000);
+                }}
+                className="mt-2 w-full rounded-xl px-3 py-2 text-xs"
+              />
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
