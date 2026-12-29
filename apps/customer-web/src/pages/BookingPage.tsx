@@ -34,6 +34,7 @@ export function BookingPage() {
   const [capacityLiters, setCapacityLiters] = useState<number>(initialCapacity);
   const [tankerVariant, setTankerVariant] = useState<'FULL' | 'HALF'>(initialVariant);
   const [quantity, setQuantity] = useState<number>(1);
+  const [isUrgent, setIsUrgent] = useState<boolean>(false);
   const [cityId, setCityId] = useState<string>(initialCityId);
   const [zoneId, setZoneId] = useState<string>('');
   const [locality, setLocality] = useState<string>('');
@@ -159,6 +160,7 @@ export function BookingPage() {
       quantity,
       coords,
       couponCode,
+      isUrgent,
     ],
     queryFn: () =>
       api.pricing.calculateQuote({
@@ -171,7 +173,8 @@ export function BookingPage() {
         scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
         scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledSlotCode : undefined,
         couponCode: couponCode.trim() || undefined,
-      }),
+        isUrgent,
+      } as never),
     enabled: Boolean(cityId),
   });
 
@@ -206,6 +209,7 @@ export function BookingPage() {
           scheduledDate: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledDate : undefined,
           scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? scheduledSlotCode : undefined,
           couponCode: couponCode.trim() || undefined,
+          isUrgent,
           notes: noteParts.length > 0 ? noteParts.join(' | ') : undefined,
           deliveryAddress: {
             label: 'Delivery Site',
@@ -464,6 +468,23 @@ export function BookingPage() {
                     />
                   </div>
                 </div>
+
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-rose-900">
+                      Urgent / Priority Dispatch (+₹150)
+                    </div>
+                    <div className="text-[11px] text-rose-700">
+                      SOS priority allocation for Hospitals, Weddings &amp; Urgent needs
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isUrgent}
+                    onChange={(e) => setIsUrgent(e.target.checked)}
+                    className="h-4 w-4 accent-rose-600"
+                  />
+                </label>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>

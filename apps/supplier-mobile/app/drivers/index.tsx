@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, supplierHttpClient } from '../../src/services/api';
 import { COLORS } from '../../src/theme/colors';
 import type { SupplierBookingItemRecord } from '../../src/utils/bookingUi';
 
@@ -57,6 +57,40 @@ export default function DriversManagementScreen() {
     queryKey: ['sup-items'],
     queryFn: () => supplierApi.suppliers.listSupplierBookings(),
   });
+
+  const { data: ledgerRes } = useQuery({
+    queryKey: ['sup-driver-cash-ledger'],
+    queryFn: () =>
+      supplierHttpClient.get<{
+        totalCodMinor: number;
+        totalOnlineMinor: number;
+        drivers: Array<{
+          driverId: string;
+          name: string;
+          codCollectedMinor: number;
+          onlineCollectedMinor: number;
+          onTimeDeliveries: number;
+          totalDeliveriesCompleted: number;
+          onTimeBonusMinor: number;
+        }>;
+      }>('/suppliers/drivers/cash-ledger'),
+  });
+  const ledgerByDriver = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        codCollectedMinor: number;
+        onlineCollectedMinor: number;
+        onTimeDeliveries: number;
+        totalDeliveriesCompleted: number;
+        onTimeBonusMinor: number;
+      }
+    >();
+    for (const row of ledgerRes?.data?.drivers ?? []) {
+      map.set(row.driverId, row);
+    }
+    return map;
+  }, [ledgerRes]);
 
   const drivers = driversRes?.data ?? [];
   const tankers = tankersRes?.data ?? [];
@@ -238,6 +272,39 @@ export default function DriversManagementScreen() {
             )}
           </View>
 
+          {/* Driver Cash / UPI Settlement Ledger Summary */}
+          {ledgerRes?.data && (
+            <View
+              style={{
+                backgroundColor: '#FEF9E7',
+                borderWidth: 1,
+                borderColor: '#E5DDA9',
+                borderRadius: 16,
+                padding: 14,
+                marginBottom: 12,
+                gap: 6,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.navy }}>
+                Driver Cash &amp; UPI Settlement Ledger
+              </Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
+                <View>
+                  <Text style={{ fontSize: 11, color: '#64748B' }}>COD Cash with Drivers</Text>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#B45309' }}>
+                    ₹{Math.round((ledgerRes.data.totalCodMinor ?? 0) / 100).toLocaleString('en-IN')}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 11, color: '#64748B' }}>Online UPI Settled</Text>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#059669' }}>
+                    ₹{Math.round((ledgerRes.data.totalOnlineMinor ?? 0) / 100).toLocaleString('en-IN')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* Driver Cards */}
           {isLoading ? (
             <View style={styles.emptyCard}>
@@ -262,7 +329,34 @@ export default function DriversManagementScreen() {
             </View>
           ) : (
             <View style={styles.listWrap}>
-              {visible.map(({ driver, tanker, isAssigned, totalTrips, completedTrips }) => (
+              {visible.map(({ driver, tanker, isAssigned, totalTrips, completedTrips }) => {
+                const lRow = ledgerByDriver.get(driver.id);
+                return (
+                <View key={driver.id}>
+                  {lRow && (lRow.codCollectedMinor > 0 || lRow.onTimeDeliveries > 0) && (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        backgroundColor: '#F8FAFC',
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderTopLeftRadius: 12,
+                        borderTopRightRadius: 12,
+                        borderWidth: 1,
+                        borderBottomWidth: 0,
+                        borderColor: '#E2E8F0',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
+                        Cash Due: ₹{Math.round(lRow.codCollectedMinor / 100)}
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                        On-Time: {lRow.onTimeDeliveries}/{lRow.totalDeliveriesCompleted} (Bonus ₹
+                        {Math.round(lRow.onTimeBonusMinor / 100)})
+                      </Text>
+                    </View>
+                  )}
                 <Pressable
                   key={driver.id}
                   style={({ pressed }) => [styles.driverCard, pressed && styles.pressed]}
@@ -354,7 +448,9 @@ export default function DriversManagementScreen() {
                     </View>
                   </View>
                 </Pressable>
-              ))}
+                </View>
+                );
+              })}
             </View>
           )}
         </View>

@@ -69,6 +69,7 @@ export const priceQuoteRequestSchema = z.object({
   scheduledDate: z.string().optional(),
   scheduledSlotCode: z.string().optional(),
   couponCode: z.string().trim().max(32).optional(),
+  isUrgent: z.boolean().optional().default(false),
 });
 
 export const createBookingSchema = priceQuoteRequestSchema.extend({

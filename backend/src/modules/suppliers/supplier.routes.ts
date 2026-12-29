@@ -428,6 +428,77 @@ supplierRouter.get(
   }
 );
 
+supplierRouter.get(
+  '/drivers/cash-ledger',
+  authenticate,
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const supplierId = req.actor!.supplierId;
+      if (!supplierId) {
+        sendSuccess(res, { drivers: [], totalCodMinor: 0, totalOnlineMinor: 0 });
+        return;
+      }
+      const [drivers, items] = await Promise.all([
+        DriverModel.find({ supplierId, isDeleted: false }).lean(),
+        BookingItemModel.find({
+          assignedSupplierId: supplierId,
+          status: 'DELIVERED',
+        })
+          .select('assignedDriverId remainingPaymentStatus remainingCollectionMethod pricing')
+          .lean(),
+      ]);
+
+      const byDriver = new Map<
+        string,
+        { codMinor: number; onlineMinor: number; deliveredCount: number }
+      >();
+      for (const it of items) {
+        if (!it.assignedDriverId) continue;
+        const dId = String(it.assignedDriverId);
+        const cur = byDriver.get(dId) ?? { codMinor: 0, onlineMinor: 0, deliveredCount: 0 };
+        cur.deliveredCount += 1;
+        const remMinor = it.pricing?.remainingAmountMinor ?? 0;
+        if (it.remainingPaymentStatus === 'PAID') {
+          if (it.remainingCollectionMethod === 'ONLINE_GATEWAY') {
+            cur.onlineMinor += remMinor;
+          } else {
+            cur.codMinor += remMinor;
+          }
+        }
+        byDriver.set(dId, cur);
+      }
+
+      let totalCodMinor = 0;
+      let totalOnlineMinor = 0;
+      const rows = drivers.map((d) => {
+        const stats = byDriver.get(String(d._id)) ?? {
+          codMinor: 0,
+          onlineMinor: 0,
+          deliveredCount: 0,
+        };
+        totalCodMinor += stats.codMinor;
+        totalOnlineMinor += stats.onlineMinor;
+        return {
+          driverId: String(d._id),
+          name: d.name,
+          mobile: d.mobile,
+          codCollectedMinor: stats.codMinor,
+          onlineCollectedMinor: stats.onlineMinor,
+          deliveredCount: stats.deliveredCount,
+          totalDeliveriesCompleted: d.totalDeliveriesCompleted ?? stats.deliveredCount,
+          onTimeDeliveries: d.onTimeDeliveries ?? 0,
+          onTimeBonusMinor: d.onTimeBonusMinor ?? 0,
+        };
+      });
+
+      sendSuccess(res, { drivers: rows, totalCodMinor, totalOnlineMinor });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 supplierRouter.post(
   '/drivers',
   authenticate,

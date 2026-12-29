@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { StatCard } from '../components/AdminUi';
-import { adminApi } from '../services/api';
+import { adminApi, adminHttpClient } from '../services/api';
 import { useAdminAuthStore } from '../store/authStore';
 
 function RingGauge({
@@ -105,6 +105,32 @@ export function DashboardPage() {
         bookingType: bookingType || undefined,
       }),
   });
+
+  const { data: gapRes } = useQuery({
+    queryKey: ['admin-supply-demand-gaps', cityId],
+    queryFn: () =>
+      adminHttpClient.get<{
+        zoneGaps: Array<{
+          zoneId: string;
+          zoneName: string;
+          cityName: string;
+          demandCount: number;
+          onlineSuppliers: number;
+          isGap: boolean;
+        }>;
+        cityGaps: Array<{
+          cityId: string;
+          cityName: string;
+          demandCount: number;
+          onlineSuppliers: number;
+          isGap: boolean;
+        }>;
+        totalOnlineSuppliers: number;
+        totalActiveDemand: number;
+      }>('/analytics/supply-demand-gaps'),
+  });
+  const criticalGaps = (gapRes?.data?.zoneGaps ?? []).filter((g) => g.isGap);
+  const cityGapAlerts = (gapRes?.data?.cityGaps ?? []).filter((g) => g.isGap);
 
   const kpis = dashRes?.data.kpis ?? {};
   const cityBreakdown = dashRes?.data.cityBreakdown ?? [];
@@ -217,6 +243,60 @@ export function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Supply-Demand Gap Alert Banner */}
+      {(criticalGaps.length > 0 || cityGapAlerts.length > 0) && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
+          <div className="font-extrabold">
+            Supply-Demand Gap Alert: Active customer bookings with 0 online verified tankers!
+          </div>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {criticalGaps.map((g) => (
+              <span
+                key={g.zoneId}
+                className="rounded-full bg-white px-2.5 py-1 font-bold text-rose-700 shadow-sm"
+              >
+                {g.zoneName} ({g.cityName}): {g.demandCount} demand · 0 online tankers
+              </span>
+            ))}
+            {cityGapAlerts.map((c) => (
+              <span
+                key={c.cityId}
+                className="rounded-full bg-white px-2.5 py-1 font-bold text-rose-700 shadow-sm"
+              >
+                {c.cityName}: {c.demandCount} demand · 0 online tankers
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Supply-Demand Gap Alert Banner */}
+      {(criticalGaps.length > 0 || cityGapAlerts.length > 0) && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
+          <div className="font-extrabold">
+            Supply-Demand Gap Alert: Active customer bookings with 0 online verified tankers!
+          </div>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {criticalGaps.map((g) => (
+              <span
+                key={g.zoneId}
+                className="rounded-full bg-white px-2.5 py-1 font-bold text-rose-700 shadow-sm"
+              >
+                {g.zoneName} ({g.cityName}): {g.demandCount} demand · 0 online tankers
+              </span>
+            ))}
+            {cityGapAlerts.map((c) => (
+              <span
+                key={c.cityId}
+                className="rounded-full bg-white px-2.5 py-1 font-bold text-rose-700 shadow-sm"
+              >
+                {c.cityName}: {c.demandCount} demand · 0 online tankers
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="rounded-2xl border border-[#E2EAE6] bg-white p-12 text-center text-sm text-slate-400">

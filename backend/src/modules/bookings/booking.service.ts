@@ -164,6 +164,7 @@ export async function createBooking(params: {
   scheduledDate?: string;
   scheduledSlotCode?: string;
   couponCode?: string;
+  isUrgent?: boolean;
   notes?: string;
   useWallet?: boolean;
   idempotencyKey?: string;
@@ -203,6 +204,7 @@ export async function createBooking(params: {
     items: params.items,
     deliveryCoordinates: params.deliveryAddress.location.coordinates,
     couponCode: params.couponCode,
+    isUrgent: params.isUrgent,
   });
 
   let walletUsedMinor = 0;

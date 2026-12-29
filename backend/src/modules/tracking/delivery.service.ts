@@ -19,6 +19,7 @@ import { syncParentBookingStatus } from '../bookings/booking.service.js';
 import { dispatchNotification } from '../notifications/notification.service.js';
 import { recordDirectSupplierCollection } from '../payments/payment.service.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
+import { DriverModel } from '../drivers/driver.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { settleItemToSupplierWallet } from '../wallets/wallet.service.js';
 import { DeliveryProofModel } from './deliveryProof.model.js';
@@ -292,6 +293,22 @@ export async function verifyDeliveryOtpAndComplete(params: {
     await TankerModel.updateOne(
       { _id: item.assignedTankerId },
       { $set: { status: TANKER_STATUSES.AVAILABLE }, $unset: { currentBookingItemId: 1 } }
+    );
+  }
+
+  if (item.assignedDriverId) {
+    const etaLimitMs = ((item.estimatedArrivalMinutes ?? 45) + 5) * 60 * 1000;
+    const refStart = item.tripStartedAt ?? item.createdAt;
+    const elapsedMs = Date.now() - new Date(refStart).getTime();
+    const isOnTime = elapsedMs <= etaLimitMs;
+    await DriverModel.updateOne(
+      { _id: item.assignedDriverId },
+      {
+        $inc: {
+          totalDeliveriesCompleted: 1,
+          ...(isOnTime ? { onTimeDeliveries: 1, onTimeBonusMinor: 2500 } : {}),
+        },
+      }
     );
   }
   if (item.assignedSupplierId) {

@@ -99,7 +99,7 @@ export async function findEligibleSupplierCandidates(
   const supplierIds = eligibleSuppliers.map((s) => s._id);
   const now = new Date();
 
-  const [availableTankers, activeSubs, busyDriverIds] = await Promise.all([
+  const [availableTankers, activeSubs, busyDriverIds, arrivingItems] = await Promise.all([
     TankerModel.find({
       supplierId: { $in: supplierIds },
       cityId: item.cityId,
@@ -128,6 +128,12 @@ export async function findEligibleSupplierCandidates(
       status: { $in: ACTIVE_DRIVER_ITEM_STATUSES },
       assignedDriverId: { $exists: true },
     }),
+    BookingItemModel.find({
+      assignedSupplierId: { $in: supplierIds },
+      status: BOOKING_ITEM_STATUSES.ARRIVED,
+    })
+      .populate('bookingId', 'deliveryAddress.location')
+      .lean(),
   ]);
 
   const busyDriverSet = new Set(busyDriverIds.map((id) => String(id)));
@@ -149,6 +155,16 @@ export async function findEligibleSupplierCandidates(
   );
 
   const deliveryCoords = booking.deliveryAddress.location.coordinates as [number, number];
+  const backhaulSuppliers = new Set<string>();
+  for (const arrItem of arrivingItems) {
+    const arrBooking = arrItem.bookingId as unknown as {
+      deliveryAddress?: { location?: { coordinates?: [number, number] } };
+    } | null;
+    const arrCoords = arrBooking?.deliveryAddress?.location?.coordinates;
+    if (arrCoords && calculateDistanceKm(arrCoords, deliveryCoords) <= 3) {
+      if (arrItem.assignedSupplierId) backhaulSuppliers.add(String(arrItem.assignedSupplierId));
+    }
+  }
   const candidates: RankedSupplierCandidate[] = [];
 
   for (const supplier of eligibleSuppliers) {
@@ -168,13 +184,15 @@ export async function findEligibleSupplierCandidates(
     const cancellationPenalty = supplier.cancellationRate * 0.2;
     const loadPenalty = supplier.activeBookingLoad * 3;
     const subscriptionPriority = (subBoostBySupplier.get(String(supplier._id)) ?? 0) * 0.2;
+    const backhaulBoost = backhaulSuppliers.has(String(supplier._id)) ? 30 : 0;
 
     const totalScore = Math.round(
       (proximityScore +
         reliabilityComponent +
         acceptanceComponent +
         onTimeComponent +
-        subscriptionPriority -
+        subscriptionPriority +
+        backhaulBoost -
         cancellationPenalty -
         loadPenalty) *
         100
@@ -192,7 +210,13 @@ export async function findEligibleSupplierCandidates(
     });
   }
 
-  return candidates.sort((a, b) => b.score - a.score);
+  const sorted = candidates.sort((a, b) => b.score - a.score);
+  const itemAgeMs = Date.now() - new Date(item.createdAt).getTime();
+  if (itemAgeMs < 30_000) {
+    const priorityOnly = sorted.filter((c) => (subBoostBySupplier.get(c.supplierId) ?? 0) > 0);
+    if (priorityOnly.length > 0) return priorityOnly;
+  }
+  return sorted;
 }
 
 /**

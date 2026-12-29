@@ -16,6 +16,9 @@ export interface ITanker extends Document {
   dailyAvailability: boolean;
   availableTimeSlots: string[];
   waterEligibility: ItemWaterCategory[];
+  waterSourceType?: 'RO_PURIFIED' | 'BOREWELL' | 'MUNICIPAL' | 'FILTERED';
+  tdsLevelPpm?: number;
+  tdsCertificateUrl?: string;
   rcNumber?: string;
   insuranceExpiryAt?: Date;
   fitnessExpiryAt?: Date;
@@ -52,6 +55,13 @@ const tankerSchema = new Schema<ITanker>(
       enum: Object.values(ITEM_WATER_CATEGORIES),
       default: [ITEM_WATER_CATEGORIES.STANDARD],
     },
+    waterSourceType: {
+      type: String,
+      enum: ['RO_PURIFIED', 'BOREWELL', 'MUNICIPAL', 'FILTERED'],
+      default: 'FILTERED',
+    },
+    tdsLevelPpm: { type: Number, min: 0, max: 5000 },
+    tdsCertificateUrl: { type: String },
     rcNumber: { type: String },
     insuranceExpiryAt: { type: Date },
     fitnessExpiryAt: { type: Date },

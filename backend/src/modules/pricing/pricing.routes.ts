@@ -83,6 +83,7 @@ pricingRouter.post(
         items: req.body.items,
         deliveryCoordinates: req.body.deliveryLocation.coordinates,
         couponCode: req.body.couponCode,
+        isUrgent: req.body.isUrgent,
       });
       sendSuccess(res, quote, 'Price quote calculated');
     } catch (err) {

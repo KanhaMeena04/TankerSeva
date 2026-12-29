@@ -7,6 +7,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -478,19 +479,98 @@ export function LiveTrackingView({
             </View>
           </View>
 
-          {/* Bottom Dual Action Row */}
+          {/* Water Quality & TDS Tested Badge */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#ECFDF5',
+              borderWidth: 1,
+              borderColor: '#A7F3D0',
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="water" size={16} color="#059669" />
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>
+                Verified Water Quality · TDS Tested (&lt; 150 ppm)
+              </Text>
+            </View>
+            <Ionicons name="shield-checkmark" size={16} color="#059669" />
+          </View>
+
+          {/* Delivery Complete Referral Card ("Share & Earn ₹50") */}
+          {stepIdx === 3 && (
+            <View
+              style={{
+                backgroundColor: '#FEF9E7',
+                borderWidth: 1,
+                borderColor: '#E5DDA9',
+                borderRadius: 14,
+                padding: 13,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#123456' }}>
+                  Delivery Complete! Share &amp; Earn ₹50
+                </Text>
+                <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                  Invite friends with your code{' '}
+                  {(profileRes?.data as { referralCode?: string } | undefined)?.referralCode || 'TANKERSEVA'}
+                </Text>
+              </View>
+              <Pressable
+                style={{
+                  backgroundColor: '#123456',
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 10,
+                }}
+                onPress={() => {
+                  const code =
+                    (profileRes?.data as { referralCode?: string } | undefined)?.referralCode || '';
+                  void Share.share({
+                    message: `Book verified water tankers on TankerSeva! Use my referral code ${code} to get ₹50 bonus in your wallet: https://tankerseva.in`,
+                  });
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Share</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Bottom Triple Action Row */}
           <View style={styles.twoCol}>
             <Pressable
               style={styles.detailsOutlineBtn}
               onPress={() => router.push(`/booking/${booking.id}`)}
             >
-              <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
-              <Text style={styles.detailsOutlineText}>Booking Details</Text>
+              <Ionicons name="calendar-outline" size={15} color={COLORS.primary} />
+              <Text style={styles.detailsOutlineText}>Details</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.detailsOutlineBtn}
+              onPress={() => {
+                void Share.share({
+                  message: `Track my TankerSeva Water Tanker #${booking.bookingCode} (${statusLabel}, ETA: ${etaDisplay}): https://tankerseva.in/bookings/${booking.id}`,
+                });
+              }}
+            >
+              <Ionicons name="share-social-outline" size={15} color={COLORS.primary} />
+              <Text style={styles.detailsOutlineText}>Share ETA</Text>
             </Pressable>
 
             <Pressable style={styles.helpAmberBtn} onPress={() => router.push('/support-chat' as never)}>
-              <Ionicons name="headset-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.helpAmberText}>Need Help?</Text>
+              <Ionicons name="headset-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.helpAmberText}>Help</Text>
             </Pressable>
           </View>
         </View>

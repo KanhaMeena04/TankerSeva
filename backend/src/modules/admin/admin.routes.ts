@@ -2061,7 +2061,7 @@ adminRouter.patch(
   }
 );
 
-// Reports CSV Export
+// Reports CSV Export (CA-Ready Reconciliation & GST)
 const exportBookingsCsvHandler = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -2071,20 +2071,108 @@ const exportBookingsCsvHandler = async (
     const filter: Record<string, unknown> = {};
     applyCityAdminFilter(req.actor, filter);
     const bookings = await BookingModel.find(filter).sort({ createdAt: -1 }).limit(1000).lean();
-    const header = 'bookingCode,bookingType,waterCategory,status,totalINR,advancePaidINR,createdAt\n';
+    const bookingIds = bookings.map((b) => b._id);
+    const items = await BookingItemModel.find({ bookingId: { $in: bookingIds } })
+      .select('bookingId pricing')
+      .lean();
+    const pricingByBooking = new Map<string, { commissionMinor: number; supplierMinor: number; gstMinor: number }>();
+    for (const it of items) {
+      const k = String(it.bookingId);
+      const cur = pricingByBooking.get(k) ?? { commissionMinor: 0, supplierMinor: 0, gstMinor: 0 };
+      const pr = (it.pricing ?? {}) as unknown as Record<string, number>;
+      cur.commissionMinor += pr.commissionMinor ?? pr.commissionAmountMinor ?? 0;
+      cur.supplierMinor += pr.supplierEarningMinor ?? pr.supplierPayoutMinor ?? 0;
+      cur.gstMinor += pr.gstMinor ?? pr.taxMinor ?? 0;
+      pricingByBooking.set(k, cur);
+    }
+
+    const header =
+      'bookingCode,bookingType,waterCategory,status,totalINR,advancePaidINR,remainingPaidINR,platformMarginINR,supplierPayoutINR,gstINR,createdAt\n';
     const rows = bookings
-      .map(
-        (b) =>
-          `${b.bookingCode},${b.bookingType},${b.waterCategory},${b.status},${(b.totalAmountMinor / 100).toFixed(2)},${(b.advancePaidMinor / 100).toFixed(2)},${b.createdAt.toISOString()}`
-      )
+      .map((b) => {
+        const p = pricingByBooking.get(String(b._id)) ?? {
+          commissionMinor: 0,
+          supplierMinor: 0,
+          gstMinor: 0,
+        };
+        const gst = p.gstMinor || ((b as unknown as Record<string, number>).taxMinor ?? 0);
+        return `${b.bookingCode},${b.bookingType},${b.waterCategory},${b.status},${(b.totalAmountMinor / 100).toFixed(2)},${(b.advancePaidMinor / 100).toFixed(2)},${((b.remainingPaidMinor ?? 0) / 100).toFixed(2)},${(p.commissionMinor / 100).toFixed(2)},${(p.supplierMinor / 100).toFixed(2)},${(gst / 100).toFixed(2)},${b.createdAt.toISOString()}`;
+      })
       .join('\n');
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="tankerseva-bookings-report.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="tankerseva-ca-gst-reconciliation.csv"');
     res.send(header + rows);
   } catch (err) {
     next(err);
   }
 };
+
+adminRouter.get(
+  '/analytics/supply-demand-gaps',
+  requireAdminPermissions(PERMISSIONS.DASHBOARD_VIEW),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const cityFilter: Record<string, unknown> = { isDeleted: false };
+      applyCityAdminFilter(req.actor, cityFilter);
+      const [cities, zones, activeBookings, onlineSuppliers] = await Promise.all([
+        CityModel.find({ ...cityFilter, isActive: true }).select('name state center').lean(),
+        ServiceZoneModel.find({ ...cityFilter, isActive: true }).select('name cityId center').lean(),
+        BookingModel.find({
+          status: { $in: ['CONFIRMED', 'ALLOCATING', 'ESCALATED', 'PAYMENT_PENDING'] },
+        })
+          .select('cityId zoneId deliveryAddress.location status')
+          .lean(),
+        SupplierProfileModel.find({
+          verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED,
+          availability: 'ONLINE',
+          isActive: true,
+          isDeleted: false,
+        })
+          .select('cityId zoneIds serviceLocation businessName')
+          .lean(),
+      ]);
+
+      const cityNameMap = new Map(cities.map((c) => [String(c._id), c.name]));
+      const gaps = zones.map((z) => {
+        const zId = String(z._id);
+        const demandCount = activeBookings.filter((b) => String(b.zoneId) === zId).length;
+        const supplyCount = onlineSuppliers.filter((s) =>
+          (s.zoneIds ?? []).some((id) => String(id) === zId)
+        ).length;
+        return {
+          zoneId: zId,
+          zoneName: z.name,
+          cityName: cityNameMap.get(String(z.cityId)) ?? 'City',
+          demandCount,
+          onlineSuppliers: supplyCount,
+          isGap: demandCount > 0 && supplyCount === 0,
+        };
+      });
+
+      const cityGaps = cities.map((c) => {
+        const cId = String(c._id);
+        const demandCount = activeBookings.filter((b) => String(b.cityId) === cId).length;
+        const supplyCount = onlineSuppliers.filter((s) => String(s.cityId) === cId).length;
+        return {
+          cityId: cId,
+          cityName: c.name,
+          demandCount,
+          onlineSuppliers: supplyCount,
+          isGap: demandCount > 0 && supplyCount === 0,
+        };
+      });
+
+      sendSuccess(res, {
+        zoneGaps: gaps.filter((g) => g.demandCount > 0 || g.isGap),
+        cityGaps,
+        totalOnlineSuppliers: onlineSuppliers.length,
+        totalActiveDemand: activeBookings.length,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 adminRouter.get(
   '/reports/bookings-csv',

@@ -15,6 +15,9 @@ export interface IDriver extends Document {
   address?: string;
   assignedTankerId?: mongoose.Types.ObjectId;
   permissions: IDriverPermissions;
+  totalDeliveriesCompleted: number;
+  onTimeDeliveries: number;
+  onTimeBonusMinor: number;
   isActive: boolean;
   isDeleted: boolean;
   createdAt: Date;
@@ -44,6 +47,9 @@ const driverSchema = new Schema<IDriver>(
       confirmPaymentCollection: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.confirmPaymentCollection },
       uploadDeliveryProof: { type: Boolean, default: DEFAULT_DRIVER_PERMISSIONS.uploadDeliveryProof },
     },
+    totalDeliveriesCompleted: { type: Number, default: 0, min: 0 },
+    onTimeDeliveries: { type: Number, default: 0, min: 0 },
+    onTimeBonusMinor: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true },
     isDeleted: { type: Boolean, default: false },
   },

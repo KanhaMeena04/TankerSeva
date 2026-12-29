@@ -94,7 +94,8 @@ export default function NewMobileBookingScreen() {
     params.type === 'SCHEDULED' ? BOOKING_TYPES.SCHEDULED : BOOKING_TYPES.INSTANT
   );
   const [tankerCapacity, setTankerCapacity] = useState<number>(validInitialCap ?? 6000);
-  const [tankerQty, setTankerQty] = useState<1 | 2>(1);
+  const [tankerQty, setTankerQty] = useState<number>(1);
+  const [isUrgent, setIsUrgent] = useState(false);
   const [tankerVariant, setTankerVariant] = useState<'FULL' | 'HALF'>('FULL');
   const [variantDropdownOpen, setVariantDropdownOpen] = useState(false);
   const [cityId, setCityId] = useState<string>(params.cityId || '');
@@ -314,15 +315,17 @@ export default function NewMobileBookingScreen() {
       quoteCoordinates[0],
       quoteCoordinates[1],
       appliedCoupon,
+      isUrgent,
     ],
     queryFn: () =>
-      customerApi.pricing.calculateQuote({
+      (customerApi.pricing.calculateQuote as (p: unknown) => ReturnType<typeof customerApi.pricing.calculateQuote>)({
         cityId,
         bookingType,
         waterCategory: 'STANDARD',
         items,
         deliveryLocation: { type: 'Point', coordinates: quoteCoordinates },
         couponCode: appliedCoupon || undefined,
+        isUrgent,
       }),
     enabled: Boolean(cityId),
   });
@@ -631,6 +634,7 @@ export default function NewMobileBookingScreen() {
         scheduledSlotCode: bookingType === BOOKING_TYPES.SCHEDULED ? slotCode : undefined,
         couponCode: appliedCoupon || undefined,
         useWallet,
+        isUrgent,
         notes: preferredNotesParts.length > 0 ? preferredNotesParts.join(' | ') : undefined,
         deliveryAddress: {
           label: selectedAddress.label || 'Home',
@@ -917,15 +921,15 @@ export default function NewMobileBookingScreen() {
               <Text style={styles.qtyLabel}>Tankers</Text>
               <View style={styles.qtyStepper}>
                 <Pressable
-                  style={[styles.qtyBtn, tankerQty === 1 && { opacity: 0.4 }]}
-                  onPress={() => setTankerQty(1)}
+                  style={[styles.qtyBtn, tankerQty <= 1 && { opacity: 0.4 }]}
+                  onPress={() => setTankerQty((q) => Math.max(1, q - 1))}
                 >
                   <Ionicons name="remove" size={14} color={COLORS.text} />
                 </Pressable>
                 <Text style={styles.qtyValue}>{tankerQty}</Text>
                 <Pressable
-                  style={[styles.qtyBtn, tankerQty === 2 && { opacity: 0.4 }]}
-                  onPress={() => setTankerQty(2)}
+                  style={[styles.qtyBtn, tankerQty >= 3 && { opacity: 0.4 }]}
+                  onPress={() => setTankerQty((q) => Math.min(3, q + 1))}
                 >
                   <Ionicons name="add" size={14} color={COLORS.text} />
                 </Pressable>
@@ -944,6 +948,53 @@ export default function NewMobileBookingScreen() {
               </Pressable>
             )}
           </View>
+
+          {/* SOS / Emergency Priority Dispatch Toggle */}
+          <Pressable
+            onPress={() => setIsUrgent((v) => !v)}
+            style={{
+              marginTop: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: isUrgent ? '#FEF2F2' : '#F8FAFC',
+              borderWidth: 1,
+              borderColor: isUrgent ? '#EF4444' : '#E2E8F0',
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <Ionicons
+                name="alert-circle"
+                size={18}
+                color={isUrgent ? '#DC2626' : '#64748B'}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: isUrgent ? '#991B1B' : '#0F172A' }}>
+                  Urgent / Priority Dispatch (+₹150)
+                </Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>
+                  SOS priority tanker allocation for Hospitals, Events &amp; Urgent needs
+                </Text>
+              </View>
+            </View>
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                borderWidth: 1.5,
+                borderColor: isUrgent ? '#DC2626' : '#CBD5E1',
+                backgroundColor: isUrgent ? '#DC2626' : '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {isUrgent && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+            </View>
+          </Pressable>
         </View>
 
         {/* 3. City Dropdown & Delivery Time Dropdown */}

@@ -520,6 +520,61 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
 
+        {/* 1-Tap Repeat Last Order Bar */}
+        {latestBooking && isCityAvailable && (
+          <Pressable
+            onPress={() => {
+              const cap = latestBooking.items?.[0]?.capacityLiters ?? 6000;
+              router.push(`/booking/new?capacity=${cap}&type=${latestBooking.bookingType}`);
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#FEF9E7',
+              borderWidth: 1,
+              borderColor: '#E5DDA9',
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 11,
+              marginBottom: 14,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  backgroundColor: '#E8C65B',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="refresh" size={18} color="#123456" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }} numberOfLines={1}>
+                  Last Order: {(latestBooking.items?.[0]?.capacityLiters ?? 6000).toLocaleString('en-IN')} L ·{' '}
+                  {formatCurrencyMinor(latestBooking.totalAmountMinor)}
+                </Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>Reorder in 1 Tap</Text>
+              </View>
+            </View>
+            <View
+              style={{
+                backgroundColor: '#123456',
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 999,
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>Reorder →</Text>
+            </View>
+          </Pressable>
+        )}
+
         {/* Popular Picks Horizontal Cards */}
         <View style={[styles.sectionHeader, { marginTop: 2 }]}>
           <Text style={styles.sectionTitle}>Popular Picks</Text>

@@ -270,6 +270,7 @@ export async function calculateBookingQuote(params: {
   items: QuoteItemInput[];
   deliveryCoordinates: [number, number];
   couponCode?: string;
+  isUrgent?: boolean;
 }): Promise<CalculatedQuote> {
   const city = await CityModel.findOne({ _id: params.cityId, isActive: true, isDeleted: false }).lean();
   if (!city) {
@@ -419,6 +420,10 @@ export async function calculateBookingQuote(params: {
       variant: item.variant,
       breakdown,
     });
+  }
+
+  if (params.isUrgent && itemBreakdowns.length > 0) {
+    itemBreakdowns[0].breakdown.otherChargesMinor += 15000;
   }
 
   // Apply coupon across items proportionally if provided
