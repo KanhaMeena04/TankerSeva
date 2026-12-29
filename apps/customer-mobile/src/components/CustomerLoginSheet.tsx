@@ -110,33 +110,42 @@ export function CustomerLoginSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent={false} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, backgroundColor: 'rgba(18, 52, 86, 0.52)' }}
+        behavior="padding"
+        style={{ flex: 1, backgroundColor: '#F5F7FA' }}
       >
+        {/* Gold Top Header matching App Theme */}
+        <View
+          style={{
+            backgroundColor: '#E8C65B',
+            paddingTop: 48,
+            paddingBottom: 16,
+            paddingHorizontal: 16,
+            borderBottomLeftRadius: 24,
+            borderBottomRightRadius: 24,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={[styles.sub, { color: '#334155' }]}>{subtitle}</Text>
+          </View>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+            <Ionicons name="close" size={20} color="#123456" />
+          </Pressable>
+        </View>
+
         <ScrollView
           contentContainerStyle={styles.overlayScroll}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
         >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.header}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{title}</Text>
-                <Text style={styles.sub}>{subtitle}</Text>
-              </View>
-              <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
-                <Ionicons name="close" size={20} color="#123456" />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              contentContainerStyle={[styles.body, { paddingBottom: 18 }]}
-              keyboardShouldPersistTaps="handled"
-              automaticallyAdjustKeyboardInsets
-              showsVerticalScrollIndicator={false}
-            >
+          <View style={styles.sheet}>
+            <View style={[styles.body, { paddingBottom: 24 }]}>
               <Text style={styles.label}>Full Name (for new users)</Text>
               <TextInput
                 style={styles.input}
@@ -224,8 +233,8 @@ export function CustomerLoginSheet({
                   </>
                 )}
               </TouchableOpacity>
-            </ScrollView>
-          </Pressable>
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -237,23 +246,23 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   sheet: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: '#123456',
-    paddingTop: 18,
-    paddingBottom: 22,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingTop: 6,
+    paddingBottom: 10,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
   },
   header: {
     flexDirection: 'row',

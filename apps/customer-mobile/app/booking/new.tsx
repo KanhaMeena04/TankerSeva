@@ -2075,88 +2075,190 @@ export default function NewMobileBookingScreen() {
         </Pressable>
       </Modal>
 
-      {/* ==================== MODAL 6: COUPONS & OFFERS ==================== */}
+      {/* ==================== MODAL 6: FULL-SCREEN OFFERS & COUPONS ==================== */}
       <Modal
         visible={couponModalOpen}
         animationType="slide"
-        transparent
+        transparent={false}
         onRequestClose={() => setCouponModalOpen(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+          behavior="padding"
+          style={{ flex: 1, backgroundColor: '#F5F7FA' }}
         >
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+          {/* Gold Top Header matching App Theme */}
+          <View
+            style={{
+              backgroundColor: '#E8C65B',
+              paddingTop: 48,
+              paddingBottom: 14,
+              paddingHorizontal: 16,
+              borderBottomLeftRadius: 24,
+              borderBottomRightRadius: 24,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
           >
-            <View style={[styles.sheetPanel, { maxHeight: '85%' }]}>
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetTitle}>Coupons &amp; Offers</Text>
-                <Pressable onPress={() => setCouponModalOpen(false)}>
-                  <Ionicons name="close" size={22} color={COLORS.text} />
-                </Pressable>
-              </View>
+            <Pressable
+              onPress={() => setCouponModalOpen(false)}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                backgroundColor: 'rgba(255,255,255,0.75)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="arrow-back" size={20} color="#123456" />
+            </Pressable>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: '#123456' }}>
+              Offers &amp; Coupons
+            </Text>
+            <View style={{ width: 38 }} />
+          </View>
 
-              <View style={styles.couponApplyRow}>
-                <TextInput
-                  value={couponInput}
-                  onChangeText={setCouponInput}
-                  autoCapitalize="characters"
-                  placeholder="Enter promo code"
-                  placeholderTextColor="#94A3B8"
-                  style={[styles.formInput, { flex: 1, marginBottom: 0, color: '#0F172A' }]}
-                />
-                <Pressable
-                  style={styles.applySmallBtn}
-                  onPress={() => {
-                    setAppliedCoupon(couponInput.trim().toUpperCase());
-                    setCouponModalOpen(false);
-                  }}
-                >
-                  <Text style={styles.applySmallText}>Apply</Text>
-                </Pressable>
-              </View>
-
-              {appliedCoupon ? (
-                <Pressable
-                  style={styles.removeCouponBtn}
-                  onPress={() => {
-                    setAppliedCoupon('');
-                    setCouponInput('');
-                    setCouponModalOpen(false);
-                  }}
-                >
-                  <Text style={styles.removeCouponText}>Remove applied coupon ({appliedCoupon})</Text>
-                </Pressable>
-              ) : null}
-
-              <ScrollView
-                style={{ maxHeight: 260, marginTop: 12 }}
-                keyboardShouldPersistTaps="handled"
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
+            <View style={styles.couponApplyRow}>
+              <TextInput
+                value={couponInput}
+                onChangeText={setCouponInput}
+                autoCapitalize="characters"
+                placeholder="Enter Promo / Voucher Code"
+                placeholderTextColor="#94A3B8"
+                style={[styles.formInput, { flex: 1, marginBottom: 0, color: '#0F172A', backgroundColor: '#FFFFFF' }]}
+              />
+              <Pressable
+                style={styles.applySmallBtn}
+                onPress={() => {
+                  if (!couponInput.trim()) return;
+                  setAppliedCoupon(couponInput.trim().toUpperCase());
+                  setCouponModalOpen(false);
+                }}
               >
-                {publicCoupons.map((cp) => (
-                  <Pressable
-                    key={cp.id}
-                    style={styles.couponItemCard}
-                    onPress={() => {
-                      setAppliedCoupon(cp.code);
-                      setCouponInput(cp.code);
-                      setCouponModalOpen(false);
-                    }}
-                  >
-                    <View style={styles.couponCodePill}>
-                      <Text style={styles.couponCodeText}>{cp.code}</Text>
-                    </View>
-                    <Text style={styles.couponTitleText}>{cp.title}</Text>
-                    {cp.description ? (
-                      <Text style={styles.couponDescText}>{cp.description}</Text>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </ScrollView>
+                <Text style={styles.applySmallText}>Apply</Text>
+              </Pressable>
             </View>
+
+            {appliedCoupon ? (
+              <Pressable
+                style={[
+                  styles.removeCouponBtn,
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#FEF2F2',
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    borderWidth: 1,
+                    borderColor: '#FECACA',
+                  },
+                ]}
+                onPress={() => {
+                  setAppliedCoupon('');
+                  setCouponInput('');
+                }}
+              >
+                <Text style={styles.removeCouponText}>Applied: {appliedCoupon}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#DC2626' }}>
+                  Cancel / Remove
+                </Text>
+              </Pressable>
+            ) : null}
+
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#64748B', marginTop: 4 }}>
+              AVAILABLE OFFERS ({publicCoupons.length})
+            </Text>
+
+            {publicCoupons.length === 0 ? (
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 14,
+                  padding: 24,
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                }}
+              >
+                <Text style={{ fontSize: 13, color: '#64748B' }}>
+                  No active coupons available right now.
+                </Text>
+              </View>
+            ) : (
+              publicCoupons.map((cp) => {
+                const isApplied = appliedCoupon === cp.code;
+                return (
+                  <View
+                    key={cp.id}
+                    style={[
+                      styles.couponItemCard,
+                      {
+                        backgroundColor: '#FFFFFF',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      },
+                    ]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.couponCodePill}>
+                        <Text style={styles.couponCodeText}>{cp.code}</Text>
+                      </View>
+                      <Text style={styles.couponTitleText}>{cp.title}</Text>
+                      {cp.description ? (
+                        <Text style={styles.couponDescText}>{cp.description}</Text>
+                      ) : null}
+                    </View>
+                    {isApplied ? (
+                      <Pressable
+                        onPress={() => {
+                          setAppliedCoupon('');
+                          setCouponInput('');
+                        }}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: 10,
+                          backgroundColor: '#FEE2E2',
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#DC2626' }}>
+                          Cancel
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        onPress={() => {
+                          setAppliedCoupon(cp.code);
+                          setCouponInput(cp.code);
+                          setCouponModalOpen(false);
+                        }}
+                        style={{
+                          paddingHorizontal: 14,
+                          paddingVertical: 8,
+                          borderRadius: 10,
+                          backgroundColor: '#123456',
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+                          Apply
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                );
+              })
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
@@ -2169,7 +2271,7 @@ export default function NewMobileBookingScreen() {
         onRequestClose={() => setGstModalOpen(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
           style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
         >
           <ScrollView

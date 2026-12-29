@@ -20,6 +20,7 @@
     },
     "android": {
       "package": "in.fouroclocktechnologies.tankerseva.partner",
+      "softwareKeyboardLayoutMode": "resize",
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAdezYYmmFzsMWzbSYkr1UtHBan7HitQK0"

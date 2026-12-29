@@ -505,14 +505,10 @@ export default function MobileBookingDetailScreen() {
                 )}
 
                 <Pressable
+                  disabled={payAdvanceMutation.isPending}
                   onPress={() => {
-                    const amountRs = (booking.advanceAmountMinor / 100).toFixed(2);
-                    const upiUrl = `upi://pay?pa=tankerseva@upi&pn=TankerSeva&am=${amountRs}&cu=INR&tn=${encodeURIComponent(
-                      `Booking ${booking.bookingCode}`
-                    )}`;
-                    void Linking.openURL(upiUrl).catch(() => {
-                      Alert.alert('UPI App', 'No UPI app found on this device. Use Verify & Pay above.');
-                    });
+                    setPayError(null);
+                    payAdvanceMutation.mutate();
                   }}
                   style={{
                     height: 46,
@@ -522,11 +518,14 @@ export default function MobileBookingDetailScreen() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
+                    opacity: payAdvanceMutation.isPending ? 0.6 : 1,
                   }}
                 >
-                  <Ionicons name="phone-portrait-outline" size={17} color="#FFFFFF" />
+                  <Ionicons name="shield-checkmark-outline" size={17} color="#FFFFFF" />
                   <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>
-                    Pay Now · {advanceLabel}
+                    {payAdvanceMutation.isPending
+                      ? 'Opening Cashfree Checkout...'
+                      : `Pay Now via Cashfree · ${advanceLabel}`}
                   </Text>
                 </Pressable>
               </View>
@@ -566,51 +565,111 @@ export default function MobileBookingDetailScreen() {
             </Pressable>
 
             {openMethod === 'CARD' && (
-              <View style={[styles.methodExpandBody, { gap: 8 }]}>
-                <TextInput
-                  value={cardNumber}
-                  onChangeText={(t) => {
-                    const digits = t.replace(/\D/g, '').slice(0, 16);
-                    setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
-                    if (payError) setPayError(null);
-                  }}
-                  placeholder="Card Number * (16 digits)"
-                  keyboardType="number-pad"
-                  style={{ height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
-                />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={[styles.methodExpandBody, { gap: 10 }]}>
+                <View>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                    Card Number *
+                  </Text>
                   <TextInput
-                    value={cardExpiry}
+                    value={cardNumber}
                     onChangeText={(t) => {
-                      const d = t.replace(/\D/g, '').slice(0, 4);
-                      setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                      const digits = t.replace(/\D/g, '').slice(0, 16);
+                      setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
                       if (payError) setPayError(null);
                     }}
-                    placeholder="MM/YY *"
+                    placeholder="1234 5678 9012 3456"
+                    placeholderTextColor="#94A3B8"
                     keyboardType="number-pad"
-                    style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
-                  />
-                  <TextInput
-                    value={cardCvv}
-                    onChangeText={(t) => {
-                      setCardCvv(t.replace(/\D/g, '').slice(0, 4));
-                      if (payError) setPayError(null);
+                    style={{
+                      height: 44,
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 10,
+                      paddingHorizontal: 12,
+                      fontSize: 13.5,
+                      color: '#0F172A',
+                      backgroundColor: '#FFFFFF',
                     }}
-                    placeholder="CVV *"
-                    keyboardType="number-pad"
-                    secureTextEntry
-                    style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
                   />
                 </View>
-                <TextInput
-                  value={cardName}
-                  onChangeText={(t) => {
-                    setCardName(t);
-                    if (payError) setPayError(null);
-                  }}
-                  placeholder="Cardholder Name *"
-                  style={{ height: 42, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, fontSize: 13 }}
-                />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                      Expiry (MM/YY) *
+                    </Text>
+                    <TextInput
+                      value={cardExpiry}
+                      onChangeText={(t) => {
+                        const d = t.replace(/\D/g, '').slice(0, 4);
+                        setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                        if (payError) setPayError(null);
+                      }}
+                      placeholder="MM/YY"
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="number-pad"
+                      style={{
+                        height: 44,
+                        borderWidth: 1,
+                        borderColor: '#CBD5E1',
+                        borderRadius: 10,
+                        paddingHorizontal: 12,
+                        fontSize: 13.5,
+                        color: '#0F172A',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                      CVV *
+                    </Text>
+                    <TextInput
+                      value={cardCvv}
+                      onChangeText={(t) => {
+                        setCardCvv(t.replace(/\D/g, '').slice(0, 4));
+                        if (payError) setPayError(null);
+                      }}
+                      placeholder="3 digits"
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="number-pad"
+                      secureTextEntry
+                      style={{
+                        height: 44,
+                        borderWidth: 1,
+                        borderColor: '#CBD5E1',
+                        borderRadius: 10,
+                        paddingHorizontal: 12,
+                        fontSize: 13.5,
+                        color: '#0F172A',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    />
+                  </View>
+                </View>
+                <View>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                    Cardholder Name *
+                  </Text>
+                  <TextInput
+                    value={cardName}
+                    onChangeText={(t) => {
+                      setCardName(t);
+                      if (payError) setPayError(null);
+                    }}
+                    placeholder="Name as on card"
+                    placeholderTextColor="#94A3B8"
+                    style={{
+                      height: 44,
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 10,
+                      paddingHorizontal: 12,
+                      fontSize: 13.5,
+                      color: '#0F172A',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                </View>
                 {payError && openMethod === 'CARD' && (
                   <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '700' }}>{payError}</Text>
                 )}
