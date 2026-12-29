@@ -20,7 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ApiClientError } from '@tankerseva/api-client';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { ActionButton, ScreenHeader, StatusPill } from '../../src/components/Ui';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, supplierHttpClient } from '../../src/services/api';
 import { COLORS, RADIUS, SHADOWS, SPACING, TYPE } from '../../src/theme/theme';
 
 type BillingCycle = 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
@@ -45,6 +45,7 @@ export default function SubscriptionPlansScreen() {
     zeroCommissionQuota: number;
   } | null>(null);
   const [payMsg, setPayMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [pendingTxId, setPendingTxId] = useState<string | null>(null);
 
   const { data: plansRes, isLoading } = useQuery({
     queryKey: ['sup-sub-plans'],
@@ -57,9 +58,41 @@ export default function SubscriptionPlansScreen() {
   });
 
   const subscribeMutation = useMutation({
-    mutationFn: (planId: string) => supplierApi.suppliers.subscribe(planId),
-    onSuccess: () => {
+    mutationFn: async (planId: string) => {
+      if (selectedPlan && selectedPlan.priceMinor === 0) {
+        return supplierApi.suppliers.subscribe(planId);
+      }
+      if (pendingTxId) {
+        return supplierHttpClient.post('/subscriptions/verify-payment', {
+          planId,
+          transactionId: pendingTxId,
+          autoRenew: false,
+        });
+      }
+      const orderRes = await supplierHttpClient.post<{
+        transactionId: string;
+        paymentSessionId: string;
+        cashfreeEnv: 'sandbox' | 'production';
+      }>('/subscriptions/create-payment-order', { planId });
+      const { transactionId, paymentSessionId, cashfreeEnv } = orderRes.data;
+      setPendingTxId(transactionId);
+      const baseCheckout =
+        cashfreeEnv === 'sandbox'
+          ? 'https://payments-test.cashfree.com/order/#'
+          : 'https://payments.cashfree.com/order/#';
+      await Linking.openURL(`${baseCheckout}${encodeURIComponent(paymentSessionId)}`);
+      return null;
+    },
+    onSuccess: (res) => {
+      if (!res) {
+        setPayMsg({
+          type: 'ok',
+          text: 'Cashfree checkout opened. Complete payment and tap "Verify Payment & Activate".',
+        });
+        return;
+      }
       setPayMsg({ type: 'ok', text: 'Plan activated successfully! You are now a Prime Supplier.' });
+      setPendingTxId(null);
       setSelectedPlan(null);
       void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['sup-sub-plans'] });
@@ -68,27 +101,13 @@ export default function SubscriptionPlansScreen() {
       }
     },
     onError: (err) => {
-      const msg = err instanceof ApiClientError ? err.message : 'Could not activate plan right now.';
+      const msg = err instanceof ApiClientError ? err.message : 'Payment not verified yet.';
       setPayMsg({ type: 'err', text: msg });
       if (Platform.OS !== 'web') {
-        Alert.alert('Activation Failed', msg);
+        Alert.alert('Subscription Payment', msg);
       }
     },
   });
-
-  const handleOpenUpiApp = () => {
-    if (!selectedPlan) return;
-    const amountRs = (selectedPlan.priceMinor / 100).toFixed(2);
-    const upiUrl = `upi://pay?pa=tankerseva@upi&pn=TankerSeva&am=${amountRs}&cu=INR&tn=${encodeURIComponent(
-      `Subscription: ${selectedPlan.name}`
-    )}`;
-    void Linking.openURL(upiUrl).catch(() => {
-      setPayMsg({
-        type: 'err',
-        text: 'No UPI app detected on this device. You can still activate directly below.',
-      });
-    });
-  };
 
   const activeSub = dashRes?.data.subscription;
   const allPlans = plansRes?.data ?? [];
@@ -426,28 +445,6 @@ export default function SubscriptionPlansScreen() {
               </View>
             </View>
 
-            {selectedPlan && selectedPlan.priceMinor > 0 ? (
-              <TouchableOpacity
-                style={{
-                  height: 50,
-                  borderRadius: 14,
-                  backgroundColor: '#EDF2F7',
-                  borderWidth: 1,
-                  borderColor: COLORS.navy,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
-                onPress={handleOpenUpiApp}
-              >
-                <Ionicons name="qr-code-outline" size={20} color={COLORS.navy} />
-                <Text style={{ fontSize: 14.5, fontWeight: '800', color: COLORS.navy }}>
-                  Pay {formatCurrencyMinor(selectedPlan.priceMinor)} via UPI App
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-
             <TouchableOpacity
               style={{
                 height: 52,
@@ -467,8 +464,12 @@ export default function SubscriptionPlansScreen() {
               <Ionicons name="shield-checkmark-outline" size={20} color="#FFFFFF" />
               <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
                 {subscribeMutation.isPending
-                  ? 'Activating Plan...'
-                  : 'Confirm Payment & Activate'}
+                  ? 'Processing...'
+                  : selectedPlan?.priceMinor === 0
+                    ? 'Activate Free Plan'
+                    : pendingTxId
+                      ? 'Verify Cashfree Payment & Activate'
+                      : `Pay ${selectedPlan ? formatCurrencyMinor(selectedPlan.priceMinor) : ''} via Cashfree`}
               </Text>
             </TouchableOpacity>
           </Pressable>
