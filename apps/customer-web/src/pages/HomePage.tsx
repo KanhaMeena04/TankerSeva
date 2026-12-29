@@ -340,9 +340,9 @@ export function HomePage() {
         </div>
 
         {/* Bottom Custom Quote & Calculator Bar */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] px-6 py-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-6 py-4 shadow-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-extrabold text-[#142A24]">
+            <span className="text-sm font-extrabold text-[#0F2752]">
               Need a Custom Quote for Bulk Supply?
             </span>
             <span className="text-xs text-slate-600">
@@ -351,7 +351,7 @@ export function HomePage() {
           </div>
           <Link
             to="/pricing"
-            className="rounded-xl border border-[#0D4A33]/25 bg-white px-4 py-2 text-xs font-bold text-[#0D4A33] shadow-sm transition hover:bg-slate-50"
+            className="rounded-xl border border-[#0F2752]/25 bg-white px-4 py-2 text-xs font-bold text-[#0F2752] shadow-sm transition hover:bg-[#EFE0B8]"
           >
             Full Fee &amp; Distance Calculator →
           </Link>
@@ -361,69 +361,98 @@ export function HomePage() {
       {/* Who We Serve */}
       <WhoWeServeSection />
 
-      {/* Trust Features */}
-      <section className="border-t border-[#E6EFEA] bg-white py-14">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-3 lg:px-8">
-          <div className="flex items-center gap-4 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-5 shadow-sm">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE]/90 shadow-sm">
-              <div className="relative flex flex-col items-center">
-                <MapPin className="h-8 w-8 text-[#0D4A33]" />
-                <Truck className="mt-1 h-5 w-5 text-[#0F2752]" />
-              </div>
+      {/* Why Choose TankerSeva? (Matching Screenshot 2 Design) */}
+      <section className="border-t border-[#E5D2A4] bg-[#F6E9C8] py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="inline-flex items-center gap-3">
+              <span className="hidden h-px w-10 bg-[#0F2752]/30 sm:block" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE0B8] px-4 py-1 text-xs font-bold text-[#0F2752]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0F2752]" />
+                Why Choose TankerSeva?
+              </span>
+              <span className="hidden h-px w-10 bg-[#0F2752]/30 sm:block" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0D4A33]" />
-                <h3 className="text-base font-extrabold text-[#142A24]">
-                  Live GPS &amp; ETA Tracking
-                </h3>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Track your assigned tanker in real time from dispatch to arrival on an interactive
-                live map.
-              </p>
-            </div>
+            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#0F2752] sm:text-4xl">
+              A Reliable, Transparent &amp; Hassle-Free{' '}
+              <span className="relative inline-block text-[#0F2752]">
+                Water Delivery
+                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#D4AF37]" />
+              </span>
+            </h2>
           </div>
 
-          <div className="flex items-center gap-4 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-5 shadow-sm">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE]/90 shadow-sm">
-              <div className="flex flex-col items-center gap-1">
-                <span className="rounded-md bg-[#0D4A33] px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-white">
-                  ****
-                </span>
-                <ShieldCheck className="h-7 w-7 text-[#C47626]" />
+          <div className="mt-7 grid gap-5 md:grid-cols-3">
+            {/* Card 1: Live GPS & ETA Tracking */}
+            <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#E5D2A4] bg-white shadow-sm">
+                <div className="relative flex flex-col items-center">
+                  <MapPin className="h-8 w-8 text-emerald-600" />
+                  <Truck className="mt-1 h-5 w-5 text-[#0F2752]" />
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#C47626]" />
-                <h3 className="text-base font-extrabold text-[#142A24]">
-                  4-Digit OTP Delivery Proof
-                </h3>
+              <div className="relative z-10 flex-1">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <h3 className="text-base font-extrabold leading-snug text-[#0F2752]">
+                    Live GPS &amp; ETA Tracking
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Track your assigned tanker in real time from dispatch to arrival on an interactive
+                  live map.
+                </p>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Deliveries close only after your unique 4-digit Gate PIN is verified on-site.
-              </p>
+              <div className="pointer-events-none absolute -bottom-3 -right-3 h-12 w-28 rounded-tl-full bg-emerald-500/20" />
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emerald-400 to-green-600" />
             </div>
-          </div>
 
-          <div className="flex items-center gap-4 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-5 shadow-sm">
-            <img
-              src="/trust-wallet.jpg"
-              alt="Transparent Advance & Balance"
-              className="h-20 w-20 shrink-0 rounded-2xl object-cover mix-blend-multiply"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0D4A33]" />
-                <h3 className="text-base font-extrabold text-[#142A24]">
-                  Transparent Advance &amp; Balance
-                </h3>
+            {/* Card 2: 4-Digit OTP Delivery Proof */}
+            <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#E5D2A4] bg-white shadow-sm">
+                <div className="flex flex-col items-center gap-1">
+                  <span className="rounded-md bg-[#0F2752] px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-white">
+                    5286
+                  </span>
+                  <ShieldCheck className="h-7 w-7 text-amber-500" />
+                </div>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Pay {catalog?.feesSummary.instantAdvancePercent ?? 20}% online advance to confirm,
-                then settle remaining balance via UPI or cash.
-              </p>
+              <div className="relative z-10 flex-1">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+                  <h3 className="text-base font-extrabold leading-snug text-[#0F2752]">
+                    4-Digit OTP Delivery Proof
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Deliveries close only after your unique 4-digit Gate PIN is verified on-site.
+                </p>
+              </div>
+              <div className="pointer-events-none absolute -bottom-3 -right-3 h-12 w-28 rounded-tl-full bg-amber-400/25" />
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500" />
+            </div>
+
+            {/* Card 3: Transparent Advance & Balance */}
+            <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
+              <img
+                src="/trust-wallet.jpg"
+                alt="Transparent Advance & Balance"
+                className="h-20 w-20 shrink-0 rounded-2xl object-cover mix-blend-multiply"
+              />
+              <div className="relative z-10 flex-1">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                  <h3 className="text-base font-extrabold leading-snug text-[#0F2752]">
+                    Transparent Advance &amp; Balance
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Pay {catalog?.feesSummary.instantAdvancePercent ?? 20}% online advance to confirm,
+                  then settle remaining balance via UPI or cash.
+                </p>
+              </div>
+              <div className="pointer-events-none absolute -bottom-3 -right-3 h-12 w-28 rounded-tl-full bg-sky-500/20" />
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-sky-400 to-blue-600" />
             </div>
           </div>
         </div>

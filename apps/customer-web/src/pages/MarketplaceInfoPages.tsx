@@ -741,14 +741,17 @@ export function SocietiesPage() {
   return (
     <div className="bg-[#F6E9C8] pb-16">
       <section className="relative overflow-hidden border-b border-[#E5D2A4] bg-[#F6E9C8] pb-10 pt-10 sm:pt-14">
-        {/* Full-section Society Hero Image with soft left readability fade */}
-        <img
-          src="/society-hero.jpg"
-          alt="Housing Society Water Tanker Delivery"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right"
+        {/* Full-section Muted Looping Background Video with Blur & Warm Sandal Overlay */}
+        <video
+          src="/gemini_generated_video_560d70eb.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-[3px]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/85 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#F6E9C8] to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6E9C8]/95 via-[#F6E9C8]/80 to-[#F6E9C8]/55" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F6E9C8] to-transparent" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">

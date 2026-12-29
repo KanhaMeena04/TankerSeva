@@ -283,18 +283,23 @@ export function BookingPage() {
   const selectedSlotLabel =
     slots.find((s) => s.code === scheduledSlotCode)?.label || scheduledSlotCode || 'Select slot';
 
-  const whatsappDigits = (catalog?.feesSummary.whatsappNumber || '916264601696').replace(/\D/g, '');
-  const supportPhone = catalog?.feesSummary.supportPhone || '+91 6264601696';
+  const rawWa = (catalog?.feesSummary.whatsappNumber || '916264601696').replace(/\D/g, '');
+  const whatsappDigits = rawWa === '9118001028265' ? '916264601696' : rawWa;
+  const rawPhone = catalog?.feesSummary.supportPhone || '+91 6264601696';
+  const supportPhone = rawPhone.includes('1800-102-8265') ? '+91 6264601696' : rawPhone;
 
   return (
     <div className="bg-[#F6E9C8] pb-16">
       <section className="relative overflow-hidden border-b border-[#E5D2A4] bg-[#F6E9C8] py-8 sm:py-10">
-        <img
-          src="/tttt.png"
-          alt=""
-          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[42%] object-cover object-right lg:block"
+        <video
+          src="/gemini_generated_video_75efb7d5.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-[3px]"
         />
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent lg:block" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6E9C8]/95 via-[#F6E9C8]/80 to-[#F6E9C8]/55" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-xs font-medium text-slate-500">
             <Link to="/" className="hover:text-[#0F2752]">

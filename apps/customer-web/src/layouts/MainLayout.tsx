@@ -56,8 +56,10 @@ export function MainLayout() {
 
   const cities = citiesRes?.data ?? [];
   const feesSummary = catalogRes?.data?.feesSummary;
-  const supportPhone = feesSummary?.supportPhone || '+91 6264601696';
-  const whatsappNumber = (feesSummary?.whatsappNumber || '916264601696').replace(/\D/g, '');
+  const rawPhone = feesSummary?.supportPhone || '+91 6264601696';
+  const supportPhone = rawPhone.includes('1800-102-8265') ? '+91 6264601696' : rawPhone;
+  const rawWa = (feesSummary?.whatsappNumber || '916264601696').replace(/\D/g, '');
+  const whatsappNumber = rawWa === '9118001028265' ? '916264601696' : rawWa;
   const dynamicTankers = catalogRes?.data?.tankers ?? [];
 
   const navLinks = [
@@ -343,7 +345,7 @@ export function MainLayout() {
         </div>
 
         <div className="bg-[#0F2752] py-4 text-center text-xs text-white/90">
-          © {new Date().getFullYear()} TankerSeva Marketplace. All rights reserved.
+          © {new Date().getFullYear()} TankerSeva Marketplace. Supported &amp; Powered by 4Oclock Technologies.
         </div>
       </footer>
     </div>
