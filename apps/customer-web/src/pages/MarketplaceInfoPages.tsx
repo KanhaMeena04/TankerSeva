@@ -12,7 +12,7 @@ import {
   Sun,
   Truck,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatCurrencyMinor, type TankerCatalogItemDTO } from '@tankerseva/shared-types';
 import { useAuth } from '../hooks/useAuth';
@@ -54,6 +54,8 @@ export function PricingShowcasePage() {
   const [calcCap, setCalcCap] = useState<number>(6000);
   const [calcVariant, setCalcVariant] = useState<'FULL' | 'HALF'>('FULL');
   const [calcDistanceKm, setCalcDistanceKm] = useState<number>(8);
+  const [showMobileCalc, setShowMobileCalc] = useState(false);
+  const plansScrollRef = useRef<HTMLDivElement | null>(null);
 
   const { data: citiesRes } = useQuery({
     queryKey: ['pricing-cities'],
@@ -81,6 +83,22 @@ export function PricingShowcasePage() {
       setCalcCap(tankers[0].capacityLiters);
     }
   }, [tankers, calcCap]);
+
+  useEffect(() => {
+    const el = plansScrollRef.current;
+    if (!el) return;
+    const timer = window.setInterval(() => {
+      if (window.innerWidth >= 768) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 0) return;
+      if (el.scrollLeft + 24 >= maxScroll) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: Math.round(el.clientWidth * 0.85), behavior: 'smooth' });
+      }
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const selectedCalcTanker = tankers.find((t) => t.capacityLiters === calcCap) ?? tankers[0];
   const effectiveCalcVariant =
@@ -176,7 +194,10 @@ export function PricingShowcasePage() {
             Loading live tanker pricing from database...
           </div>
         ) : (
-          <div className="grid gap-8 md:grid-cols-3">
+          <div
+            ref={plansScrollRef}
+            className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible"
+          >
             {tankers.map((t, idx) => {
               const activeVar =
                 t.supportsHalfTanker && variantByCap[t.capacityLiters] === 'HALF' ? 'HALF' : 'FULL';
@@ -196,7 +217,7 @@ export function PricingShowcasePage() {
               return (
                 <div
                   key={t.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                  className="flex min-w-[82vw] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-lg transition hover:-translate-y-1 hover:shadow-xl md:min-w-0"
                 >
                   <div>
                     {/* Curved Gradient Top Header */}
@@ -386,8 +407,23 @@ export function PricingShowcasePage() {
           </div>
         </div>
 
+        {/* Mobile Toggle Button for Live Price & Distance Calculator */}
+        <div className="mt-6 md:hidden">
+          <button
+            type="button"
+            onClick={() => setShowMobileCalc((prev) => !prev)}
+            className="flex w-full items-center justify-between rounded-2xl border border-[#E5D2A4] bg-[#0F2752] px-5 py-3.5 text-sm font-bold text-white shadow-sm"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Navigation className="h-4 w-4 text-[#E8C65B]" />
+              Live Price &amp; Distance Calculator
+            </span>
+            <span>{showMobileCalc ? 'Hide ▲' : 'Calculate ▼'}</span>
+          </button>
+        </div>
+
         {/* Live Distance + Peak Hour Price Calculator */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className={`mt-4 md:mt-8 grid gap-6 lg:grid-cols-2 ${showMobileCalc ? 'block' : 'hidden md:grid'}`}>
           <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
@@ -1503,8 +1539,8 @@ export function SuppliersLandingPage() {
   };
 
   return (
-    <div className="bg-white pb-16">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#0F2752] to-[#0F2752] py-16 text-white">
+    <div className="bg-white pb-12">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#0F2752] to-[#0F2752] py-10 text-white sm:py-14">
         <img
           src="/tttt.png"
           alt=""
@@ -1512,37 +1548,37 @@ export function SuppliersLandingPage() {
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B2239] via-[#0F2752]/85 to-transparent" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#0F2752]">
-              <Truck className="h-3.5 w-3.5" /> For Water Tanker Suppliers
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8C65B]/40 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#F6E9C8]">
+              <Truck className="h-3.5 w-3.5 text-[#E8C65B]" /> For Water Tanker Suppliers
             </span>
-            <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
               More Trips for Your Tankers.{' '}
-              <span className="relative inline-block text-[#0F2752]">
+              <span className="relative inline-block text-[#E8C65B]">
                 Less Running Around.
-                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#0F2752]" />
+                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#E8C65B]" />
               </span>
             </h1>
-            <p className="mt-4 max-w-xl text-base text-slate-200">
+            <p className="mt-3 max-w-xl text-sm text-slate-200 sm:mt-4 sm:text-base">
               Get orders from homes and societies near your base, assign your own 3,000 L, 6,000 L,
               and 10,000 L tankers and drivers, and get paid every night — all from the TankerSeva
               Partner App.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
               <button
                 type="button"
                 onClick={() => setShowSupplierModal(true)}
-                className="rounded-xl bg-[#0F2752] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#008681]"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-[#E8C65B] px-3 py-2.5 text-xs font-extrabold text-[#0F2752] shadow-md transition hover:bg-[#F6E9C8] sm:px-6 sm:py-3 sm:text-sm"
               >
-                Register as a Supplier →
+                Register as Supplier →
               </button>
               <a
                 href="tel:+916264601696"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:gap-2 sm:px-6 sm:py-3 sm:text-sm"
               >
-                <PhoneCall className="h-4 w-4 text-[#0F2752]" />
-                Call Our Partner Team
+                <PhoneCall className="h-3.5 w-3.5 text-[#E8C65B] sm:h-4 sm:w-4" />
+                Call Partner Team
               </a>
             </div>
           </div>

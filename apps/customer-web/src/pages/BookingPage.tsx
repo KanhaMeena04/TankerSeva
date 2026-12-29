@@ -52,6 +52,7 @@ export function BookingPage() {
   const [couponCode, setCouponCode] = useState('');
   const [coords, setCoords] = useState<[number, number]>([75.7873, 26.9124]);
   const [gpsStatus, setGpsStatus] = useState<string>('');
+  const [showOrderOnMobile, setShowOrderOnMobile] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -330,29 +331,29 @@ export function BookingPage() {
             Quick, secure and transparent tanker booking in just 3 simple steps.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2752]">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
+          <div className="mt-6 grid grid-cols-2 gap-2 text-[11px] font-semibold text-[#0F2752] sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:text-xs">
+            <div className="flex items-center gap-2 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-3 py-2 shadow-sm sm:gap-2.5 sm:px-4 sm:py-2.5">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-[10px] font-bold text-white sm:h-6 sm:w-6 sm:text-xs">
                 1
               </span>
-              <span>Choose Address, Capacity &amp; Half/Full Option</span>
+              <span>Choose Address &amp; Size</span>
             </div>
             <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
+            <div className="flex items-center gap-2 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-3 py-2 shadow-sm sm:gap-2.5 sm:px-4 sm:py-2.5">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-[10px] font-bold text-white sm:h-6 sm:w-6 sm:text-xs">
                 2
               </span>
               <span>
                 Pay{' '}
-                <span className="rounded bg-[#EFE0B8] px-1.5 py-0.5 font-bold text-[#0F2752]">
+                <span className="rounded bg-[#EFE0B8] px-1 py-0.5 font-bold text-[#0F2752]">
                   {aggregated?.advancePercent ?? 20}%
                 </span>{' '}
-                Advance to Confirm Dispatch
+                Advance
               </span>
             </div>
             <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
+            <div className="col-span-2 mx-auto flex w-fit items-center gap-2 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-3.5 py-2 shadow-sm sm:col-span-1 sm:mx-0 sm:gap-2.5 sm:px-4 sm:py-2.5">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-[10px] font-bold text-white sm:h-6 sm:w-6 sm:text-xs">
                 3
               </span>
               <span>Live GPS Track &amp; Verify 4-Digit Gate PIN</span>
@@ -363,8 +364,8 @@ export function BookingPage() {
 
       <div className="relative z-10 mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
-          {/* Left Form */}
-          <div className="space-y-6 lg:col-span-8">
+          {/* Left Form (Hidden on mobile once Continue Booking is clicked) */}
+          <div className={`space-y-6 lg:col-span-8 ${showOrderOnMobile ? 'hidden lg:block' : 'block'}`}>
             {/* 1. Location & Address */}
             <div className="rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-5 shadow-sm backdrop-blur-md sm:p-7">
               <h2 className="text-lg font-bold text-[#0F2752]">1. Where should we deliver?</h2>
@@ -777,10 +778,41 @@ export function BookingPage() {
                 />
               </div>
             </div>
+
+            {/* Mobile-only Continue Booking Button */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!houseOrFlat.trim()) {
+                    setErrorMsg('Please enter House / Flat, building and street before continuing.');
+                    return;
+                  }
+                  setErrorMsg('');
+                  setShowOrderOnMobile(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full rounded-xl bg-[#0F2752] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#0B2239]"
+              >
+                Continue Booking →
+              </button>
+              {errorMsg && (
+                <p className="mt-2 text-center text-xs font-semibold text-rose-700">{errorMsg}</p>
+              )}
+            </div>
           </div>
 
-          {/* Right Order Summary */}
-          <div className="lg:col-span-4">
+          {/* Right Order Summary (Shown on mobile only after Continue Booking) */}
+          <div className={`lg:col-span-4 ${showOrderOnMobile ? 'block' : 'hidden lg:block'}`}>
+            <div className="mb-3 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setShowOrderOnMobile(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5D2A4] bg-white/90 px-3 py-1.5 text-xs font-bold text-[#0F2752]"
+              >
+                ← Edit Booking Details
+              </button>
+            </div>
             <div className="space-y-4 lg:sticky lg:top-24">
               <div className="rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-6 shadow-sm backdrop-blur-md">
                 <h2 className="text-lg font-bold text-[#0F2752]">Your order</h2>

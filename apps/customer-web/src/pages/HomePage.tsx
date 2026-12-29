@@ -47,25 +47,28 @@ export function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#F6E9C8] pb-8 pt-6 sm:pb-12 sm:pt-10">
-        {/* Right-aligned Hero Tanker Image with seamless top, left & bottom fade */}
-        <div className="pointer-events-none absolute right-0 top-0 hidden h-[460px] w-full lg:block lg:w-[58%]">
+      <section className="relative overflow-hidden bg-[#F6E9C8] pb-6 pt-5 sm:pb-12 sm:pt-10">
+        {/* Right-aligned Hero Tanker Image (Background on both Mobile & Desktop) */}
+        <div className="pointer-events-none absolute inset-0 lg:inset-y-0 lg:left-auto lg:right-0 lg:h-[460px] lg:w-[58%]">
           <img
             src="/tttt.png"
             alt="TankerSeva Water Tanker"
-            className="h-full w-full object-cover object-right"
+            className="h-full w-full object-cover object-center lg:object-right"
           />
-          <div className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/75 to-transparent" />
-          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
+          <div className="absolute inset-0 bg-[#F6E9C8]/80 lg:hidden" />
+          <div className="hidden lg:block absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/75 to-transparent" />
+          <div className="hidden lg:block absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
+          <div className="hidden lg:block absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#0F2752]/20 bg-[#EFE0B8] px-3.5 py-1.5 text-xs font-semibold text-[#0F2752]">
-              <ShieldCheck className="h-4 w-4 text-[#0F2752]" />
-              {catalog?.feesSummary.serviceHoursLabel || 'Deliveries 6 AM – 11 PM, 7 days a week'}
-            </span>
+            <div className="flex justify-center lg:justify-start">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#0F2752]/20 bg-[#EFE0B8]/95 px-3.5 py-1.5 text-xs font-semibold text-[#0F2752]">
+                <ShieldCheck className="h-4 w-4 text-[#0F2752]" />
+                {catalog?.feesSummary.serviceHoursLabel || 'Deliveries 6 AM – 11 PM, 7 days a week'}
+              </span>
+            </div>
 
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-[#0F2752] sm:text-5xl">
               Water Tankers
@@ -87,28 +90,28 @@ export function HomePage() {
               secure Gate PIN.
             </p>
 
-            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-nowrap sm:items-center">
+            <div className="mt-5 grid grid-cols-3 gap-1.5 sm:flex sm:flex-nowrap sm:items-center sm:gap-2.5">
               <Link
                 to={`/book?type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F2752] px-4 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#0B2239] sm:w-auto sm:text-sm"
+                className="inline-flex w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#0F2752] px-2 py-2.5 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-[#0B2239] sm:w-auto sm:gap-1.5 sm:px-4 sm:py-3 sm:text-sm"
               >
-                <Zap className="h-4 w-4 shrink-0" /> Book Instant Tanker
+                <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Book Instant
               </Link>
               <Link
                 to={`/book?type=SCHEDULED${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0F2752]/30 bg-white px-4 py-3 text-xs font-semibold text-[#0F2752] shadow-sm transition hover:bg-[#EFE0B8] sm:w-auto sm:text-sm"
+                className="inline-flex w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#0F2752]/30 bg-white px-2 py-2.5 text-[10.5px] font-semibold text-[#0F2752] shadow-sm transition hover:bg-[#EFE0B8] sm:w-auto sm:gap-1.5 sm:px-4 sm:py-3 sm:text-sm"
               >
-                <CalendarClock className="h-4 w-4 shrink-0" /> Schedule Booking
+                <CalendarClock className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Schedule
               </Link>
               <Link
                 to="/suppliers?register=1"
-                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0F2752]/40 bg-[#EFE0B8] px-4 py-3 text-xs font-bold text-[#0F2752] shadow-sm transition hover:bg-[#E5D2A4] sm:w-auto sm:text-sm"
+                className="inline-flex w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#0F2752]/40 bg-[#EFE0B8] px-2 py-2.5 text-[10.5px] font-bold text-[#0F2752] shadow-sm transition hover:bg-[#E5D2A4] sm:w-auto sm:gap-1.5 sm:px-4 sm:py-3 sm:text-sm"
               >
-                <Truck className="h-4 w-4 shrink-0" /> Apply as Supplier
+                <Truck className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Apply Supplier
               </Link>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-6 text-xs font-semibold text-[#0F2752]">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-[#0F2752] lg:justify-start lg:gap-6">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-[#0F2752]" /> Verified Tankers
               </span>
@@ -121,20 +124,11 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Mobile Hero Image */}
-          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm lg:hidden">
-            <img
-              src="/tttt.png"
-              alt="TankerSeva Water Tanker"
-              className="h-52 w-full object-cover object-center"
-            />
-          </div>
-
-          {/* Bottom 4 Quick Action Cards */}
-          <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Bottom 4 Quick Action Cards (2x2 compact grid on mobile) */}
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3.5 lg:grid-cols-4">
             <Link
               to={`/book?type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-              className="group flex items-start gap-3 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-4 transition hover:shadow-md"
+              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
             >
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D7EFE1] text-[#0D4A33]">
                 <Zap className="h-5 w-5" />
@@ -153,7 +147,7 @@ export function HomePage() {
 
             <Link
               to={`/book?type=SCHEDULED${cityId ? `&cityId=${cityId}` : ''}`}
-              className="group flex items-start gap-3 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-4 transition hover:shadow-md"
+              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
             >
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE7CC] text-[#C47626]">
                 <CalendarClock className="h-5 w-5" />
@@ -171,7 +165,7 @@ export function HomePage() {
 
             <Link
               to="/societies"
-              className="group flex items-start gap-3 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-4 transition hover:shadow-md"
+              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
             >
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D7EFE1] text-[#0D4A33]">
                 <Building2 className="h-5 w-5" />
@@ -192,7 +186,7 @@ export function HomePage() {
 
             <Link
               to="/subscriptions"
-              className="group flex items-start gap-3 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-4 transition hover:shadow-md"
+              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
             >
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE7CC] text-[#C47626]">
                 <ShieldCheck className="h-5 w-5" />

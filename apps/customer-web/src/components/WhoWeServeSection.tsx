@@ -107,8 +107,57 @@ export function WhoWeServeSection() {
           </p>
         </div>
 
-        {/* 8 Individual Segment Cards matching Reference Layout */}
-        <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Mobile: Single-Line Continuous Marquee Loop */}
+        <div className="mt-6 overflow-hidden py-1 sm:hidden">
+          <style>{`
+            @keyframes serve-marquee {
+              0% { transform: translateX(0%); }
+              100% { transform: translateX(-50%); }
+            }
+            .animate-serve-marquee {
+              display: flex;
+              width: max-content;
+              animation: serve-marquee 26s linear infinite;
+            }
+            .animate-serve-marquee:hover {
+              animation-play-state: paused;
+            }
+          `}</style>
+          <div className="animate-serve-marquee gap-3">
+            {[...SEGMENTS, ...SEGMENTS].map((seg, idx) => {
+              const Icon = seg.icon;
+              return (
+                <div
+                  key={`${seg.title}-m-${idx}`}
+                  className="relative flex min-h-[136px] w-[250px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/55 p-3.5 shadow-sm backdrop-blur-md"
+                >
+                  <div className="relative z-10 max-w-[60%]">
+                    <div className="flex items-start gap-2">
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${seg.iconBg}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <h3 className="text-xs font-extrabold leading-snug text-[#0F2752]">
+                        {seg.title}
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">{seg.desc}</p>
+                  </div>
+                  <img
+                    src={seg.img}
+                    alt={seg.title}
+                    className="pointer-events-none absolute bottom-1 right-0 h-[100px] w-[46%] object-contain object-right-bottom mix-blend-multiply"
+                  />
+                  <div className={`absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r ${seg.accentBar}`} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tablet & Desktop: 8 Individual Segment Cards Grid */}
+        <div className="mt-7 hidden gap-3.5 sm:grid sm:grid-cols-2 lg:grid-cols-4">
           {SEGMENTS.map((seg) => {
             const Icon = seg.icon;
             return (
