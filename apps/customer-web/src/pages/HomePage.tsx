@@ -124,80 +124,67 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Bottom 4 Quick Action Cards (2x2 compact grid on mobile) */}
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3.5 lg:grid-cols-4">
+          {/* Bottom 3 Quick Action Cards (2 on top + 1 centered below on mobile, 3-col on desktop) */}
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3.5 lg:grid-cols-3">
             <Link
               to={`/book?type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
+              className="group flex items-center justify-between gap-2 rounded-xl border border-[#D4E8DC] bg-[#EBF6F0]/95 p-2.5 shadow-sm transition hover:shadow-md sm:p-3.5"
             >
-              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D7EFE1] text-[#0D4A33]">
-                <Zap className="h-5 w-5" />
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D7EFE1] text-[#0D4A33] sm:h-9 sm:w-9">
+                  <Zap className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-bold text-[#142A24] sm:text-sm">Instant Booking</h3>
+                  <p className="mt-0.5 line-clamp-1 text-[10.5px] text-slate-600 sm:text-[11px]">
+                    {catalog?.instantDeliveryWindows[0] || 'Within 30 - 45 mins'} ·{' '}
+                    {catalog?.feesSummary.instantAdvancePercent ?? 20}% adv.
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#142A24]">Instant Booking</h3>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
-                  Get a tanker ASAP ({catalog?.instantDeliveryWindows[0] || 'Within 30 - 45 mins'}) with{' '}
-                  {catalog?.feesSummary.instantAdvancePercent ?? 20}% online advance.
-                </p>
-              </div>
-              <span className="mt-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#0D4A33] shadow-sm transition group-hover:translate-x-0.5">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#0D4A33] shadow-sm transition group-hover:translate-x-0.5">
                 →
               </span>
             </Link>
 
             <Link
               to={`/book?type=SCHEDULED${cityId ? `&cityId=${cityId}` : ''}`}
-              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
+              className="group flex items-center justify-between gap-2 rounded-xl border border-[#F3E2C7] bg-[#FDF4E7]/95 p-2.5 shadow-sm transition hover:shadow-md sm:p-3.5"
             >
-              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE7CC] text-[#C47626]">
-                <CalendarClock className="h-5 w-5" />
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBE7CC] text-[#C47626] sm:h-9 sm:w-9">
+                  <CalendarClock className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-bold text-[#142A24] sm:text-sm">Schedule Booking</h3>
+                  <p className="mt-0.5 line-clamp-1 text-[10.5px] text-slate-600 sm:text-[11px]">
+                    Reserve future dates &amp; slots
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#142A24]">Schedule Booking</h3>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
-                  Reserve future dates &amp; flexible slots as per your need.
-                </p>
-              </div>
-              <span className="mt-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#C47626] shadow-sm transition group-hover:translate-x-0.5">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#C47626] shadow-sm transition group-hover:translate-x-0.5">
                 →
               </span>
             </Link>
 
             <Link
               to="/societies"
-              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
+              className="group col-span-2 mx-auto flex w-[76%] items-center justify-between gap-2 rounded-xl border border-[#D4E8DC] bg-[#EBF6F0]/95 p-2.5 shadow-sm transition hover:shadow-md sm:w-[60%] sm:p-3.5 lg:col-span-1 lg:w-full"
             >
-              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D7EFE1] text-[#0D4A33]">
-                <Building2 className="h-5 w-5" />
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D7EFE1] text-[#0D4A33] sm:h-9 sm:w-9">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-bold text-[#142A24] sm:text-sm">
+                    Society &amp; Corporate
+                  </h3>
+                  <p className="mt-0.5 line-clamp-1 text-[10.5px] text-slate-600 sm:text-[11px]">
+                    {societyProgram?.heroSubtitle || 'Bulk water supply & GST billing'}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#142A24]">
-                  Society, Hostels &amp; Corporate
-                </h3>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
-                  {societyProgram?.heroSubtitle ||
-                    'Reliable bulk water supply for societies, hostels and businesses.'}
-                </p>
-              </div>
-              <span className="mt-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#0D4A33] shadow-sm transition group-hover:translate-x-0.5">
-                →
-              </span>
-            </Link>
-
-            <Link
-              to="/subscriptions"
-              className="group flex flex-col justify-between gap-2 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-3 transition hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4"
-            >
-              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE7CC] text-[#C47626]">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#142A24]">Water Plans</h3>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
-                  Choose from Basic, Smart and Premium plans with priority service &amp; GST billing.
-                </p>
-              </div>
-              <span className="mt-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#C47626] shadow-sm transition group-hover:translate-x-0.5">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#0D4A33] shadow-sm transition group-hover:translate-x-0.5">
                 →
               </span>
             </Link>

@@ -639,6 +639,23 @@ export function SocietiesPage() {
 
   const [cityId, setCityId] = useState<string>('');
   const [zoneId, setZoneId] = useState<string>('');
+  const socPlansScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = socPlansScrollRef.current;
+    if (!el) return;
+    const timer = window.setInterval(() => {
+      if (window.innerWidth >= 768) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 0) return;
+      if (el.scrollLeft + 24 >= maxScroll) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: Math.round(el.clientWidth * 0.85), behavior: 'smooth' });
+      }
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, []);
   const [deliveriesPerWeek, setDeliveriesPerWeek] = useState<number>(3);
   const [tankerSize, setTankerSize] = useState<number>(10000);
   const [tankersPerDelivery, setTankersPerDelivery] = useState<number>(2);
@@ -872,7 +889,7 @@ export function SocietiesPage() {
                   {program.approvalPolicyDescription}
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#0F2752] lg:flex-nowrap">
+                <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] font-bold text-[#0F2752] lg:flex lg:flex-nowrap lg:items-center lg:gap-1.5">
                   {[
                     { icon: FileText, label: 'Society Plan Request' },
                     { icon: ShieldCheck, label: 'Admin Verification' },
@@ -882,15 +899,20 @@ export function SocietiesPage() {
                   ].map((step, i, arr) => {
                     const StepIcon = step.icon;
                     return (
-                      <div key={step.label} className="flex shrink-0 items-center gap-1.5">
-                        <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5D2A4] bg-white px-2.5 py-1.5 shadow-sm">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#EFE0B8] text-[#0F2752]">
+                      <div
+                        key={step.label}
+                        className={`flex items-center gap-1.5 ${
+                          i === arr.length - 1 ? 'col-span-2 mx-auto w-fit lg:col-span-1 lg:mx-0' : ''
+                        }`}
+                      >
+                        <div className="flex w-full items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5D2A4] bg-white px-2.5 py-1.5 shadow-sm lg:w-auto">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#EFE0B8] text-[#0F2752]">
                             <StepIcon className="h-3 w-3" />
                           </span>
-                          <span>{step.label}</span>
+                          <span className="truncate">{step.label}</span>
                         </div>
                         {i < arr.length - 1 && (
-                          <span className="font-bold text-slate-400">›</span>
+                          <span className="hidden font-bold text-slate-400 lg:inline">›</span>
                         )}
                       </div>
                     );
@@ -962,7 +984,10 @@ export function SocietiesPage() {
             <h2 className="text-2xl font-extrabold text-[#0F2752]">
               Society Contract Plans ({program?.societyDiscountPercent ?? 10}% Priority Savings)
             </h2>
-            <div className="mt-6 grid gap-8 md:grid-cols-3">
+            <div
+              ref={socPlansScrollRef}
+              className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible"
+            >
               {program!.packages.map((pkg, idx) => {
                 const gradients = [
                   'from-[#0F2752] to-[#0F2752]',
@@ -976,7 +1001,7 @@ export function SocietiesPage() {
                 return (
                   <div
                     key={pkg.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 shadow-lg backdrop-blur-md transition hover:-translate-y-1 hover:shadow-xl"
+                    className="flex min-w-[82vw] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 shadow-lg backdrop-blur-md transition hover:-translate-y-1 hover:shadow-xl md:min-w-0"
                   >
                     <div>
                       <div
@@ -1123,15 +1148,6 @@ export function SocietiesPage() {
                 >
                   Schedule Single Slot
                 </Link>
-              </div>
-
-              <div className="relative hidden h-28 overflow-hidden rounded-2xl border border-[#E5D2A4] lg:block">
-                <img
-                  src="/society-hero.jpg"
-                  alt=""
-                  className="h-full w-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-white/30 to-transparent" />
               </div>
             </div>
 
