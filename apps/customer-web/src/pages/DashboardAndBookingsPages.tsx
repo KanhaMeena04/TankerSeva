@@ -3,14 +3,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowRight,
+  Calendar,
+  CalendarClock,
+  CalendarPlus,
   Clock,
   CreditCard,
   Droplets,
+  Headphones,
+  IndianRupee,
   MapPin,
   Navigation,
+  ShieldCheck,
   Star,
   Truck,
+  Wallet,
+  Zap,
 } from 'lucide-react';
 import { formatCurrencyMinor } from '@tankerseva/shared-types';
 import { useAuth } from '../hooks/useAuth';
@@ -48,89 +55,258 @@ export function CustomerDashboardPage() {
   void couponsRes;
 
   const bookings = bookingsRes?.data.items ?? [];
+  const initials = (user?.name || 'C')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F2752]">Welcome, {user?.name ?? 'Customer'}</h1>
-          <p className="text-sm text-slate-600">Manage your water tanker deliveries, payments, and addresses.</p>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+      {/* Top Hero Banner matching Screenshot 1 */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white shadow-sm">
+        <img
+          src="/tttt.png"
+          alt="TankerSeva Water Delivery"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover object-right sm:w-[68%]"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F4F8FB] via-[#F4F8FB]/95 to-transparent sm:via-[#F4F8FB]/85" />
+
+        <div className="relative z-10 flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-11">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <div className="relative shrink-0">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-white bg-[#064E3B] text-xl font-extrabold text-white shadow-md sm:h-20 sm:w-20 sm:text-2xl">
+                {initials || 'C'}
+              </div>
+              <span className="absolute bottom-0.5 right-0.5 h-4 w-4 rounded-full border-2 border-white bg-emerald-500" />
+            </div>
+
+            <div className="max-w-lg">
+              <p className="text-sm font-semibold text-slate-600">Welcome Back,</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#0F2752] sm:text-3xl">
+                {user?.name ?? 'Customer'} <span aria-hidden="true">👋</span>
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                Manage your water tanker deliveries, payments, and saved addresses — all in one place.
+              </p>
+            </div>
+          </div>
         </div>
-        <Link
-          to="/book"
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#024738]"
-        >
-          <Droplets className="h-4 w-4" />
-          <span>New Tanker Booking</span>
-        </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <Link to="/bookings" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
-          <div className="text-xs font-medium text-slate-500">Total Recent Orders</div>
-          <div className="mt-1 text-2xl font-bold text-[#0F2752]">{bookings.length}</div>
-        </Link>
-        <Link to="/payments" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
-          <div className="text-xs font-medium text-slate-500">Payments & Receipts</div>
-          <div className="mt-1 text-sm font-semibold text-brand-primary">View History →</div>
-        </Link>
-        <Link to="/profile" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
-          <div className="text-xs font-medium text-slate-500">Saved Addresses</div>
-          <div className="mt-1 text-sm font-semibold text-brand-primary">Manage Locations →</div>
-        </Link>
-        <Link to="/contact" className="rounded-xl border border-slate-200 bg-white p-5 hover:border-brand-secondary">
-          <div className="text-xs font-medium text-slate-500">Help & Support</div>
-          <div className="mt-1 text-sm font-semibold text-brand-primary">Open Tickets →</div>
-        </Link>
-      </div>
+      {/* 5-Item Horizontal Action Strip */}
+      <div className="relative z-20 -mt-10 mx-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-md sm:mx-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Link
+            to="/bookings"
+            className="flex items-center gap-3.5 rounded-xl bg-emerald-50/90 px-4 py-3.5 transition hover:bg-emerald-100/80"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+              <Truck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-600">Total Bookings</div>
+              <div className="text-xl font-extrabold text-[#0F2752]">{bookings.length}</div>
+            </div>
+          </Link>
 
-      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="text-base font-bold text-[#0F2752]">Recent Bookings</h2>
-          <Link to="/bookings" className="text-xs font-semibold text-brand-primary hover:underline">
-            View All
+          <Link
+            to="/payments"
+            className="flex items-center gap-3.5 rounded-xl bg-sky-50/90 px-4 py-3.5 transition hover:bg-sky-100/80"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm">
+              <Wallet className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-600">Payments &amp; Receipts</div>
+              <div className="mt-0.5 text-xs font-bold text-[#064E3B]">View History →</div>
+            </div>
+          </Link>
+
+          <Link
+            to="/profile"
+            className="flex items-center gap-3.5 rounded-xl bg-amber-50/90 px-4 py-3.5 transition hover:bg-amber-100/80"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-700 shadow-sm">
+              <MapPin className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-600">Saved Addresses</div>
+              <div className="mt-0.5 text-xs font-bold text-[#064E3B]">Manage Locations →</div>
+            </div>
+          </Link>
+
+          <Link
+            to="/contact"
+            className="flex items-center gap-3.5 rounded-xl bg-indigo-50/90 px-4 py-3.5 transition hover:bg-indigo-100/80"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-700 shadow-sm">
+              <Headphones className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-600">Help &amp; Support</div>
+              <div className="mt-0.5 text-xs font-bold text-[#064E3B]">Open Tickets →</div>
+            </div>
+          </Link>
+
+          <Link
+            to="/book"
+            className="flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#04392B]"
+          >
+            <Droplets className="h-4 w-4" />
+            <span>Book New Tanker →</span>
           </Link>
         </div>
+      </div>
 
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-400">Loading bookings...</div>
-        ) : bookings.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm text-slate-500">No bookings yet. Book your first water tanker now.</p>
-            <Link to="/book" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-primary">
-              <span>Book Now</span>
-              <ArrowRight className="h-4 w-4" />
+      {/* Main 2-Column Content Grid */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Recent Bookings */}
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <Calendar className="h-5 w-5 text-[#064E3B]" />
+              <h2 className="text-base font-extrabold text-[#0F2752]">Recent Bookings</h2>
+            </div>
+            <Link to="/bookings" className="text-xs font-bold text-[#064E3B] hover:underline">
+              View All →
             </Link>
           </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {bookings.map((b) => (
+
+          {isLoading ? (
+            <div className="p-10 text-center text-sm text-slate-400">Loading bookings...</div>
+          ) : bookings.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 shadow-inner">
+                <Truck className="h-10 w-10" />
+              </div>
+              <h3 className="mt-4 text-lg font-extrabold text-[#0F2752]">No bookings yet!</h3>
+              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">
+                Book your first water tanker now and get reliable water delivery at your convenience.
+              </p>
               <Link
-                key={b.id}
-                to={`/bookings/${b.id}`}
-                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#F6E9C8] transition"
+                to="/book"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#04392B]"
               >
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-sm font-bold text-[#0F2752]">{b.bookingCode}</span>
-                    <StatusBadge status={b.status} />
-                  </div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    {b.bookingType} · {b.waterCategory} · {b.deliveryAddress.houseOrFlat}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm font-bold text-[#0F2752]">
-                    {formatCurrencyMinor(b.totalAmountMinor)}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {new Date(b.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
+                <Droplets className="h-4 w-4" />
+                <span>Book Water Tanker Now →</span>
               </Link>
-            ))}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {bookings.map((b) => (
+                <Link
+                  key={b.id}
+                  to={`/bookings/${b.id}`}
+                  className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition hover:bg-slate-50"
+                >
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono text-sm font-bold text-[#0F2752]">{b.bookingCode}</span>
+                      <StatusBadge status={b.status} />
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {b.bookingType} · {b.waterCategory} · {b.deliveryAddress.houseOrFlat}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-[#0F2752]">
+                      {formatCurrencyMinor(b.totalAmountMinor)}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {new Date(b.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Quick Actions + Why Book with TankerSeva? */}
+        <div className="space-y-6 lg:col-span-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-[#064E3B]" />
+              <h2 className="text-base font-extrabold text-[#0F2752]">Quick Actions</h2>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <Link
+                to="/book?type=INSTANT"
+                className="flex flex-col items-center justify-center rounded-xl bg-emerald-50/90 px-3 py-4 text-center transition hover:bg-emerald-100/80"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+                  <CalendarPlus className="h-5 w-5" />
+                </div>
+                <span className="mt-2.5 text-xs font-bold leading-snug text-[#0F2752]">
+                  Book Instant Tanker
+                </span>
+              </Link>
+
+              <Link
+                to="/book?type=SCHEDULED"
+                className="flex flex-col items-center justify-center rounded-xl bg-amber-50/90 px-3 py-4 text-center transition hover:bg-amber-100/80"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-amber-700 shadow-sm">
+                  <CalendarClock className="h-5 w-5" />
+                </div>
+                <span className="mt-2.5 text-xs font-bold leading-snug text-[#0F2752]">
+                  Schedule Delivery
+                </span>
+              </Link>
+
+              <Link
+                to="/profile"
+                className="flex flex-col items-center justify-center rounded-xl bg-sky-50/90 px-3 py-4 text-center transition hover:bg-sky-100/80"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm">
+                  <MapPin className="h-5 w-5" />
+                </div>
+                <span className="mt-2.5 text-xs font-bold leading-snug text-[#0F2752]">
+                  Manage Addresses
+                </span>
+              </Link>
+            </div>
           </div>
-        )}
+
+          <div className="rounded-2xl border border-emerald-100 bg-gradient-to-b from-white to-emerald-50/90 p-6 shadow-sm">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-[#064E3B]" />
+              <h2 className="text-base font-extrabold text-[#0F2752]">Why Book with TankerSeva?</h2>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="flex items-center gap-2 rounded-xl bg-white/80 px-2.5 py-2.5 shadow-sm">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <Clock className="h-4 w-4" />
+                </div>
+                <span className="text-[11px] font-bold leading-tight text-[#0F2752]">
+                  On-Time Delivery
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl bg-white/80 px-2.5 py-2.5 shadow-sm">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <span className="text-[11px] font-bold leading-tight text-[#0F2752]">
+                  Verified Suppliers
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl bg-white/80 px-2.5 py-2.5 shadow-sm">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <IndianRupee className="h-4 w-4" />
+                </div>
+                <span className="text-[11px] font-bold leading-tight text-[#0F2752]">
+                  Secure Payments
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
