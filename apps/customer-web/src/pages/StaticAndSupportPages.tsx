@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Droplet, HelpCircle, MessageSquare, Shield, Truck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../services/api';
+import { api, httpClient } from '../services/api';
 
 export function AboutPage() {
   return (
@@ -77,11 +77,13 @@ export function ContactSupportPage() {
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('DELIVERY');
   const [description, setDescription] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   const { data: ticketsRes } = useQuery({
     queryKey: ['my-tickets'],
     queryFn: () => api.support.listMyTickets(),
     enabled: Boolean(user),
+    refetchInterval: 8000,
   });
 
   const createMutation = useMutation({
@@ -89,6 +91,15 @@ export function ContactSupportPage() {
     onSuccess: () => {
       setSubject('');
       setDescription('');
+      void queryClient.invalidateQueries({ queryKey: ['my-tickets'] });
+    },
+  });
+
+  const replyMutation = useMutation({
+    mutationFn: ({ ticketId, text }: { ticketId: string; text: string }) =>
+      httpClient.post(`/engagement/support/tickets/${ticketId}/messages`, { text }),
+    onSuccess: (_res, vars) => {
+      setReplyDrafts((prev) => ({ ...prev, [vars.ticketId]: '' }));
       void queryClient.invalidateQueries({ queryKey: ['my-tickets'] });
     },
   });
@@ -193,8 +204,13 @@ export function ContactSupportPage() {
             disabled={createMutation.isPending}
             className="rounded-lg bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white"
           >
-            Submit Support Ticket
+            {createMutation.isPending ? 'Submitting...' : 'Submit Support Ticket'}
           </button>
+          {createMutation.isSuccess && (
+            <p className="text-xs font-semibold text-emerald-700">
+              Ticket submitted! Our Admin Support team can now see &amp; reply to it below.
+            </p>
+          )}
         </form>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
@@ -207,20 +223,101 @@ export function ContactSupportPage() {
       )}
 
       {(ticketsRes?.data ?? []).length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 space-y-3">
-          <h2 className="font-bold text-slate-900">Your Support Tickets</h2>
-          {ticketsRes!.data.map((t) => (
-            <div key={t.id} className="border-t border-slate-100 pt-3 flex justify-between text-sm">
-              <div>
-                <div className="font-semibold">
-                  {t.subject}{' '}
-                  <span className="font-mono text-xs text-slate-400">({t.ticketCode})</span>
+        <div className="mt-6 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[#0F2752]">Your Support Tickets &amp; Admin Replies</h2>
+            <span className="text-[11px] font-semibold text-slate-500">Auto-updates every 8s</span>
+          </div>
+          {ticketsRes!.data.map((t) => {
+            const tAny = t as unknown as {
+              messages?: Array<{
+                senderRole: string;
+                senderName: string;
+                text: string;
+                createdAt: string;
+              }>;
+              resolutionNotes?: string;
+            };
+            const messages = tAny.messages ?? [];
+            const draft = replyDrafts[t.id] ?? '';
+            return (
+              <div key={t.id} className="rounded-xl border border-[#E5D2A4] bg-white/85 p-4 space-y-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[#0F2752]">
+                      {t.subject}{' '}
+                      <span className="font-mono text-xs font-normal text-slate-500">({t.ticketCode})</span>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-600">{t.description}</div>
+                  </div>
+                  <span className="rounded-full bg-[#EFE0B8] px-2.5 py-1 text-[11px] font-bold text-[#0F2752]">
+                    {t.status}
+                  </span>
                 </div>
-                <div className="text-xs text-slate-500">{t.description}</div>
+
+                {messages.length > 0 ? (
+                  <div className="space-y-2 border-t border-slate-100 pt-3">
+                    {messages.map((m, idx) => {
+                      const isCustomer = m.senderRole === 'CUSTOMER';
+                      return (
+                        <div
+                          key={`${t.id}-msg-${idx}`}
+                          className={`rounded-xl px-3 py-2 text-xs ${
+                            isCustomer
+                              ? 'ml-6 bg-[#0F2752] text-white'
+                              : 'mr-6 border border-emerald-200 bg-emerald-50 text-emerald-950'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] opacity-80">
+                            <span className="font-bold">{isCustomer ? 'You' : m.senderName || 'Admin Support'}</span>
+                            <span>{new Date(m.createdAt).toLocaleString()}</span>
+                          </div>
+                          <p className="mt-0.5 leading-relaxed">{m.text}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : tAny.resolutionNotes ? (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
+                    <span className="font-bold">Admin Reply: </span>
+                    {tAny.resolutionNotes}
+                  </div>
+                ) : (
+                  <p className="text-[11px] italic text-slate-500">
+                    Waiting for Admin Support reply...
+                  </p>
+                )}
+
+                {t.status !== 'CLOSED' && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!draft.trim()) return;
+                      replyMutation.mutate({ ticketId: t.id, text: draft.trim() });
+                    }}
+                    className="flex gap-2 pt-1"
+                  >
+                    <input
+                      type="text"
+                      value={draft}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
+                      }
+                      placeholder="Write a reply to Admin Support..."
+                      className="flex-1 rounded-lg border border-[#E5D2A4] bg-[#FFFDF7] px-3 py-1.5 text-xs text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={replyMutation.isPending || !draft.trim()}
+                      className="rounded-lg bg-[#0F2752] px-3.5 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                    >
+                      Send
+                    </button>
+                  </form>
+                )}
               </div>
-              <span className="text-xs font-semibold text-brand-primary">{t.status}</span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
           </div>
