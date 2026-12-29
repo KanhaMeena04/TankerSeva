@@ -1154,9 +1154,22 @@ adminRouter.get(
       const bookingMap = new Map(bookings.map((b) => [String(b._id), b]));
       const supplierMap = new Map(suppliers.map((s) => [String(s._id), s]));
 
+      const lowestPendingByBooking = new Map<string, number>();
+      for (const bid of bids) {
+        if (bid.status !== 'PENDING') continue;
+        const bKey = String(bid.bookingId);
+        const cur = lowestPendingByBooking.get(bKey);
+        if (cur === undefined || bid.proposedRateMinor < cur) {
+          lowestPendingByBooking.set(bKey, bid.proposedRateMinor);
+        }
+      }
+
       const enriched = bids.map((bid) => {
         const bk = bookingMap.get(String(bid.bookingId));
         const sup = supplierMap.get(String(bid.supplierId));
+        const customerAmountMinor = bk?.totalAmountMinor ?? 0;
+        const platformMarginMinor = customerAmountMinor - bid.proposedRateMinor;
+        const lowestForBooking = lowestPendingByBooking.get(String(bid.bookingId));
         return {
           id: String(bid._id),
           bookingId: String(bid.bookingId),
@@ -1171,6 +1184,12 @@ adminRouter.get(
           ownerName: sup?.ownerName ?? '',
           supplierMobile: sup?.mobile ?? '',
           proposedRateMinor: bid.proposedRateMinor,
+          customerAmountMinor,
+          platformMarginMinor,
+          isLowestBid:
+            bid.status === 'PENDING' &&
+            lowestForBooking !== undefined &&
+            bid.proposedRateMinor === lowestForBooking,
           notes: bid.notes ?? '',
           status: bid.status,
           createdAt: (bid as unknown as { createdAt?: Date }).createdAt,
@@ -1244,6 +1263,17 @@ adminRouter.post(
         actor: req.actor,
         reason: `Admin approved supplier bid (₹${Math.round(bid.proposedRateMinor / 100)})`,
       });
+
+      const marginMinor = Math.max(0, (booking.totalAmountMinor || 0) - bid.proposedRateMinor);
+      await BookingItemModel.updateMany(
+        { bookingId: booking._id },
+        {
+          $set: {
+            'pricing.supplierEarningMinor': bid.proposedRateMinor,
+            'pricing.commissionMinor': marginMinor,
+          },
+        }
+      );
 
       await recordAuditLog({
         actor: req.actor,

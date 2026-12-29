@@ -24,7 +24,7 @@ import { CityModel } from '../cities/city.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { UserModel } from '../users/user.model.js';
 import { generateCode } from '../../utils/crypto.js';
-import { NotFoundError } from '../../utils/errors.js';
+import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import {
   cancelBooking,
   createBooking,
@@ -256,11 +256,23 @@ bookingRouter.get(
         return;
       }
 
+      const twoHoursFromNow = new Date(Date.now() + 2 * 3600 * 1000);
       const filter: Record<string, unknown> = {
         bookingType: 'SCHEDULED',
         openForSupplierBidding: true,
         status: { $in: ['CONFIRMED', 'ALLOCATING', 'ESCALATED'] },
-        $or: [{ advancePaidMinor: { $gt: 0 } }, { paymentCollectionMethod: 'CASH_ON_DELIVERY' }],
+        $and: [
+          {
+            $or: [{ advancePaidMinor: { $gt: 0 } }, { paymentCollectionMethod: 'CASH_ON_DELIVERY' }],
+          },
+          {
+            $or: [
+              { scheduledSlotStartAt: { $exists: false } },
+              { scheduledSlotStartAt: null },
+              { scheduledSlotStartAt: { $gt: twoHoursFromNow } },
+            ],
+          },
+        ],
       };
       if (supplier.cityId) {
         filter.cityId = supplier.cityId;
@@ -353,6 +365,12 @@ bookingRouter.post(
       const booking = await BookingModel.findById(req.params.bookingId).lean();
       if (!booking || booking.status === 'PAYMENT_PENDING' || booking.status === 'CANCELLED') {
         throw new NotFoundError('Paid active scheduled booking');
+      }
+      if (
+        booking.scheduledSlotStartAt &&
+        new Date(booking.scheduledSlotStartAt).getTime() - Date.now() <= 2 * 3600 * 1000
+      ) {
+        throw new BadRequestError('Bidding closed (within 2 hours of delivery slot)');
       }
 
       const bid = await ScheduledBookingBidModel.findOneAndUpdate(

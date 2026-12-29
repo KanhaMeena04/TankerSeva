@@ -77,12 +77,24 @@ export function BookingsControlPage() {
           ownerName: string;
           supplierMobile: string;
           proposedRateMinor: number;
+          customerAmountMinor?: number;
+          platformMarginMinor?: number;
+          isLowestBid?: boolean;
           notes: string;
           status: string;
         }>
       >('/admin/bids'),
   });
   const bidsList = bidsRes?.data ?? [];
+
+  const urgentUnassignedScheduled = (data?.data?.items ?? []).filter((b: BookingDTO) => {
+    if (b.bookingType !== 'SCHEDULED') return false;
+    if (['PAYMENT_PENDING', 'CANCELLED', 'COMPLETED', 'DELIVERED'].includes(b.status)) return false;
+    if (b.items?.[0]?.supplierSnapshot?.businessName) return false;
+    const slotAt = (b as { scheduledSlotStartAt?: string }).scheduledSlotStartAt;
+    if (!slotAt) return false;
+    return new Date(slotAt).getTime() - Date.now() <= 2 * 3600 * 1000;
+  });
 
   const approveBidMutation = useMutation({
     mutationFn: ({ bookingId, bidId }: { bookingId: string; bidId: string }) =>
@@ -379,6 +391,15 @@ export function BookingsControlPage() {
         </div>
       )}
 
+      {urgentUnassignedScheduled.length > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+          Urgent Dispatch Alert: {urgentUnassignedScheduled.length} scheduled booking
+          {urgentUnassignedScheduled.length > 1 ? 's' : ''} (
+          {urgentUnassignedScheduled.map((b) => `#${b.bookingCode}`).join(', ')}) are within 2 hours of
+          delivery slot without a supplier. Bidding auto-closed — please assign a supplier manually!
+        </div>
+      )}
+
       {activeTab === 'BIDS' ? (
         <div className="overflow-hidden rounded-2xl border border-[#E2EAE6] bg-white shadow-card">
           <div className="overflow-x-auto">
@@ -416,8 +437,31 @@ export function BookingsControlPage() {
                           {bid.ownerName} · {bid.supplierMobile}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-extrabold text-[#0F172A]">
-                        {formatCurrencyMinor(bid.proposedRateMinor)}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-extrabold text-[#0F172A]">
+                            {formatCurrencyMinor(bid.proposedRateMinor)}
+                          </span>
+                          {bid.isLowestBid && (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                              Lowest Bid
+                            </span>
+                          )}
+                        </div>
+                        {typeof bid.customerAmountMinor === 'number' && bid.customerAmountMinor > 0 && (
+                          <div className="mt-0.5 text-[10.5px] font-semibold text-slate-500">
+                            Customer: {formatCurrencyMinor(bid.customerAmountMinor)} ·{' '}
+                            <span
+                              className={
+                                (bid.platformMarginMinor ?? 0) >= 0
+                                  ? 'text-emerald-700 font-bold'
+                                  : 'text-rose-600 font-bold'
+                              }
+                            >
+                              Margin: {formatCurrencyMinor(bid.platformMarginMinor ?? 0)}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <StatusPill
