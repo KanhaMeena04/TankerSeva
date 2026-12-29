@@ -155,7 +155,7 @@ export async function fetchSupplierOpportunities(): Promise<{
         : [];
 
     if (b2bRows.length === 0 && schRows.length === 0) {
-      return { items: PREVIEW_OPPORTUNITIES, usingPreview: true };
+      return { items: [], usingPreview: false };
     }
 
     const mappedContracts: OpportunityRecord[] = b2bRows.map((row, idx) => {
@@ -233,7 +233,7 @@ export async function fetchSupplierOpportunities(): Promise<{
 
     return { items: [...mappedScheduled, ...mappedContracts], usingPreview: false };
   } catch {
-    return { items: PREVIEW_OPPORTUNITIES, usingPreview: true };
+    return { items: [], usingPreview: false };
   }
 }
 

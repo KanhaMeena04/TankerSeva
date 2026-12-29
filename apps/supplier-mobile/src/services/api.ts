@@ -95,36 +95,33 @@ export async function uploadSupplierImage(
     return json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey;
   }
 
-  // Native (Android/iOS): Use XMLHttpRequest so React Native NetworkingModule handles { uri, name, type }
-  // without WinterCG/expo fetch throwing "Unsupported FormDataPart implementation".
-  appendField('file', {
-    uri,
-    name: filename,
-    type: mimeType,
-  });
-  formData.append('folder', folder);
+  // Native (Android/iOS): Read URI as base64 data URL and upload via JSON POST /uploads/base64
+  // so Android NetworkingModule never hits "Unsupported FormDataPart implementation".
+  try {
+    const resp = await fetch(uri);
+    const blob = await resp.blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Failed to read image data'));
+      };
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.readAsDataURL(blob);
+    });
 
-  return new Promise<string | undefined>((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_BASE_URL}/uploads`);
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    }
-    xhr.onload = () => {
-      try {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          const json = JSON.parse(xhr.responseText) as {
-            data?: { fileKey?: string; url?: string; signedDownloadPath?: string };
-          };
-          resolve(json.data?.url || json.data?.signedDownloadPath || json.data?.fileKey);
-        } else {
-          resolve(undefined);
-        }
-      } catch {
-        resolve(undefined);
-      }
-    };
-    xhr.onerror = () => resolve(undefined);
-    xhr.send(formData as never);
-  });
+    const jsonRes = await supplierHttpClient.post<{
+      fileKey?: string;
+      url?: string;
+      signedDownloadPath?: string;
+    }>('/uploads/base64', {
+      base64: dataUrl,
+      filename,
+      mimeType,
+      folder,
+    });
+    return jsonRes.data?.url || jsonRes.data?.signedDownloadPath || jsonRes.data?.fileKey;
+  } catch {
+    return undefined;
+  }
 }

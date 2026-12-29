@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
-import { BOOKING_STATUSES, USER_ROLES } from '@tankerseva/shared-constants';
+import { BOOKING_STATUSES, SUPPLIER_VERIFICATION_STATUSES, USER_ROLES } from '@tankerseva/shared-constants';
 import {
   cancelBookingSchema,
   createBookingSchema,
@@ -96,8 +96,20 @@ bookingRouter.get(
   requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      if (!req.actor?.supplierId) {
+        sendSuccess(res, []);
+        return;
+      }
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        sendSuccess(res, []);
+        return;
+      }
+
       const offers = await BookingAssignmentModel.find({
-        supplierId: req.actor!.supplierId,
+        supplierId: req.actor.supplierId,
         status: 'OFFERED',
       })
         .populate('bookingItemId')
@@ -117,18 +129,43 @@ bookingRouter.get(
   requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const filter: Record<string, unknown> = { assignedSupplierId: req.actor!.supplierId };
+      if (!req.actor?.supplierId) {
+        sendSuccess(res, []);
+        return;
+      }
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        sendSuccess(res, []);
+        return;
+      }
+
+      const filter: Record<string, unknown> = { assignedSupplierId: req.actor.supplierId };
       if (typeof req.query.status === 'string' && req.query.status) {
         filter.status = req.query.status;
       }
       const items = await BookingItemModel.find(filter)
-        .populate('bookingId', 'bookingCode bookingType scheduledDate scheduledSlotLabel deliveryAddress customerId')
+        .populate(
+          'bookingId',
+          'bookingCode bookingType status advancePaidMinor paymentCollectionMethod scheduledDate scheduledSlotLabel deliveryAddress customerId'
+        )
         .sort({ createdAt: -1 })
         .lean();
 
+      const paidItems = items.filter((i) => {
+        const b = i.bookingId as unknown as { status?: string } | null;
+        return b && b.status !== 'PAYMENT_PENDING';
+      });
+
       sendSuccess(
         res,
-        items.map((i) => ({ ...i, id: String(i._id), bookingId: String(i.bookingId?._id ?? i.bookingId), booking: i.bookingId }))
+        paidItems.map((i) => ({
+          ...i,
+          id: String(i._id),
+          bookingId: String(i.bookingId?._id ?? i.bookingId),
+          booking: i.bookingId,
+        }))
       );
     } catch (err) {
       next(err);
@@ -207,15 +244,24 @@ bookingRouter.get(
   requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const supplier = req.actor?.supplierId
-        ? await SupplierProfileModel.findById(req.actor.supplierId).select('cityId').lean()
-        : null;
+      if (!req.actor?.supplierId) {
+        sendSuccess(res, []);
+        return;
+      }
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('cityId verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        sendSuccess(res, []);
+        return;
+      }
 
       const filter: Record<string, unknown> = {
         bookingType: 'SCHEDULED',
-        status: { $nin: ['COMPLETED', 'CANCELLED'] },
+        status: { $in: ['CONFIRMED', 'ALLOCATING', 'ESCALATED'] },
+        $or: [{ advancePaidMinor: { $gt: 0 } }, { paymentCollectionMethod: 'CASH_ON_DELIVERY' }],
       };
-      if (supplier?.cityId) {
+      if (supplier.cityId) {
         filter.cityId = supplier.cityId;
       }
 
@@ -294,8 +340,16 @@ bookingRouter.post(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       if (!req.actor?.supplierId) throw new NotFoundError('SupplierProfile');
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        throw new NotFoundError('Approved SupplierProfile required before placing bids');
+      }
       const booking = await BookingModel.findById(req.params.bookingId).lean();
-      if (!booking) throw new NotFoundError('Booking');
+      if (!booking || booking.status === 'PAYMENT_PENDING' || booking.status === 'CANCELLED') {
+        throw new NotFoundError('Paid active scheduled booking');
+      }
 
       const bid = await ScheduledBookingBidModel.findOneAndUpdate(
         { bookingId: booking._id, supplierId: req.actor.supplierId },

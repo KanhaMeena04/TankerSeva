@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { SUPPLIER_VERIFICATION_STATUSES } from '@tankerseva/shared-constants';
+import { supplierApi } from '../../src/services/api';
 import { fetchSupplierOpportunities, useBidsStore } from '../../src/store/bidsStore';
 import { COLORS } from '../../src/theme/colors';
 
@@ -18,9 +20,17 @@ export default function QuickBidHubScreen() {
     if (!hydrated) void hydrate();
   }, [hydrated, hydrate]);
 
+  const { data: dashRes } = useQuery({
+    queryKey: ['supplier-dashboard'],
+    queryFn: () => supplierApi.suppliers.getDashboard(),
+  });
+  const isApproved =
+    dashRes?.data?.profile?.verificationStatus === SUPPLIER_VERIFICATION_STATUSES.APPROVED;
+
   const { data } = useQuery({
     queryKey: ['sup-b2b-opportunities'],
     queryFn: fetchSupplierOpportunities,
+    enabled: isApproved,
   });
 
   const items = data?.items ?? [];
@@ -55,6 +65,31 @@ export default function QuickBidHubScreen() {
           </Text>
         </View>
 
+        {/* Verification Gate for Unverified Suppliers */}
+        {!isApproved ? (
+          <View
+            style={{
+              backgroundColor: '#FEF3C7',
+              borderWidth: 1,
+              borderColor: '#F59E0B',
+              borderRadius: 16,
+              padding: 16,
+              gap: 8,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="shield-outline" size={20} color="#B45309" />
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#92400E' }}>
+                Admin Verification Pending
+              </Text>
+            </View>
+            <Text style={{ fontSize: 13, color: '#78350F', lineHeight: 19 }}>
+              Once your KYC &amp; Tanker onboarding is approved by Admin, Bulk Contracts and
+              Scheduled Bookings will unlock here.
+            </Text>
+          </View>
+        ) : (
+          <>
         {/* Bulk Contracts Option */}
         <Pressable
           style={({ pressed }) => [styles.optionCard, pressed && styles.pressed]}
@@ -121,6 +156,8 @@ export default function QuickBidHubScreen() {
           </View>
           <Ionicons name="arrow-forward" size={19} color={COLORS.surface} />
         </Pressable>
+          </>
+        )}
       </ScrollView>
     </View>
   );

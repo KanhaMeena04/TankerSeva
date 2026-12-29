@@ -4,6 +4,7 @@ import {
   B2B_CONTRACT_STATUSES,
   B2B_QUOTATION_STATUSES,
   PERMISSIONS,
+  SUPPLIER_VERIFICATION_STATUSES,
   USER_ROLES,
 } from '@tankerseva/shared-constants';
 import {
@@ -250,8 +251,20 @@ b2bRouter.get(
   '/supplier/opportunities',
   authenticate,
   requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      if (!req.actor?.supplierId) {
+        sendSuccess(res, []);
+        return;
+      }
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        sendSuccess(res, []);
+        return;
+      }
+
       const list = await B2BContractModel.find({
         status: { $in: [B2B_CONTRACT_STATUSES.ACTIVE, B2B_CONTRACT_STATUSES.PENDING_AGREEMENT] },
       })
@@ -272,6 +285,14 @@ b2bRouter.post(
   validateBody(z.object({ proposedRateMinor: z.number().int().min(100).optional(), notes: z.string().trim().max(300).optional() })),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      if (!req.actor?.supplierId) throw new BadRequestError('Complete supplier onboarding first');
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        throw new BadRequestError('Your supplier account must be verified by Admin before bidding');
+      }
+
       const contract = await B2BContractModel.findById(req.params.contractId);
       if (!contract) throw new NotFoundError('B2BContract');
 
@@ -696,8 +717,20 @@ b2bRouter.get(
   '/supplier/opportunities',
   authenticate,
   requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      if (!req.actor?.supplierId) {
+        sendSuccess(res, []);
+        return;
+      }
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        sendSuccess(res, []);
+        return;
+      }
+
       const list = await B2BContractModel.find({
         status: { $in: [B2B_CONTRACT_STATUSES.ACTIVE, B2B_CONTRACT_STATUSES.PENDING_AGREEMENT] },
       })
@@ -718,6 +751,14 @@ b2bRouter.post(
   validateBody(z.object({ proposedRateMinor: z.number().int().min(100).optional(), notes: z.string().trim().max(300).optional() })),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      if (!req.actor?.supplierId) throw new BadRequestError('Complete supplier onboarding first');
+      const supplier = await SupplierProfileModel.findById(req.actor.supplierId)
+        .select('verificationStatus')
+        .lean();
+      if (!supplier || supplier.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED) {
+        throw new BadRequestError('Your supplier account must be verified by Admin before bidding');
+      }
+
       const contract = await B2BContractModel.findById(req.params.contractId);
       if (!contract) throw new NotFoundError('B2BContract');
 
