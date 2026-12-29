@@ -84,7 +84,7 @@ export function CustomerDashboardPage() {
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-bold text-[#0F2752]">Recent Bookings</h2>
           <Link to="/bookings" className="text-xs font-semibold text-brand-primary hover:underline">
@@ -175,7 +175,7 @@ export function MyBookingsPage() {
       ) : (
         <div className="space-y-4">
           {items.map((b) => (
-            <div key={b.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div key={b.id} className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
                   <span className="font-mono font-bold text-[#0F2752]">{b.bookingCode}</span>
@@ -340,7 +340,7 @@ export function BookingDetailsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold font-mono text-[#0F2752]">{booking.bookingCode}</h1>
@@ -395,7 +395,7 @@ export function BookingDetailsPage() {
       {/* Tanker Items */}
       <div className="space-y-4">
         {booking.items.map((item) => (
-          <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div key={item.id} className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Truck className="h-5 w-5 text-brand-primary" />
@@ -504,7 +504,7 @@ export function BookingDetailsPage() {
       </div>
 
       {booking.status !== 'CANCELLED' && booking.status !== 'COMPLETED' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center gap-3">
+        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 flex flex-wrap items-center gap-3">
           <AlertCircle className="h-4 w-4 text-red-500" />
           <input
             type="text"

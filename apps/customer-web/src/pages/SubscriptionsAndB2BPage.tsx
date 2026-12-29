@@ -50,7 +50,7 @@ export function CustomerSubscriptionsPage() {
 
       <div className="grid gap-6 md:grid-cols-3">
         {plans.map((p) => (
-          <div key={String(p.id)} className="flex flex-col justify-between rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+          <div key={String(p.id)} className="flex flex-col justify-between rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
             <div>
               <span className="rounded-full bg-[#F6E9C8] px-3 py-1 text-xs font-bold text-[#0F2752]">
                 {String(p.tier)}
@@ -80,7 +80,7 @@ export function CustomerSubscriptionsPage() {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
           <CalendarClock className="h-5 w-5 text-[#0F2752]" />
           <h2 className="text-lg font-bold text-[#0F2752]">My Recurring Schedules ({schedules.length})</h2>
@@ -170,7 +170,7 @@ export function BusinessWaterPage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
           <h2 className="mb-4 text-lg font-bold text-[#0F2752]">Submit B2B Water Enquiry</h2>
           <div className="space-y-3 text-sm">
             <input
@@ -238,7 +238,7 @@ export function BusinessWaterPage() {
         </div>
 
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#0F2752]">
               <FileText className="h-5 w-5 text-[#0F2752]" /> Quotations ({quotations.length})
             </h2>
@@ -279,7 +279,7 @@ export function BusinessWaterPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
             <h2 className="mb-3 text-lg font-bold text-[#0F2752]">Active Contracts ({contracts.length})</h2>
             {contracts.length === 0 ? (
               <p className="text-sm text-[#64748B]">No active B2B contracts yet.</p>

@@ -316,14 +316,14 @@ export function BookingPage() {
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2752]">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 1
               </span>
               <span>Choose Address, Capacity &amp; Half/Full Option</span>
             </div>
             <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 2
               </span>
@@ -336,7 +336,7 @@ export function BookingPage() {
               </span>
             </div>
             <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] px-4 py-2.5 shadow-sm">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 3
               </span>
@@ -351,7 +351,7 @@ export function BookingPage() {
           {/* Left Form */}
           <div className="space-y-6 lg:col-span-8">
             {/* 1. Location & Address */}
-            <div className="rounded-2xl border border-[#E5D2A4] bg-white p-5 shadow-sm sm:p-7">
+            <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm sm:p-7">
               <h2 className="text-lg font-bold text-[#0F2752]">1. Where should we deliver?</h2>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -529,7 +529,7 @@ export function BookingPage() {
             </div>
 
             {/* 2. Tanker Size, Half/Full Variant, Quantity & Delivery Time */}
-            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-5 shadow-sm sm:p-7 space-y-5">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm sm:p-7 space-y-5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
                   <Truck className="h-5 w-5" />
@@ -557,7 +557,7 @@ export function BookingPage() {
                       className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${
                         active
                           ? 'border-2 border-[#0F2752] bg-[#F6E9C8] shadow-sm'
-                          : 'border-slate-200 bg-white hover:border-[#0F2752]/50'
+                          : 'border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] hover:border-[#0F2752]/50'
                       }`}
                     >
                       <div className="relative z-10 flex items-center justify-between gap-2">
@@ -746,7 +746,7 @@ export function BookingPage() {
           {/* Right Order Summary */}
           <div className="lg:col-span-4">
             <div className="space-y-4 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-[#0F2752]">Your order</h2>
 
                 <div className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
@@ -878,7 +878,7 @@ export function BookingPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E5D2A4] bg-white p-5 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
                 <ul className="space-y-2.5 text-xs text-slate-600">
                   <li className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2752]" />

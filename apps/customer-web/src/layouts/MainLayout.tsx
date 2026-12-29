@@ -77,7 +77,7 @@ export function MainLayout() {
             <img
               src="/logo.png"
               alt="TankerSeva"
-              className="h-14 sm:h-16 w-auto object-contain"
+              className="h-14 sm:h-16 w-auto object-contain mix-blend-multiply"
             />
           </Link>
 

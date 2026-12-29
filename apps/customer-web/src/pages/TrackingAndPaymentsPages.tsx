@@ -63,7 +63,7 @@ export function LiveTrackingPage() {
           {(data?.data.items ?? []).map((entry) => {
             const point = livePoints[entry.item.id] ?? entry.latestPoint;
             return (
-              <div key={entry.item.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+              <div key={entry.item.id} className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-[#0F2752] flex items-center gap-2">
                     <Navigation className="h-4 w-4 text-brand-primary" />
@@ -116,7 +116,7 @@ export function PaymentsPage() {
         <span>Payment Transactions & Receipts</span>
       </h1>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-[#F6E9C8] text-left text-xs font-semibold uppercase text-slate-500">
             <tr>
@@ -206,7 +206,7 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-4">
         <h1 className="text-xl font-bold text-[#0F2752] flex items-center gap-2">
           <User className="h-5 w-5 text-brand-primary" />
           <span>Customer Profile</span>
@@ -244,7 +244,7 @@ export function ProfilePage() {
         </button>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-[#0F2752] flex items-center gap-2">
           <MapPin className="h-5 w-5 text-brand-primary" />
           <span>Saved Delivery Addresses</span>

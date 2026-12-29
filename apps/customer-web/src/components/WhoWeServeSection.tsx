@@ -45,8 +45,8 @@ export function WhoWeServeSection() {
           </p>
         </div>
 
-        <div className="mt-9 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white shadow-sm">
-          <div className="grid grid-cols-2 divide-x divide-y divide-[#E6EFEA] sm:grid-cols-4">
+        <div className="mt-9 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
+          <div className="grid grid-cols-2 divide-x divide-y divide-[#E5D2A4]/70 sm:grid-cols-4">
             {SEGMENTS.map((seg) => {
               const Icon = seg.icon;
               return (

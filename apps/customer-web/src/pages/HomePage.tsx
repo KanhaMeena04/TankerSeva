@@ -122,7 +122,7 @@ export function HomePage() {
           </div>
 
           {/* Mobile Hero Image */}
-          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:hidden">
+          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm lg:hidden">
             <img
               src="/tttt.png"
               alt="TankerSeva Water Tanker"
@@ -258,7 +258,7 @@ export function HomePage() {
             return (
               <div
                 key={t.id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#D4E8DC] bg-white shadow-sm transition hover:border-[#0D4A33]/40 hover:shadow-md"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#D4E8DC] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm transition hover:border-[#0D4A33]/40 hover:shadow-md"
               >
                 <div>
                   <div className="relative m-3 mb-0 h-44 overflow-hidden rounded-xl bg-[#EBF6F0]">
@@ -365,7 +365,7 @@ export function HomePage() {
       <section className="border-t border-[#E6EFEA] bg-white py-14">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-3 lg:px-8">
           <div className="flex items-center gap-4 rounded-2xl border border-[#D4E8DC] bg-[#EBF6F0] p-5 shadow-sm">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white/90 shadow-sm">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE]/90 shadow-sm">
               <div className="relative flex flex-col items-center">
                 <MapPin className="h-8 w-8 text-[#0D4A33]" />
                 <Truck className="mt-1 h-5 w-5 text-[#0F2752]" />
@@ -386,7 +386,7 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center gap-4 rounded-2xl border border-[#F3E2C7] bg-[#FDF4E7] p-5 shadow-sm">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white/90 shadow-sm">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE]/90 shadow-sm">
               <div className="flex flex-col items-center gap-1">
                 <span className="rounded-md bg-[#0D4A33] px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-white">
                   ****

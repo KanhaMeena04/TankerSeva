@@ -54,7 +54,7 @@ export function ServicesPage() {
       <h1 className="text-3xl font-bold text-slate-900">Our Water Delivery Services</h1>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {tankers.map((t) => (
-          <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+          <div key={t.id} className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 space-y-3">
             <h2 className="text-lg font-bold text-[#0F2752]">{t.title}</h2>
             <p className="text-sm text-slate-600">{t.description}</p>
             <p className="text-xs font-semibold text-[#0F2752]">ETA: {t.deliveryTimeLabel}</p>
@@ -142,7 +142,7 @@ export function ContactSupportPage() {
             {user ? (
               <form
                 onSubmit={handleSubmit}
-                className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm space-y-4"
+                className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-4"
               >
                 <h2 className="text-lg font-extrabold text-[#0F2752]">Raise a Support Ticket</h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -207,7 +207,7 @@ export function ContactSupportPage() {
       )}
 
       {(ticketsRes?.data ?? []).length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 space-y-3">
           <h2 className="font-bold text-slate-900">Your Support Tickets</h2>
           {ticketsRes!.data.map((t) => (
             <div key={t.id} className="border-t border-slate-100 pt-3 flex justify-between text-sm">
@@ -227,7 +227,7 @@ export function ContactSupportPage() {
 
           {/* Right: Need Immediate Help + Quick FAQs */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
               <h3 className="text-lg font-extrabold text-[#0F2752]">Need Immediate Help?</h3>
               <p className="mt-1 text-xs text-slate-600">
                 Choose a quick support option to reach us faster.
@@ -260,7 +260,7 @@ export function ContactSupportPage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold text-[#0F2752]">
                   Frequently Asked Questions
@@ -332,7 +332,7 @@ export function PolicyPage({ title, content }: { title: string; content: string 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 space-y-4">
       <h1 className="text-3xl font-bold text-slate-900">{title}</h1>
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
         {content}
       </div>
     </div>

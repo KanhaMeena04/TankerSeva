@@ -172,7 +172,7 @@ export function PricingShowcasePage() {
       {/* Tanker Catalog Cards */}
       <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
         {isLoading ? (
-          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-10 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-10 text-center text-sm text-slate-500">
             Loading live tanker pricing from database...
           </div>
         ) : (
@@ -196,7 +196,7 @@ export function PricingShowcasePage() {
               return (
                 <div
                   key={t.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                 >
                   <div>
                     {/* Curved Gradient Top Header */}
@@ -298,7 +298,7 @@ export function PricingShowcasePage() {
         )}
 
         {/* All Prices at a Glance Table */}
-        <div className="mt-10 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white shadow-sm">
+        <div className="mt-10 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
           <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-[#E5D2A4] bg-[#F6E9C8] px-6 py-5">
             <div className="flex items-center gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
@@ -388,7 +388,7 @@ export function PricingShowcasePage() {
 
         {/* Live Distance + Peak Hour Price Calculator */}
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+          <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
                 <Navigation className="h-5 w-5" />
@@ -524,7 +524,7 @@ export function PricingShowcasePage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Sun className="h-5 w-5" />
@@ -545,7 +545,7 @@ export function PricingShowcasePage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
                   <RefreshCw className="h-5 w-5" />
@@ -796,7 +796,7 @@ export function SocietiesPage() {
           </div>
 
           {/* Mobile Society Hero Image */}
-          <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-white shadow-sm lg:hidden">
+          <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm lg:hidden">
             <img
               src="/society-hero.jpg"
               alt="Housing Society Water Tanker Delivery"
@@ -890,7 +890,7 @@ export function SocietiesPage() {
               return (
                 <div
                   key={`${f.title}-${idx}`}
-                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white p-4 shadow-sm transition hover:border-[#0F2752]/30 hover:shadow-md sm:w-[340px] sm:p-5"
+                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 shadow-sm transition hover:border-[#0F2752]/30 hover:shadow-md sm:w-[340px] sm:p-5"
                 >
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-extrabold text-[#0F2752]">{f.title}</h3>
@@ -928,7 +928,7 @@ export function SocietiesPage() {
                 return (
                   <div
                     key={pkg.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                   >
                     <div>
                       <div
@@ -1037,7 +1037,7 @@ export function SocietiesPage() {
                 ))}
               </ol>
 
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5D2A4] bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
                 <div>
                   <div className="text-xs font-semibold text-slate-500">
                     Live Monthly Estimate ({monthlyTrips} tankers/month)
@@ -1092,7 +1092,7 @@ export function SocietiesPage() {
                 e.preventDefault();
                 submitMutation.mutate();
               }}
-              className="rounded-3xl border border-[#E5D2A4] bg-white p-6 shadow-sm lg:col-span-7 space-y-4"
+              className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm lg:col-span-7 space-y-4"
             >
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
@@ -1356,7 +1356,7 @@ export function SocietiesPage() {
 
         {/* Customer's Submitted Society Plans */}
         {myPlans.length > 0 && (
-          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm space-y-3">
+          <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm space-y-3">
             <h3 className="text-lg font-bold text-[#0F2752]">Your Submitted Society Requests</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {myPlans.map((p) => (
@@ -1526,7 +1526,7 @@ export function SuppliersLandingPage() {
                 Accepting orders
               </div>
 
-              <div className="mt-4 rounded-2xl bg-white p-4 text-[#0F2752]">
+              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 text-[#0F2752]">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-slate-100 bg-[#F6E9C8] p-2.5">
                     <p className="text-[10px] text-slate-500">Trips today</p>
@@ -1581,7 +1581,7 @@ export function SuppliersLandingPage() {
 
       {showSupplierModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-2xl sm:p-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <h3 className="text-xl font-extrabold text-[#0F2752]">Register as a Tanker Supplier</h3>

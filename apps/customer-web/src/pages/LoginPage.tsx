@@ -56,7 +56,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto flex max-w-md px-4 py-16">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-8 shadow-sm">
         <h1 className="text-2xl font-bold text-[#0F2752]">Customer Login / Sign Up</h1>
         <p className="mt-1 text-sm text-slate-600">
           Access instant bookings, live GPS tracking & payment receipts.
