@@ -824,7 +824,7 @@ export function SocietiesPage() {
                   {program.approvalPolicyDescription}
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-bold text-[#0F2752]">
+                <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#0F2752] lg:flex-nowrap">
                   {[
                     { icon: FileText, label: 'Society Plan Request' },
                     { icon: ShieldCheck, label: 'Admin Verification' },
@@ -834,15 +834,15 @@ export function SocietiesPage() {
                   ].map((step, i, arr) => {
                     const StepIcon = step.icon;
                     return (
-                      <div key={step.label} className="flex items-center gap-2">
-                        <div className="flex items-center gap-2 rounded-xl border border-[#E5D2A4] bg-white px-3 py-2 shadow-sm">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EFE0B8] text-[#0F2752]">
-                            <StepIcon className="h-3.5 w-3.5" />
+                      <div key={step.label} className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5D2A4] bg-white px-2.5 py-1.5 shadow-sm">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#EFE0B8] text-[#0F2752]">
+                            <StepIcon className="h-3 w-3" />
                           </span>
                           <span>{step.label}</span>
                         </div>
                         {i < arr.length - 1 && (
-                          <span className="text-slate-400 font-bold">›</span>
+                          <span className="font-bold text-slate-400">›</span>
                         )}
                       </div>
                     );

@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarCheck,
   Clock,
+  Droplets,
   Factory,
   Hammer,
   Home,
@@ -14,85 +15,173 @@ import {
 } from 'lucide-react';
 
 const SEGMENTS = [
-  { icon: Building2, title: 'Residential Societies' },
-  { icon: Building, title: 'Apartments & Complexes' },
-  { icon: Hospital, title: 'Hospitals & Healthcare' },
-  { icon: Home, title: 'Hostels' },
-  { icon: Utensils, title: 'Hotels & Restaurants' },
-  { icon: Users, title: 'PGs, Flats & Students' },
-  { icon: Hammer, title: 'Construction Sites & Contractors' },
-  { icon: Factory, title: 'Industries & Commercial Units' },
+  {
+    icon: Building2,
+    title: 'Residential Societies',
+    desc: 'Regular and on-demand water supply for housing societies.',
+    img: '/serve/societies.jpg',
+    iconBg: 'bg-sky-100 text-sky-700',
+    accentBar: 'from-sky-500 to-blue-600',
+  },
+  {
+    icon: Building,
+    title: 'Apartments & Complexes',
+    desc: 'Bulk water delivery for apartments and townships.',
+    img: '/serve/apartments.jpg',
+    iconBg: 'bg-amber-100 text-amber-700',
+    accentBar: 'from-amber-400 to-orange-500',
+  },
+  {
+    icon: Hospital,
+    title: 'Hospitals & Healthcare',
+    desc: 'Reliable and hygienic water supply for hospitals and clinics.',
+    img: '/serve/hospitals.jpg',
+    iconBg: 'bg-emerald-100 text-emerald-700',
+    accentBar: 'from-emerald-400 to-green-600',
+  },
+  {
+    icon: Home,
+    title: 'Hostels',
+    desc: 'Timely water supply for student and working hostels.',
+    img: '/serve/hostels.jpg',
+    iconBg: 'bg-violet-100 text-violet-700',
+    accentBar: 'from-violet-400 to-purple-600',
+  },
+  {
+    icon: Utensils,
+    title: 'Hotels & Restaurants',
+    desc: 'Uninterrupted water supply for hotels, restaurants and cafés.',
+    img: '/serve/hotels.jpg',
+    iconBg: 'bg-rose-100 text-rose-700',
+    accentBar: 'from-rose-400 to-red-500',
+  },
+  {
+    icon: Users,
+    title: 'PGs, Flats & Students',
+    desc: 'Affordable and flexible water supply for PGs and rental flats.',
+    img: '/serve/pgs.jpg',
+    iconBg: 'bg-cyan-100 text-cyan-700',
+    accentBar: 'from-cyan-400 to-sky-600',
+  },
+  {
+    icon: Hammer,
+    title: 'Construction Sites & Contractors',
+    desc: 'Large-volume water delivery for construction and project sites.',
+    img: '/serve/construction.jpg',
+    iconBg: 'bg-yellow-100 text-yellow-700',
+    accentBar: 'from-yellow-400 to-amber-600',
+  },
+  {
+    icon: Factory,
+    title: 'Industries & Commercial Units',
+    desc: 'Bulk and continuous water supply for industrial and commercial use.',
+    img: '/serve/industries.jpg',
+    iconBg: 'bg-indigo-100 text-indigo-700',
+    accentBar: 'from-indigo-400 to-purple-600',
+  },
 ];
 
 export function WhoWeServeSection() {
   return (
-    <section className="border-t border-[#E5D2A4] bg-[#F6E9C8] py-14">
+    <section className="border-t border-[#E5D2A4] bg-[#F6E9C8] py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE0B8] px-4 py-1 text-xs font-bold text-[#0F2752]">
-            Who We Serve
-          </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#0F2752] sm:text-4xl">
+          <div className="inline-flex items-center gap-3">
+            <span className="hidden h-px w-10 bg-[#0F2752]/30 sm:block" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE0B8] px-4 py-1 text-xs font-bold text-[#0F2752]">
+              <Droplets className="h-3.5 w-3.5 text-[#0F2752]" />
+              Bulk Water Supply
+            </span>
+            <span className="hidden h-px w-10 bg-[#0F2752]/30 sm:block" />
+          </div>
+          <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[#0F2752] sm:text-4xl">
             Bulk Water Supply for{' '}
             <span className="relative inline-block text-[#0F2752]">
               Every Major Need
-              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#0F2752]" />
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#D4AF37]" />
             </span>
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600">
+          <p className="mx-auto mt-2.5 max-w-2xl text-sm text-slate-700">
             Reliable and on-time water tanker supply for a wide range of residential, commercial and
             industrial needs — with 24×7 support and verified tankers.
           </p>
         </div>
 
-        <div className="mt-9 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm">
-          <div className="grid grid-cols-2 divide-x divide-y divide-[#E5D2A4]/70 sm:grid-cols-4">
-            {SEGMENTS.map((seg) => {
-              const Icon = seg.icon;
-              return (
-                <div
-                  key={seg.title}
-                  className="flex flex-col items-center justify-center p-4 text-center transition hover:bg-[#F6E9C8] sm:p-6"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFE0B8] text-[#0F2752] sm:h-14 sm:w-14">
-                    <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+        {/* 8 Individual Segment Cards matching Reference Layout */}
+        <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {SEGMENTS.map((seg) => {
+            const Icon = seg.icon;
+            return (
+              <div
+                key={seg.title}
+                className="group relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="relative z-10 max-w-[60%]">
+                  <div className="flex items-start gap-2.5">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${seg.iconBg}`}
+                    >
+                      <Icon className="h-4.5 w-4.5" />
+                    </div>
+                    <h3 className="text-[13.5px] font-extrabold leading-snug text-[#0F2752]">
+                      {seg.title}
+                    </h3>
                   </div>
-                  <h3 className="mt-3 text-xs font-extrabold text-[#0F2752] sm:mt-3.5 sm:text-sm">
-                    {seg.title}
-                  </h3>
+                  <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">{seg.desc}</p>
                 </div>
-              );
-            })}
-          </div>
+
+                {/* Right-aligned Seamless Blended Illustration */}
+                <img
+                  src={seg.img}
+                  alt={seg.title}
+                  className="pointer-events-none absolute bottom-1 right-0 h-[118px] w-[48%] object-contain object-right-bottom mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+                />
+
+                {/* Bottom Colored Accent Strip */}
+                <div
+                  className={`absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r ${seg.accentBar}`}
+                />
+              </div>
+            );
+          })}
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-[#E5D2A4] bg-white px-6 py-4 shadow-sm sm:grid-cols-4">
-          <div className="flex items-center justify-center gap-2.5">
-            <Clock className="h-5 w-5 text-[#0F2752]" />
-            <div className="text-left">
-              <p className="text-sm font-extrabold text-[#0F2752]">24×7</p>
-              <p className="text-[11px] text-slate-600">Service Availability</p>
+        {/* Dark Navy Trust Bar */}
+        <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl bg-[#0F2752] px-6 py-4 text-white shadow-md sm:grid-cols-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8C65B]/40 bg-[#E8C65B]/15 text-[#E8C65B]">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold">24×7</div>
+              <div className="text-[11px] text-slate-300">Service Availability</div>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#0F2752]" />
-            <div className="text-left">
-              <p className="text-sm font-extrabold text-[#0F2752]">Verified</p>
-              <p className="text-[11px] text-slate-600">Water Tankers</p>
+          <div className="flex items-center gap-3 sm:border-l sm:border-white/15 sm:pl-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8C65B]/40 bg-[#E8C65B]/15 text-[#E8C65B]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold">Verified</div>
+              <div className="text-[11px] text-slate-300">Water Tankers</div>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-2.5">
-            <MapPin className="h-5 w-5 text-[#0F2752]" />
-            <div className="text-left">
-              <p className="text-sm font-extrabold text-[#0F2752]">City-wide</p>
-              <p className="text-[11px] text-slate-600">Coverage</p>
+          <div className="flex items-center gap-3 sm:border-l sm:border-white/15 sm:pl-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8C65B]/40 bg-[#E8C65B]/15 text-[#E8C65B]">
+              <MapPin className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold">City-wide</div>
+              <div className="text-[11px] text-slate-300">Coverage</div>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-2.5">
-            <CalendarCheck className="h-5 w-5 text-[#0F2752]" />
-            <div className="text-left">
-              <p className="text-sm font-extrabold text-[#0F2752]">On-time</p>
-              <p className="text-[11px] text-slate-600">Bulk Deliveries</p>
+          <div className="flex items-center gap-3 sm:border-l sm:border-white/15 sm:pl-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8C65B]/40 bg-[#E8C65B]/15 text-[#E8C65B]">
+              <CalendarCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold">On-time</div>
+              <div className="text-[11px] text-slate-300">Bulk Deliveries</div>
             </div>
           </div>
         </div>

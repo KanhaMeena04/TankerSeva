@@ -47,7 +47,7 @@ export function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#F6E9C8] pb-12 pt-10 sm:pb-16 sm:pt-14">
+      <section className="relative overflow-hidden bg-[#F6E9C8] pb-8 pt-6 sm:pb-12 sm:pt-10">
         {/* Right-aligned Hero Tanker Image with seamless top, left & bottom fade */}
         <div className="pointer-events-none absolute right-0 top-0 hidden h-[460px] w-full lg:block lg:w-[58%]">
           <img
@@ -87,24 +87,24 @@ export function HomePage() {
               secure Gate PIN.
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-nowrap sm:items-center">
               <Link
                 to={`/book?type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2752] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F2752] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F2752] px-4 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#0B2239] sm:w-auto sm:text-sm"
               >
-                <Zap className="h-4 w-4" /> Book Instant Tanker
+                <Zap className="h-4 w-4 shrink-0" /> Book Instant Tanker
               </Link>
               <Link
                 to={`/book?type=SCHEDULED${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0F2752]/30 bg-white px-5 py-3.5 text-sm font-semibold text-[#0F2752] shadow-sm transition hover:bg-[#F6E9C8] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0F2752]/30 bg-white px-4 py-3 text-xs font-semibold text-[#0F2752] shadow-sm transition hover:bg-[#EFE0B8] sm:w-auto sm:text-sm"
               >
-                <CalendarClock className="h-4 w-4" /> Schedule Booking
+                <CalendarClock className="h-4 w-4 shrink-0" /> Schedule Booking
               </Link>
               <Link
                 to="/suppliers?register=1"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0F2752]/40 bg-[#EFE0B8] px-5 py-3.5 text-sm font-bold text-[#0F2752] shadow-sm transition hover:bg-[#c5eee7] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0F2752]/40 bg-[#EFE0B8] px-4 py-3 text-xs font-bold text-[#0F2752] shadow-sm transition hover:bg-[#E5D2A4] sm:w-auto sm:text-sm"
               >
-                <Truck className="h-4 w-4" /> Apply as Supplier
+                <Truck className="h-4 w-4 shrink-0" /> Apply as Supplier
               </Link>
             </div>
 
