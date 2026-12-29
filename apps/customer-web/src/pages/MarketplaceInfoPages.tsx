@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
-  Check,
   Clock,
   FileText,
-  Headphones,
   Landmark,
   MapPin,
   Navigation,
@@ -94,7 +92,7 @@ export function PricingShowcasePage() {
   return (
     <div className="bg-[#FAF9F6] pb-16">
       {/* Header Band */}
-      <section className="relative overflow-hidden border-b border-[#D9E8EF] bg-[#FAF9F6] py-12 text-center">
+      <section className="relative overflow-hidden border-b border-[#E5DDA9] bg-[#FAF9F6] py-12 text-center">
         {/* Full-width panoramic background image anchored to bottom so tanker & tower are fully visible */}
         <img
           src="/pricing-hero.jpg"
@@ -105,15 +103,15 @@ export function PricingShowcasePage() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-white/80 to-transparent" />
 
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0878C9]/20 bg-[#D8F5F0] px-3.5 py-1 text-xs font-bold text-[#009F9A]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#123456]/20 bg-[#FBF5DE] px-3.5 py-1 text-xs font-bold text-[#123456]">
             <ShieldCheck className="h-3.5 w-3.5" /> Pricing &amp; Plans
           </span>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-5xl">
             Transparent Water Tanker{' '}
-            <span className="relative inline-block text-[#0878C9]">
+            <span className="relative inline-block text-[#123456]">
               Pricing
-              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
             </span>
           </h1>
 
@@ -125,25 +123,25 @@ export function PricingShowcasePage() {
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-[#123456]">
             <span className="inline-flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] font-bold text-[#009F9A]">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#FBF5DE] font-bold text-[#123456]">
                 ₹
               </span>
               Live &amp; Transparent Pricing
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#0878C9]">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#FBF5DE] text-[#123456]">
                 <Truck className="h-3.5 w-3.5" />
               </span>
               Half &amp; Full Tanker Options
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#009F9A]">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#FBF5DE] text-[#123456]">
                 <ShieldCheck className="h-3.5 w-3.5" />
               </span>
               No Hidden Platform Fee
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#0878C9]">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#FBF5DE] text-[#123456]">
                 <FileText className="h-3.5 w-3.5" />
               </span>
               GST Included &amp; Clear Billing
@@ -152,8 +150,8 @@ export function PricingShowcasePage() {
 
           {cities.length > 0 && (
             <div className="mt-7 flex justify-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D9E8EF] bg-white px-4 py-2 shadow-sm">
-                <MapPin className="h-4 w-4 text-[#0878C9]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#E5DDA9] bg-white px-4 py-2 shadow-sm">
+                <MapPin className="h-4 w-4 text-[#123456]" />
                 <select
                   value={cityId}
                   onChange={(e) => setCityId(e.target.value)}
@@ -174,7 +172,7 @@ export function PricingShowcasePage() {
       {/* Tanker Catalog Cards */}
       <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
         {isLoading ? (
-          <div className="rounded-2xl border border-[#D9E8EF] bg-white p-10 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-[#E5DDA9] bg-white p-10 text-center text-sm text-slate-500">
             Loading live tanker pricing from database...
           </div>
         ) : (
@@ -187,18 +185,18 @@ export function PricingShowcasePage() {
                   ? t.halfTotalMinor
                   : t.fullTotalMinor;
               const gradients = [
-                'from-[#009F9A] to-[#123456]',
-                'from-[#25BCEB] to-[#0878C9]',
-                'from-[#0878C9] to-[#123456]',
+                'from-[#123456] to-[#123456]',
+                'from-[#D4AF37] to-[#123456]',
+                'from-[#123456] to-[#123456]',
               ];
               const grad = gradients[idx % gradients.length];
-              const dotColors = ['bg-[#009F9A]', 'bg-[#0878C9]', 'bg-[#123456]'];
+              const dotColors = ['bg-[#123456]', 'bg-[#123456]', 'bg-[#123456]'];
               const dotColor = dotColors[idx % dotColors.length];
 
               return (
                 <div
                   key={t.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5DDA9] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                 >
                   <div>
                     {/* Curved Gradient Top Header */}
@@ -226,7 +224,7 @@ export function PricingShowcasePage() {
                     <div className="px-6 pb-4 pt-5">
                       {t.supportsHalfTanker && (
                         <div className="mb-4 flex justify-center">
-                          <div className="inline-flex rounded-full border border-[#D9E8EF] bg-[#FAF9F6] p-1">
+                          <div className="inline-flex rounded-full border border-[#E5DDA9] bg-[#FAF9F6] p-1">
                             <button
                               type="button"
                               onClick={() =>
@@ -234,7 +232,7 @@ export function PricingShowcasePage() {
                               }
                               className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
                                 activeVar === 'FULL'
-                                  ? 'bg-[#0878C9] text-white shadow-sm'
+                                  ? 'bg-[#123456] text-white shadow-sm'
                                   : 'text-slate-600'
                               }`}
                             >
@@ -247,7 +245,7 @@ export function PricingShowcasePage() {
                               }
                               className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
                                 activeVar === 'HALF'
-                                  ? 'bg-[#0878C9] text-white shadow-sm'
+                                  ? 'bg-[#123456] text-white shadow-sm'
                                   : 'text-slate-600'
                               }`}
                             >
@@ -257,7 +255,7 @@ export function PricingShowcasePage() {
                         </div>
                       )}
 
-                      <p className="text-sm font-bold text-[#0878C9]">Overview:</p>
+                      <p className="text-sm font-bold text-[#123456]">Overview:</p>
                       <p className="mt-0.5 text-xs text-slate-500">{t.subtitle}</p>
 
                       <ul className="mt-4 space-y-2.5 text-xs text-slate-600">
@@ -300,18 +298,18 @@ export function PricingShowcasePage() {
         )}
 
         {/* All Prices at a Glance Table */}
-        <div className="mt-10 overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-sm">
-          <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-[#D9E8EF] bg-[#FAF9F6] px-6 py-5">
+        <div className="mt-10 overflow-hidden rounded-3xl border border-[#E5DDA9] bg-white shadow-sm">
+          <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-[#E5DDA9] bg-[#FAF9F6] px-6 py-5">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                 <FileText className="h-5 w-5" />
               </div>
               <div>
                 <h2 className="text-xl font-extrabold text-[#123456]">
                   All Live Tanker Rates{' '}
-                  <span className="relative inline-block text-[#0878C9]">
+                  <span className="relative inline-block text-[#123456]">
                     at a Glance
-                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#009F9A]" />
+                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#123456]" />
                   </span>
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600">
@@ -346,7 +344,7 @@ export function PricingShowcasePage() {
                 {tankers.map((t) => (
                   <tr key={t.id} className="transition hover:bg-[#FAF9F6]/60">
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-3 py-1 text-xs font-extrabold text-[#009F9A]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF5DE] px-3 py-1 text-xs font-extrabold text-[#123456]">
                         {t.capacityLiters.toLocaleString('en-IN')} L
                       </span>
                     </td>
@@ -355,7 +353,7 @@ export function PricingShowcasePage() {
                     </td>
                     <td className="px-4 py-3.5">
                       {t.supportsHalfTanker && t.halfTotalMinor !== undefined ? (
-                        <span className="inline-block rounded-full bg-[#EBF5FC] px-3 py-1 text-xs font-bold text-[#0878C9]">
+                        <span className="inline-block rounded-full bg-[#EBF5FC] px-3 py-1 text-xs font-bold text-[#123456]">
                           {formatCurrencyMinor(t.halfTotalMinor)}
                         </span>
                       ) : (
@@ -366,7 +364,7 @@ export function PricingShowcasePage() {
                     </td>
                     <td className="px-4 py-3.5 text-xs font-medium text-slate-700">
                       <span className="inline-flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-[#0878C9]" /> {t.deliveryTimeLabel}
+                        <Clock className="h-3.5 w-3.5 text-[#123456]" /> {t.deliveryTimeLabel}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-600">
@@ -376,7 +374,7 @@ export function PricingShowcasePage() {
                     <td className="px-4 py-3.5 text-right">
                       <Link
                         to={`/book?capacity=${t.capacityLiters}&cityId=${cityId}`}
-                        className="inline-block rounded-full bg-[#0878C9] px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
+                        className="inline-block rounded-full bg-[#123456] px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
                       >
                         Book Now →
                       </Link>
@@ -390,17 +388,17 @@ export function PricingShowcasePage() {
 
         {/* Live Distance + Peak Hour Price Calculator */}
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+          <div className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                 <Navigation className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="text-xl font-extrabold text-[#123456]">
                   Live Price &amp;{' '}
-                  <span className="relative inline-block text-[#0878C9]">
+                  <span className="relative inline-block text-[#123456]">
                     Distance Calculator
-                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#009F9A]" />
+                    <span className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-[#123456]" />
                   </span>
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-600">
@@ -420,7 +418,7 @@ export function PricingShowcasePage() {
                     setCalcCap(nextCap);
                     if (nextCap < 6000) setCalcVariant('FULL');
                   }}
-                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
+                  className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
                 >
                   {tankers.map((t) => (
                     <option key={t.id} value={t.capacityLiters}>
@@ -435,7 +433,7 @@ export function PricingShowcasePage() {
                   value={effectiveCalcVariant}
                   disabled={!selectedCalcTanker?.supportsHalfTanker}
                   onChange={(e) => setCalcVariant(e.target.value as 'FULL' | 'HALF')}
-                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456] disabled:bg-slate-100"
+                  className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456] disabled:bg-slate-100"
                 >
                   <option value="FULL">Full Tanker</option>
                   {selectedCalcTanker?.supportsHalfTanker && (
@@ -451,16 +449,16 @@ export function PricingShowcasePage() {
                   max={50}
                   value={calcDistanceKm}
                   onChange={(e) => setCalcDistanceKm(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
+                  className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold text-[#123456]"
                 />
               </div>
             </div>
 
             {calcBreakdown && (
               <div className="mt-5 space-y-4">
-                <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#D9E8EF] bg-gradient-to-r from-[#D8F5F0]/70 to-[#FAF9F6] px-5 py-4">
+                <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#E5DDA9] bg-gradient-to-r from-[#FBF5DE]/70 to-[#FAF9F6] px-5 py-4">
                   <div className="relative z-10">
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#009F9A]">
+                    <p className="text-xs font-bold uppercase tracking-wide text-[#123456]">
                       Estimated Price
                     </p>
                     <p className="mt-0.5 text-3xl font-extrabold text-[#123456]">
@@ -477,7 +475,7 @@ export function PricingShowcasePage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6]/60 p-4 text-xs">
+                <div className="rounded-2xl border border-[#E5DDA9] bg-[#FAF9F6]/60 p-4 text-xs">
                   <p className="mb-2.5 font-bold text-[#123456]">Price Breakup (Estimated)</p>
                   <div className="space-y-2 text-slate-600">
                     <div className="flex justify-between">
@@ -513,9 +511,9 @@ export function PricingShowcasePage() {
                         {formatCurrencyMinor(calcBreakdown.taxMinor)}
                       </span>
                     </div>
-                    <div className="flex justify-between border-t border-[#D9E8EF] pt-2 text-sm font-extrabold text-[#123456]">
+                    <div className="flex justify-between border-t border-[#E5DDA9] pt-2 text-sm font-extrabold text-[#123456]">
                       <span>Total Amount</span>
-                      <span className="text-[#0878C9]">
+                      <span className="text-[#123456]">
                         {formatCurrencyMinor(calcBreakdown.totalMinor)}
                       </span>
                     </div>
@@ -526,13 +524,13 @@ export function PricingShowcasePage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Sun className="h-5 w-5" />
                 </div>
                 <h3 className="text-xl font-extrabold text-[#123456]">
-                  Peak Hour &amp; <span className="text-[#0878C9]">Surge Rules</span>
+                  Peak Hour &amp; <span className="text-[#123456]">Surge Rules</span>
                 </h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
@@ -543,17 +541,17 @@ export function PricingShowcasePage() {
               <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-xs font-semibold text-[#123456]">
                 <Clock className="h-4 w-4 text-amber-600" />
                 Active Peak Hours:{' '}
-                <strong className="text-[#0878C9]">{catalog?.feesSummary.peakHoursLabel}</strong>
+                <strong className="text-[#123456]">{catalog?.feesSummary.peakHoursLabel}</strong>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                   <RefreshCw className="h-5 w-5" />
                 </div>
                 <h3 className="text-xl font-extrabold text-[#123456]">
-                  Advance &amp; <span className="text-[#0878C9]">Refund Policy</span>
+                  Advance &amp; <span className="text-[#123456]">Refund Policy</span>
                 </h3>
               </div>
 
@@ -563,7 +561,7 @@ export function PricingShowcasePage() {
                     <p className="font-bold text-[#123456]">Advance Payment</p>
                     <p>
                       Instant bookings require{' '}
-                      <span className="rounded bg-[#D8F5F0] px-1.5 py-0.5 font-bold text-[#009F9A]">
+                      <span className="rounded bg-[#FBF5DE] px-1.5 py-0.5 font-bold text-[#123456]">
                         {catalog?.feesSummary.instantAdvancePercent ?? 20}%
                       </span>{' '}
                       advance to confirm your order.
@@ -573,7 +571,7 @@ export function PricingShowcasePage() {
                     <p className="font-bold text-[#123456]">Scheduled Booking</p>
                     <p>
                       Scheduled bookings require{' '}
-                      <span className="rounded bg-[#D8F5F0] px-1.5 py-0.5 font-bold text-[#009F9A]">
+                      <span className="rounded bg-[#FBF5DE] px-1.5 py-0.5 font-bold text-[#123456]">
                         {catalog?.feesSummary.scheduledAdvancePercent ?? 50}%
                       </span>{' '}
                       advance at the time of booking.
@@ -587,7 +585,7 @@ export function PricingShowcasePage() {
                 />
               </div>
 
-              <p className="mt-4 rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3.5 py-2 text-xs font-semibold text-[#123456]">
+              <p className="mt-4 rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-semibold text-[#123456]">
                 Free cancellation is available prior to tanker assignment.
               </p>
             </div>
@@ -597,15 +595,6 @@ export function PricingShowcasePage() {
     </div>
   );
 }
-
-const FEATURE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  repeat: RefreshCw,
-  layers: Truck,
-  file: FileText,
-  sun: Sun,
-  shield: ShieldCheck,
-  headphones: Headphones,
-};
 
 export function SocietiesPage() {
   const navigate = useNavigate();
@@ -751,7 +740,7 @@ export function SocietiesPage() {
 
   return (
     <div className="bg-[#FAF9F6] pb-16">
-      <section className="relative overflow-hidden border-b border-[#D9E8EF] bg-[#FAF9F6] pb-10 pt-10 sm:pt-14">
+      <section className="relative overflow-hidden border-b border-[#E5DDA9] bg-[#FAF9F6] pb-10 pt-10 sm:pt-14">
         {/* Full-section Society Hero Image with soft left readability fade */}
         <img
           src="/society-hero.jpg"
@@ -763,7 +752,7 @@ export function SocietiesPage() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0878C9]/20 bg-[#D8F5F0] px-3.5 py-1.5 text-xs font-bold text-[#009F9A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#123456]/20 bg-[#FBF5DE] px-3.5 py-1.5 text-xs font-bold text-[#123456]">
               <Building2 className="h-3.5 w-3.5" />
               {program?.heroBadge || 'Apartments, Gated Communities & Associations'}
             </span>
@@ -774,9 +763,9 @@ export function SocietiesPage() {
                   Built for Facility Managers
                   <br />
                   &amp;{' '}
-                  <span className="relative inline-block text-[#0878C9]">
+                  <span className="relative inline-block text-[#123456]">
                     Housing Societies
-                    <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                    <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
                   </span>
                 </>
               )}
@@ -793,21 +782,21 @@ export function SocietiesPage() {
                 onClick={() =>
                   document.getElementById('society-estimator')?.scrollIntoView({ behavior: 'smooth' })
                 }
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0878C9] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#123456]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#123456] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#123456]"
               >
                 Request Bulk Supply →
               </button>
               <a
                 href="tel:+916264601696"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#0878C9]/30 bg-white px-5 py-3 text-sm font-semibold text-[#123456] shadow-sm transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#123456]/30 bg-white px-5 py-3 text-sm font-semibold text-[#123456] shadow-sm transition hover:bg-slate-50"
               >
-                <PhoneCall className="h-4 w-4 text-[#0878C9]" /> Talk to Our Team
+                <PhoneCall className="h-4 w-4 text-[#123456]" /> Talk to Our Team
               </a>
             </div>
           </div>
 
           {/* Mobile Society Hero Image */}
-          <div className="mt-7 overflow-hidden rounded-2xl border border-[#D9E8EF] bg-white shadow-sm lg:hidden">
+          <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5DDA9] bg-white shadow-sm lg:hidden">
             <img
               src="/society-hero.jpg"
               alt="Housing Society Water Tanker Delivery"
@@ -820,11 +809,11 @@ export function SocietiesPage() {
       <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Admin Approval Policy Notice */}
         {program && (
-          <div className="overflow-hidden rounded-3xl border border-[#D9E8EF] bg-[#FAF9F6] p-6 shadow-sm sm:p-8">
+          <div className="overflow-hidden rounded-3xl border border-[#E5DDA9] bg-[#FAF9F6] p-6 shadow-sm sm:p-8">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
               <div className="flex-1">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                     <ShieldCheck className="h-6 w-6" />
                   </div>
                   <h2 className="text-xl font-extrabold text-[#123456] sm:text-2xl">
@@ -846,8 +835,8 @@ export function SocietiesPage() {
                     const StepIcon = step.icon;
                     return (
                       <div key={step.label} className="flex items-center gap-2">
-                        <div className="flex items-center gap-2 rounded-xl border border-[#D9E8EF] bg-white px-3 py-2 shadow-sm">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D8F5F0] text-[#009F9A]">
+                        <div className="flex items-center gap-2 rounded-xl border border-[#E5DDA9] bg-white px-3 py-2 shadow-sm">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FBF5DE] text-[#123456]">
                             <StepIcon className="h-3.5 w-3.5" />
                           </span>
                           <span>{step.label}</span>
@@ -901,7 +890,7 @@ export function SocietiesPage() {
               return (
                 <div
                   key={`${f.title}-${idx}`}
-                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white p-4 shadow-sm transition hover:border-[#0878C9]/30 hover:shadow-md sm:w-[340px] sm:p-5"
+                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#E5DDA9] bg-white p-4 shadow-sm transition hover:border-[#123456]/30 hover:shadow-md sm:w-[340px] sm:p-5"
                 >
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-extrabold text-[#123456]">{f.title}</h3>
@@ -928,18 +917,18 @@ export function SocietiesPage() {
             <div className="mt-6 grid gap-8 md:grid-cols-3">
               {program!.packages.map((pkg, idx) => {
                 const gradients = [
-                  'from-[#009F9A] to-[#123456]',
-                  'from-[#25BCEB] to-[#0878C9]',
-                  'from-[#0878C9] to-[#123456]',
+                  'from-[#123456] to-[#123456]',
+                  'from-[#D4AF37] to-[#123456]',
+                  'from-[#123456] to-[#123456]',
                 ];
                 const grad = gradients[idx % gradients.length];
-                const dotColors = ['bg-[#009F9A]', 'bg-[#0878C9]', 'bg-[#123456]'];
+                const dotColors = ['bg-[#123456]', 'bg-[#123456]', 'bg-[#123456]'];
                 const dotColor = dotColors[idx % dotColors.length];
 
                 return (
                   <div
                     key={pkg.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D9E8EF] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5DDA9] bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                   >
                     <div>
                       <div
@@ -966,7 +955,7 @@ export function SocietiesPage() {
                       </div>
 
                       <div className="px-6 pb-4 pt-5">
-                        <p className="text-sm font-bold text-[#0878C9]">{pkg.recommendedFor}</p>
+                        <p className="text-sm font-bold text-[#123456]">{pkg.recommendedFor}</p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-600">
                           {pkg.description}
                         </p>
@@ -1011,19 +1000,19 @@ export function SocietiesPage() {
         {/* Live Monthly Estimator + Request Form */}
         <div
           id="society-estimator"
-          className="relative overflow-hidden rounded-3xl border border-[#D9E8EF] bg-[#FAF9F6] p-6 shadow-sm sm:p-10"
+          className="relative overflow-hidden rounded-3xl border border-[#E5DDA9] bg-[#FAF9F6] p-6 shadow-sm sm:p-10"
         >
           <div className="grid items-start gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5 space-y-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F5F0] px-3.5 py-1 text-xs font-bold text-[#009F9A]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF5DE] px-3.5 py-1 text-xs font-bold text-[#123456]">
                 <Building2 className="h-3.5 w-3.5" /> Housing Societies &amp; Apartments
               </span>
 
               <h2 className="text-2xl font-extrabold leading-tight text-[#123456] sm:text-3xl">
                 Estimate &amp; Apply for Priority{' '}
-                <span className="relative inline-block text-[#0878C9]">
+                <span className="relative inline-block text-[#123456]">
                   Society Supply
-                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
                 </span>
               </h2>
               <p className="text-sm text-slate-600">
@@ -1037,10 +1026,10 @@ export function SocietiesPage() {
               <ol className="space-y-3.5 text-sm text-slate-700">
                 {(program?.workflowSteps ?? []).map((step) => (
                   <li key={step.stepNumber} className="flex items-start gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0878C9] text-xs font-bold text-white shadow-sm">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#123456] text-xs font-bold text-white shadow-sm">
                       {step.stepNumber}
                     </span>
-                    <div className="rounded-xl border border-[#D9E8EF] bg-white/90 px-3.5 py-2.5 shadow-sm flex-1">
+                    <div className="rounded-xl border border-[#E5DDA9] bg-white/90 px-3.5 py-2.5 shadow-sm flex-1">
                       <div className="font-bold text-[#123456]">{step.title}</div>
                       <div className="mt-0.5 text-xs text-slate-600">{step.description}</div>
                     </div>
@@ -1048,7 +1037,7 @@ export function SocietiesPage() {
                 ))}
               </ol>
 
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D9E8EF] bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5DDA9] bg-white p-5 shadow-sm">
                 <div>
                   <div className="text-xs font-semibold text-slate-500">
                     Live Monthly Estimate ({monthlyTrips} tankers/month)
@@ -1065,8 +1054,8 @@ export function SocietiesPage() {
                     )}
                   </div>
                 </div>
-                <div className="shrink-0 rounded-xl bg-[#D8F5F0] px-3 py-2 text-center">
-                  <p className="text-base font-extrabold text-[#009F9A]">
+                <div className="shrink-0 rounded-xl bg-[#FBF5DE] px-3 py-2 text-center">
+                  <p className="text-base font-extrabold text-[#123456]">
                     {program?.societyDiscountPercent ?? 10}%
                   </p>
                   <p className="text-[10px] font-bold text-[#123456]">Society Discount</p>
@@ -1076,19 +1065,19 @@ export function SocietiesPage() {
               <div className="flex gap-2.5">
                 <Link
                   to={`/book?type=INSTANT&capacity=${tankerSize}${cityId ? `&cityId=${cityId}` : ''}`}
-                  className="flex-1 rounded-xl bg-[#0878C9] py-2.5 text-center text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
+                  className="flex-1 rounded-xl bg-[#123456] py-2.5 text-center text-xs font-bold text-white shadow-sm transition hover:bg-[#123456]"
                 >
                   Book Single Instant
                 </Link>
                 <Link
                   to={`/book?type=SCHEDULED&capacity=${tankerSize}${cityId ? `&cityId=${cityId}` : ''}`}
-                  className="flex-1 rounded-xl border border-[#0878C9]/30 bg-white py-2.5 text-center text-xs font-bold text-[#0878C9] shadow-sm transition hover:bg-[#FAF9F6]"
+                  className="flex-1 rounded-xl border border-[#123456]/30 bg-white py-2.5 text-center text-xs font-bold text-[#123456] shadow-sm transition hover:bg-[#FAF9F6]"
                 >
                   Schedule Single Slot
                 </Link>
               </div>
 
-              <div className="relative hidden h-28 overflow-hidden rounded-2xl border border-[#D9E8EF] lg:block">
+              <div className="relative hidden h-28 overflow-hidden rounded-2xl border border-[#E5DDA9] lg:block">
                 <img
                   src="/society-hero.jpg"
                   alt=""
@@ -1103,10 +1092,10 @@ export function SocietiesPage() {
                 e.preventDefault();
                 submitMutation.mutate();
               }}
-              className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm lg:col-span-7 space-y-4"
+              className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm lg:col-span-7 space-y-4"
             >
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
@@ -1174,7 +1163,7 @@ export function SocietiesPage() {
                       onClick={() => setDeliveriesPerWeek(d)}
                       className={`rounded-xl border py-2 text-xs font-bold ${
                         deliveriesPerWeek === d
-                          ? 'border-[#0878C9] bg-[#0878C9] text-white'
+                          ? 'border-[#123456] bg-[#123456] text-white'
                           : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
@@ -1353,7 +1342,7 @@ export function SocietiesPage() {
               <button
                 type="submit"
                 disabled={submitMutation.isPending}
-                className="w-full rounded-xl bg-[#009F9A] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#008681]"
+                className="w-full rounded-xl bg-[#123456] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#008681]"
               >
                 {submitMutation.isPending
                   ? 'Submitting to Admin...'
@@ -1367,14 +1356,14 @@ export function SocietiesPage() {
 
         {/* Customer's Submitted Society Plans */}
         {myPlans.length > 0 && (
-          <div className="rounded-2xl border border-[#D9E8EF] bg-white p-6 shadow-sm space-y-3">
+          <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm space-y-3">
             <h3 className="text-lg font-bold text-[#123456]">Your Submitted Society Requests</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {myPlans.map((p) => (
                 <div key={p.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-[#0878C9]">#{p.requestCode}</span>
-                    <span className="rounded-full bg-[#D8F5F0] px-2.5 py-0.5 font-bold text-[#009F9A]">
+                    <span className="font-mono font-bold text-[#123456]">#{p.requestCode}</span>
+                    <span className="rounded-full bg-[#FBF5DE] px-2.5 py-0.5 font-bold text-[#123456]">
                       {p.status.replace(/_/g, ' ')}
                     </span>
                   </div>
@@ -1471,7 +1460,7 @@ export function SuppliersLandingPage() {
         role: supRole,
         tankerCount: supRole === 'MULTIPLE_TANKER_OWNER' ? Number(supTankerCount) || 1 : 1,
         tankerSizes: supTankerSizes.length > 0 ? supTankerSizes : [6000],
-      });
+      } as never);
       setSupSuccess('Registration submitted! Our team & Admin Panel have received your details and will verify you shortly.');
       setSupName('');
       setSupMobile('');
@@ -1485,7 +1474,7 @@ export function SuppliersLandingPage() {
 
   return (
     <div className="bg-white pb-16">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#123456] to-[#0878C9] py-16 text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#123456] to-[#123456] py-16 text-white">
         <img
           src="/tttt.png"
           alt=""
@@ -1495,14 +1484,14 @@ export function SuppliersLandingPage() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#25BCEB]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#D4AF37]">
               <Truck className="h-3.5 w-3.5" /> For Water Tanker Suppliers
             </span>
             <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
               More Trips for Your Tankers.{' '}
-              <span className="relative inline-block text-[#25BCEB]">
+              <span className="relative inline-block text-[#D4AF37]">
                 Less Running Around.
-                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
               </span>
             </h1>
             <p className="mt-4 max-w-xl text-base text-slate-200">
@@ -1514,7 +1503,7 @@ export function SuppliersLandingPage() {
               <button
                 type="button"
                 onClick={() => setShowSupplierModal(true)}
-                className="rounded-xl bg-[#009F9A] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#008681]"
+                className="rounded-xl bg-[#123456] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#008681]"
               >
                 Register as a Supplier →
               </button>
@@ -1522,7 +1511,7 @@ export function SuppliersLandingPage() {
                 href="tel:+916264601696"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
               >
-                <PhoneCall className="h-4 w-4 text-[#25BCEB]" />
+                <PhoneCall className="h-4 w-4 text-[#D4AF37]" />
                 Call Our Partner Team
               </a>
             </div>
@@ -1545,7 +1534,7 @@ export function SuppliersLandingPage() {
                   </div>
                   <div className="rounded-xl border border-slate-100 bg-[#FAF9F6] p-2.5">
                     <p className="text-[10px] text-slate-500">Daily payout</p>
-                    <p className="text-sm font-bold text-[#009F9A]">9 PM Auto</p>
+                    <p className="text-sm font-bold text-[#123456]">9 PM Auto</p>
                   </div>
                 </div>
 
@@ -1562,7 +1551,7 @@ export function SuppliersLandingPage() {
                     <p className="text-xs font-bold text-[#123456]">Your tanker</p>
                     <p className="text-[11px] text-slate-500">One active trip per driver</p>
                   </div>
-                  <span className="rounded-full bg-[#D9E8EF] px-2.5 py-1 text-[11px] font-semibold text-[#0878C9]">
+                  <span className="rounded-full bg-[#E5DDA9] px-2.5 py-1 text-[11px] font-semibold text-[#123456]">
                     On the way
                   </span>
                 </div>
@@ -1580,8 +1569,8 @@ export function SuppliersLandingPage() {
           {benefits.map((b) => {
             const Icon = b.icon;
             return (
-              <div key={b.title} className="rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6] p-6">
-                <Icon className="h-6 w-6 text-[#0878C9]" />
+              <div key={b.title} className="rounded-2xl border border-[#E5DDA9] bg-[#FAF9F6] p-6">
+                <Icon className="h-6 w-6 text-[#123456]" />
                 <h3 className="mt-4 text-base font-bold text-[#123456]">{b.title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{b.desc}</p>
               </div>
@@ -1666,7 +1655,7 @@ export function SuppliersLandingPage() {
                     onClick={() => setSupRole('INDIVIDUAL_OWNER')}
                     className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
                       supRole === 'INDIVIDUAL_OWNER'
-                        ? 'border-[#0878C9] bg-[#FAF9F6] text-[#0878C9]'
+                        ? 'border-[#123456] bg-[#FAF9F6] text-[#123456]'
                         : 'border-slate-200 text-slate-600'
                     }`}
                   >
@@ -1677,7 +1666,7 @@ export function SuppliersLandingPage() {
                     onClick={() => setSupRole('MULTIPLE_TANKER_OWNER')}
                     className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
                       supRole === 'MULTIPLE_TANKER_OWNER'
-                        ? 'border-[#0878C9] bg-[#FAF9F6] text-[#0878C9]'
+                        ? 'border-[#123456] bg-[#FAF9F6] text-[#123456]'
                         : 'border-slate-200 text-slate-600'
                     }`}
                   >
@@ -1710,7 +1699,7 @@ export function SuppliersLandingPage() {
                       onClick={() => toggleTankerSize(size)}
                       className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                         supTankerSizes.includes(size)
-                          ? 'border-[#009F9A] bg-[#D8F5F0] text-[#009F9A]'
+                          ? 'border-[#123456] bg-[#FBF5DE] text-[#123456]'
                           : 'border-slate-200 text-slate-600'
                       }`}
                     >
@@ -1726,7 +1715,7 @@ export function SuppliersLandingPage() {
               <button
                 type="submit"
                 disabled={supSubmitting}
-                className="w-full rounded-xl bg-[#009F9A] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#008681] disabled:opacity-60"
+                className="w-full rounded-xl bg-[#123456] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#008681] disabled:opacity-60"
               >
                 {supSubmitting ? 'Submitting...' : 'Submit Supplier Registration'}
               </button>

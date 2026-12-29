@@ -57,7 +57,7 @@ export function ServicesPage() {
           <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
             <h2 className="text-lg font-bold text-[#123456]">{t.title}</h2>
             <p className="text-sm text-slate-600">{t.description}</p>
-            <p className="text-xs font-semibold text-[#0878C9]">ETA: {t.deliveryTimeLabel}</p>
+            <p className="text-xs font-semibold text-[#123456]">ETA: {t.deliveryTimeLabel}</p>
             <Link
               to={`/book?capacity=${t.capacityLiters}`}
               className="inline-block text-sm font-semibold text-brand-primary"
@@ -102,18 +102,18 @@ export function ContactSupportPage() {
   return (
     <div className="bg-[#FAF9F6] pb-16">
       {/* Support Hero Banner */}
-      <section className="border-b border-[#D9E8EF] bg-[#FAF9F6] py-10">
+      <section className="border-b border-[#E5DDA9] bg-[#FAF9F6] py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D8F5F0] text-[#009F9A]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
                 <MessageSquare className="h-5 w-5" />
               </div>
               <h1 className="text-3xl font-extrabold text-[#123456] sm:text-4xl">
                 Contact Us &amp;{' '}
-                <span className="relative inline-block text-[#0878C9]">
+                <span className="relative inline-block text-[#123456]">
                   Support
-                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#009F9A]" />
+                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
                 </span>
               </h1>
             </div>
@@ -123,7 +123,7 @@ export function ContactSupportPage() {
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="rounded-full bg-[#009F9A] px-4 py-1.5 text-xs font-bold text-white shadow-sm">
+            <span className="rounded-full bg-[#123456] px-4 py-1.5 text-xs font-bold text-white shadow-sm">
               We&apos;re here to help! 24×7 Support
             </span>
             <img
@@ -142,7 +142,7 @@ export function ContactSupportPage() {
             {user ? (
               <form
                 onSubmit={handleSubmit}
-                className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm space-y-4"
+                className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm space-y-4"
               >
                 <h2 className="text-lg font-extrabold text-[#123456]">Raise a Support Ticket</h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -153,7 +153,7 @@ export function ContactSupportPage() {
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
                     >
                       <option value="DELIVERY">Delivery Issue</option>
                       <option value="PAYMENT">Payment / Refund</option>
@@ -171,7 +171,7 @@ export function ContactSupportPage() {
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="e.g. Delay in delivery, Wrong location"
-                      className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
                     />
                   </div>
                 </div>
@@ -185,7 +185,7 @@ export function ContactSupportPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Please describe your issue in detail..."
-                    className="w-full rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
+                    className="w-full rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2.5 text-sm text-[#123456]"
                   />
                 </div>
           <button
@@ -227,7 +227,7 @@ export function ContactSupportPage() {
 
           {/* Right: Need Immediate Help + Quick FAQs */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
               <h3 className="text-lg font-extrabold text-[#123456]">Need Immediate Help?</h3>
               <p className="mt-1 text-xs text-slate-600">
                 Choose a quick support option to reach us faster.
@@ -238,53 +238,53 @@ export function ContactSupportPage() {
                   href="https://wa.me/916264601696?text=Hi%20TankerSeva%20Support"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#009F9A]"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#123456]"
                 >
                   <span>Chat on WhatsApp</span>
-                  <span className="text-[#009F9A]">→</span>
+                  <span className="text-[#123456]">→</span>
                 </a>
                 <a
                   href="tel:+916264601696"
-                  className="flex items-center justify-between rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#0878C9]"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#123456]"
                 >
                   <span>Call Us: +91 6264601696</span>
-                  <span className="text-[#0878C9]">→</span>
+                  <span className="text-[#123456]">→</span>
                 </a>
                 <a
                   href="mailto:support@tankerseva.in"
-                  className="flex items-center justify-between rounded-2xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#0878C9]"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 text-xs font-bold text-[#123456] transition hover:border-[#123456]"
                 >
                   <span>Email: support@tankerseva.in</span>
-                  <span className="text-[#0878C9]">→</span>
+                  <span className="text-[#123456]">→</span>
                 </a>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[#D9E8EF] bg-white p-6 shadow-sm">
+            <div className="rounded-3xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold text-[#123456]">
                   Frequently Asked Questions
                 </h3>
-                <Link to="/faqs" className="text-xs font-bold text-[#0878C9] hover:underline">
+                <Link to="/faqs" className="text-xs font-bold text-[#123456] hover:underline">
                   View All FAQs →
                 </Link>
               </div>
               <div className="mt-4 space-y-2.5 text-xs font-semibold text-slate-700">
                 <Link
                   to="/faqs"
-                  className="block rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 hover:border-[#0878C9]/40"
+                  className="block rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 hover:border-[#123456]/40"
                 >
                   How can I track my tanker delivery?
                 </Link>
                 <Link
                   to="/faqs"
-                  className="block rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 hover:border-[#0878C9]/40"
+                  className="block rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 hover:border-[#123456]/40"
                 >
                   Can I reschedule or cancel a booking?
                 </Link>
                 <Link
                   to="/faqs"
-                  className="block rounded-xl border border-[#D9E8EF] bg-[#FAF9F6] px-4 py-3 hover:border-[#0878C9]/40"
+                  className="block rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-4 py-3 hover:border-[#123456]/40"
                 >
                   What are the payment options available?
                 </Link>

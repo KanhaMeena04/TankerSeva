@@ -23,7 +23,7 @@ function StatusBadge({ status }: { status: string }) {
       : status === 'CANCELLED'
         ? 'bg-red-100 text-red-700'
         : status === 'IN_TRANSIT' || status === 'TRIP_STARTED' || status === 'ARRIVED'
-          ? 'bg-[#D9E8EF] text-[#0878C9]'
+          ? 'bg-[#E5DDA9] text-[#123456]'
           : 'bg-amber-100 text-amber-800';
   return (
     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}`}>
@@ -108,7 +108,7 @@ export function CustomerDashboardPage() {
               <Link
                 key={b.id}
                 to={`/bookings/${b.id}`}
-                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#F2FAFD] transition"
+                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#F5F7FA] transition"
               >
                 <div>
                   <div className="flex items-center gap-2.5">
@@ -196,7 +196,7 @@ export function MyBookingsPage() {
                 </div>
                 <Link
                   to={`/bookings/${b.id}`}
-                  className="rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-[#D9E8EF]/60"
+                  className="rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-[#E5DDA9]/60"
                 >
                   Details
                 </Link>
@@ -427,7 +427,7 @@ export function BookingDetailsPage() {
             )}
 
             {item.supplierDetailsVisible && item.supplierSnapshot ? (
-              <div className="rounded-xl bg-[#F2FAFD] p-4 text-xs space-y-1">
+              <div className="rounded-xl bg-[#F5F7FA] p-4 text-xs space-y-1">
                 <div className="font-semibold text-[#123456]">
                   Assigned Supplier: {item.supplierSnapshot.businessName}
                 </div>
@@ -442,7 +442,7 @@ export function BookingDetailsPage() {
                 )}
               </div>
             ) : booking.bookingType === 'SCHEDULED' && item.supplierVisibleToCustomerAt ? (
-              <div className="rounded-xl bg-[#D9E8EF]/60 px-4 py-3 text-xs text-[#0878C9] flex items-center gap-2">
+              <div className="rounded-xl bg-[#E5DDA9]/60 px-4 py-3 text-xs text-[#123456] flex items-center gap-2">
                 <Clock className="h-4 w-4" />
                 <span>
                   Supplier & vehicle details become visible 2 hours before your slot (

@@ -51,7 +51,7 @@ export function LiveTrackingPage() {
             connected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
           }`}
         >
-          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-600' : 'bg-[#F2FAFD]0'}`} />
+          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-600' : 'bg-[#F5F7FA]0'}`} />
           {connected ? 'Live Socket Connected' : 'Connecting...'}
         </span>
       </div>
@@ -75,7 +75,7 @@ export function LiveTrackingPage() {
                 </div>
 
                 {point ? (
-                  <div className="rounded-xl bg-[#D9E8EF]/60 p-4 text-xs space-y-1">
+                  <div className="rounded-xl bg-[#E5DDA9]/60 p-4 text-xs space-y-1">
                     <div className="font-semibold text-[#123456]">
                       Last Known GPS Coordinates: {point.location.coordinates[1].toFixed(5)},{' '}
                       {point.location.coordinates[0].toFixed(5)}
@@ -86,7 +86,7 @@ export function LiveTrackingPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-[#F2FAFD] p-4 text-xs text-slate-500">
+                  <div className="rounded-xl bg-[#F5F7FA] p-4 text-xs text-slate-500">
                     GPS tracking begins automatically when the supplier/driver starts the active trip.
                   </div>
                 )}
@@ -118,7 +118,7 @@ export function PaymentsPage() {
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-[#F2FAFD] text-left text-xs font-semibold uppercase text-slate-500">
+          <thead className="bg-[#F5F7FA] text-left text-xs font-semibold uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Order ID</th>
               <th className="px-4 py-3">Purpose</th>
