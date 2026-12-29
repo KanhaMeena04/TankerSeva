@@ -631,22 +631,30 @@ export function SocietiesPage() {
   const [submitMsg, setSubmitMsg] = useState('');
   const [submitError, setSubmitError] = useState('');
 
-  const { data: citiesRes } = useQuery({
+  const { data: citiesRes, isLoading: citiesLoading, isError: citiesError, refetch: refetchCities } = useQuery({
     queryKey: ['society-cities'],
     queryFn: () => api.cities.listPublic(),
+    retry: 3,
+    retryDelay: 2000,
+    refetchOnWindowFocus: true,
   });
-  const cities = citiesRes?.data ?? [];
+  const cities = (citiesRes?.data ?? []).map((c) => ({ ...c, id: c.id || (c as { _id?: string })._id || '' }));
 
   useEffect(() => {
-    if (!cityId && cities.length > 0) setCityId(cities[0].id);
+    if (cities.length > 0 && (!cityId || !cities.some((c) => c.id === cityId))) {
+      setCityId(cities[0].id);
+    }
   }, [cities, cityId]);
 
-  const { data: zonesRes } = useQuery({
+  const { data: zonesRes, isLoading: zonesLoading } = useQuery({
     queryKey: ['society-zones', cityId],
     queryFn: () => api.cities.listZones(cityId),
     enabled: Boolean(cityId),
+    retry: 3,
+    retryDelay: 2000,
+    refetchOnWindowFocus: true,
   });
-  const zones = zonesRes?.data ?? [];
+  const zones = (zonesRes?.data ?? []).map((z) => ({ ...z, id: z.id || (z as { _id?: string })._id || '' }));
 
   useEffect(() => {
     setZoneId('');
@@ -894,7 +902,7 @@ export function SocietiesPage() {
               return (
                 <div
                   key={`${f.title}-${idx}`}
-                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 shadow-sm transition hover:border-[#0F2752]/30 hover:shadow-md sm:w-[340px] sm:p-5"
+                  className="flex w-[280px] shrink-0 items-center justify-between gap-3 overflow-hidden rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/55 p-4 shadow-sm backdrop-blur-md transition hover:border-[#0F2752]/30 hover:shadow-md sm:w-[340px] sm:p-5"
                 >
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-extrabold text-[#0F2752]">{f.title}</h3>
@@ -932,7 +940,7 @@ export function SocietiesPage() {
                 return (
                   <div
                     key={pkg.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 shadow-lg backdrop-blur-md transition hover:-translate-y-1 hover:shadow-xl"
                   >
                     <div>
                       <div
@@ -1041,7 +1049,7 @@ export function SocietiesPage() {
                 ))}
               </ol>
 
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-5 shadow-sm backdrop-blur-md">
                 <div>
                   <div className="text-xs font-semibold text-slate-500">
                     Live Monthly Estimate ({monthlyTrips} tankers/month)
@@ -1096,7 +1104,7 @@ export function SocietiesPage() {
                 e.preventDefault();
                 submitMutation.mutate();
               }}
-              className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm lg:col-span-7 space-y-4"
+              className="rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-6 shadow-sm backdrop-blur-md lg:col-span-7 space-y-4"
             >
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
@@ -1113,12 +1121,28 @@ export function SocietiesPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">City</label>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-slate-700">City</label>
+                    {citiesError && (
+                      <button
+                        type="button"
+                        onClick={() => void refetchCities()}
+                        className="text-[11px] font-bold text-[#0F2752] underline"
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
                   <select
                     value={cityId}
                     onChange={(e) => setCityId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white/90 px-3 py-2 text-sm"
                   >
+                    {cities.length === 0 && (
+                      <option value="">
+                        {citiesLoading ? 'Loading cities...' : 'No active cities found'}
+                      </option>
+                    )}
                     {cities.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -1131,9 +1155,11 @@ export function SocietiesPage() {
                   <select
                     value={zoneId}
                     onChange={(e) => setZoneId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white/90 px-3 py-2 text-sm"
                   >
-                    <option value="">All Zones / Select Zone</option>
+                    <option value="">
+                      {zonesLoading ? 'Loading zones...' : 'All Zones / Select Zone'}
+                    </option>
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
                         {z.name}

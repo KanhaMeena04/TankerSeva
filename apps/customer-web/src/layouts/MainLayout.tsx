@@ -46,6 +46,9 @@ export function MainLayout() {
     queryKey: ['public-cities-nav'],
     queryFn: () => api.cities.listPublic(),
     staleTime: 5 * 60 * 1000,
+    retry: 3,
+    retryDelay: 2000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: catalogRes } = useQuery({

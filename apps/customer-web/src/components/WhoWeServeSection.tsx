@@ -83,7 +83,7 @@ const SEGMENTS = [
 
 export function WhoWeServeSection() {
   return (
-    <section className="border-t border-[#E5D2A4] bg-[#F6E9C8] py-10">
+    <section className="relative z-10 border-t border-[#E5D2A4]/70 bg-transparent py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <div className="inline-flex items-center gap-3">
@@ -114,7 +114,7 @@ export function WhoWeServeSection() {
             return (
               <div
                 key={seg.title}
-                className="group relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="group relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/55 p-4 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-[#FFFDF7]/75 hover:shadow-md"
               >
                 <div className="relative z-10 max-w-[60%]">
                   <div className="flex items-start gap-2.5">

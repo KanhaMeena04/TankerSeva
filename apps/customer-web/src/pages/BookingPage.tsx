@@ -61,26 +61,32 @@ export function BookingPage() {
     }
   }, [user, contactName, contactMobile]);
 
-  const { data: citiesRes } = useQuery({
+  const { data: citiesRes, isLoading: citiesLoading, isError: citiesError, refetch: refetchCities } = useQuery({
     queryKey: ['public-cities'],
     queryFn: () => api.cities.listPublic(),
+    retry: 3,
+    retryDelay: 2000,
+    refetchOnWindowFocus: true,
   });
-  const cities = citiesRes?.data ?? [];
+  const cities = (citiesRes?.data ?? []).map((c) => ({ ...c, id: c.id || (c as { _id?: string })._id || '' }));
   const selectedCity = cities.find((c) => c.id === cityId);
 
   useEffect(() => {
-    if (!cityId && cities.length > 0) {
+    if (cities.length > 0 && (!cityId || !cities.some((c) => c.id === cityId))) {
       setCityId(cities[0].id);
-      setCoords(cities[0].center.coordinates);
+      if (cities[0].center?.coordinates) setCoords(cities[0].center.coordinates);
     }
   }, [cities, cityId]);
 
-  const { data: zonesRes } = useQuery({
+  const { data: zonesRes, isLoading: zonesLoading } = useQuery({
     queryKey: ['city-zones', cityId],
     queryFn: () => api.cities.listZones(cityId),
     enabled: Boolean(cityId),
+    retry: 3,
+    retryDelay: 2000,
+    refetchOnWindowFocus: true,
   });
-  const zones = zonesRes?.data ?? [];
+  const zones = (zonesRes?.data ?? []).map((z) => ({ ...z, id: z.id || (z as { _id?: string })._id || '' }));
   const selectedZone = zones.find((z) => z.id === zoneId);
 
   useEffect(() => {
@@ -360,22 +366,38 @@ export function BookingPage() {
           {/* Left Form */}
           <div className="space-y-6 lg:col-span-8">
             {/* 1. Location & Address */}
-            <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm sm:p-7">
+            <div className="rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-5 shadow-sm backdrop-blur-md sm:p-7">
               <h2 className="text-lg font-bold text-[#0F2752]">1. Where should we deliver?</h2>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">City</label>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-slate-700">City</label>
+                    {citiesError && (
+                      <button
+                        type="button"
+                        onClick={() => void refetchCities()}
+                        className="text-[11px] font-bold text-[#0F2752] underline"
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
                   <select
                     value={cityId}
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setCityId(nextId);
                       const nextCity = cities.find((c) => c.id === nextId);
-                      if (nextCity) setCoords(nextCity.center.coordinates);
+                      if (nextCity?.center?.coordinates) setCoords(nextCity.center.coordinates);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
                   >
+                    {cities.length === 0 && (
+                      <option value="">
+                        {citiesLoading ? 'Loading cities...' : 'No active cities found'}
+                      </option>
+                    )}
                     {cities.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.state})
@@ -394,8 +416,13 @@ export function BookingPage() {
                       const z = zones.find((item) => item.id === nextZoneId);
                       if (z?.center?.coordinates) setCoords(z.center.coordinates);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
                   >
+                    {zones.length === 0 && (
+                      <option value="">
+                        {zonesLoading ? 'Loading zones...' : cityId ? 'All Zones' : 'Select city first'}
+                      </option>
+                    )}
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
                         {z.name}
@@ -538,7 +565,7 @@ export function BookingPage() {
             </div>
 
             {/* 2. Tanker Size, Half/Full Variant, Quantity & Delivery Time */}
-            <div className="rounded-3xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm sm:p-7 space-y-5">
+            <div className="rounded-3xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-5 shadow-sm backdrop-blur-md sm:p-7 space-y-5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
                   <Truck className="h-5 w-5" />
@@ -755,7 +782,7 @@ export function BookingPage() {
           {/* Right Order Summary */}
           <div className="lg:col-span-4">
             <div className="space-y-4 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-6 shadow-sm backdrop-blur-md">
                 <h2 className="text-lg font-bold text-[#0F2752]">Your order</h2>
 
                 <div className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
@@ -887,7 +914,7 @@ export function BookingPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-5 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D2A4]/80 bg-[#FFFDF7]/60 p-5 shadow-sm backdrop-blur-md">
                 <ul className="space-y-2.5 text-xs text-slate-600">
                   <li className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2752]" />
