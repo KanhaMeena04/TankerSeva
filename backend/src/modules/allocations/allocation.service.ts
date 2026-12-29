@@ -206,6 +206,11 @@ export async function dispatchNextSupplierOffer(bookingItemId: string): Promise<
   const item = await BookingItemModel.findById(bookingItemId);
   if (!item) throw new NotFoundError('Booking item');
 
+  const parentBooking = await BookingModel.findById(item.bookingId).select('status').lean();
+  if (!parentBooking || parentBooking.status === BOOKING_STATUSES.PAYMENT_PENDING || parentBooking.status === BOOKING_STATUSES.CANCELLED) {
+    return { offered: false };
+  }
+
   if (
     item.status !== BOOKING_ITEM_STATUSES.CONFIRMED &&
     item.status !== BOOKING_ITEM_STATUSES.ALLOCATING
