@@ -22,6 +22,8 @@ export interface OpportunityRecord {
   expectedRateMinor: number; // per tanker
   estimatedMonthlyMinor: number;
   timeBucket?: 'TODAY' | 'TOMORROW' | 'THIS_WEEK';
+  alreadyBid?: boolean;
+  myBidStatus?: string;
   isLiveApi: boolean;
 }
 
@@ -227,6 +229,8 @@ export async function fetchSupplierOpportunities(): Promise<{
         expectedRateMinor,
         estimatedMonthlyMinor: expectedRateMinor * tankersPerDay,
         timeBucket: rawDate.slice(0, 10) === todayStr ? 'TODAY' : 'THIS_WEEK',
+        alreadyBid: Boolean(row.alreadyBid || row.myBid),
+        myBidStatus: row.myBidStatus ? String(row.myBidStatus) : undefined,
         isLiveApi: true,
       };
     });

@@ -46,6 +46,9 @@ export function BookingsControlPage() {
   const [selectedBooking, setSelectedBooking] = useState<BookingDTO | null>(null);
   const [activeTab, setActiveTab] = useState<'BOOKINGS' | 'BIDS'>('BOOKINGS');
   const [bidToast, setBidToast] = useState<string | null>(null);
+  const [openBidBooking, setOpenBidBooking] = useState<BookingDTO | null>(null);
+  const [openBidRateRupees, setOpenBidRateRupees] = useState('');
+  const [openBidLocality, setOpenBidLocality] = useState('');
 
   const { data } = useQuery({
     queryKey: ['admin-bookings', statusFilter, typeFilter],
@@ -105,6 +108,28 @@ export function BookingsControlPage() {
   const autoAllocateMutation = useMutation({
     mutationFn: (bookingItemId: string) => adminApi.admin.autoAllocate(bookingItemId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-bookings'] }),
+  });
+
+  const openBidMutation = useMutation({
+    mutationFn: ({
+      bookingId,
+      customBidRateMinor,
+      targetLocality,
+    }: {
+      bookingId: string;
+      customBidRateMinor?: number;
+      targetLocality?: string;
+    }) =>
+      adminHttpClient.post(`/admin/bookings/${bookingId}/open-bid`, {
+        customBidRateMinor,
+        targetLocality,
+      }),
+    onSuccess: () => {
+      setOpenBidBooking(null);
+      setBidToast('Scheduled booking opened for verified suppliers to bid!');
+      setTimeout(() => setBidToast(null), 4000);
+      void queryClient.invalidateQueries({ queryKey: ['admin-bookings'] });
+    },
   });
 
   const handleExportCsv = async () => {
@@ -239,6 +264,24 @@ export function BookingsControlPage() {
       header: 'Actions',
       cell: ({ row }) => (
         <div className="flex items-center gap-1.5">
+          {row.original.bookingType === 'SCHEDULED' &&
+            !['PAYMENT_PENDING', 'CANCELLED', 'COMPLETED'].includes(row.original.status) &&
+            !row.original.items?.[0]?.supplierSnapshot?.businessName && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenBidBooking(row.original);
+                  setOpenBidRateRupees(
+                    String(Math.round((row.original.totalAmountMinor || 0) / 100))
+                  );
+                  setOpenBidLocality(row.original.deliveryAddress?.localityName || '');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-amber-600"
+              >
+                <Zap className="h-3.5 w-3.5" />
+                Place Bid
+              </button>
+            )}
           <button
             type="button"
             onClick={() => setSelectedBooking(row.original)}
@@ -469,6 +512,73 @@ export function BookingsControlPage() {
         initialBooking={selectedBooking}
         onClose={() => setSelectedBooking(null)}
       />
+
+      {/* Open Scheduled Booking for Supplier Bidding Modal */}
+      {openBidBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <h3 className="text-base font-extrabold text-[#0F172A]">
+              Open Scheduled Booking for Supplier Bid
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              #{openBidBooking.bookingCode} · Customer Amount:{' '}
+              {formatCurrencyMinor(openBidBooking.totalAmountMinor)}
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700">
+                  Custom Target Bid Rate for Suppliers (₹)
+                </label>
+                <input
+                  type="number"
+                  value={openBidRateRupees}
+                  onChange={(e) => setOpenBidRateRupees(e.target.value)}
+                  placeholder="e.g. 1200"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-[#0F172A]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700">
+                  Target Location / Area (optional — leave blank for all verified suppliers in city)
+                </label>
+                <input
+                  type="text"
+                  value={openBidLocality}
+                  onChange={(e) => setOpenBidLocality(e.target.value)}
+                  placeholder="e.g. Vijay Nagar, Indore"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#0F172A]"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setOpenBidBooking(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={openBidMutation.isPending}
+                onClick={() => {
+                  const rupees = Number(openBidRateRupees);
+                  openBidMutation.mutate({
+                    bookingId: openBidBooking.id,
+                    customBidRateMinor: rupees > 0 ? Math.round(rupees * 100) : undefined,
+                    targetLocality: openBidLocality.trim() || undefined,
+                  });
+                }}
+                className="rounded-xl bg-[#064E3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#053E2F]"
+              >
+                {openBidMutation.isPending ? 'Publishing...' : 'Place Bid to Suppliers'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

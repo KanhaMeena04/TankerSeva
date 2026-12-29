@@ -49,6 +49,9 @@ export interface IBooking extends Document {
   walletUsedMinor: number;
   isManualAdminBooking: boolean;
   createdByAdminId?: mongoose.Types.ObjectId;
+  openForSupplierBidding?: boolean;
+  customBidRateMinor?: number;
+  bidTargetLocality?: string;
   notes?: string;
   cancellationReason?: string;
   cancelledAt?: Date;
@@ -109,6 +112,9 @@ const bookingSchema = new Schema<IBooking>(
     walletUsedMinor: { type: Number, default: 0, min: 0 },
     isManualAdminBooking: { type: Boolean, default: false },
     createdByAdminId: { type: Schema.Types.ObjectId, ref: 'User' },
+    openForSupplierBidding: { type: Boolean, default: false, index: true },
+    customBidRateMinor: { type: Number, min: 0 },
+    bidTargetLocality: { type: String },
     notes: { type: String },
     cancellationReason: { type: String },
     cancelledAt: { type: Date },

@@ -1319,6 +1319,87 @@ adminRouter.post(
 );
 
 adminRouter.post(
+  '/bookings/:bookingId/open-bid',
+  requireAdminPermissions(PERMISSIONS.BOOKINGS_WRITE),
+  validateBody(
+    z.object({
+      customBidRateMinor: z.number().int().min(1000).optional(),
+      targetLocality: z.string().trim().max(160).optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const booking = await BookingModel.findById(req.params.bookingId);
+      if (!booking) throw new NotFoundError('Booking');
+      assertCityScope(req.actor, String(booking.cityId));
+
+      if (booking.status === 'PAYMENT_PENDING' || booking.status === 'CANCELLED') {
+        throw new BadRequestError('Only paid active bookings can be opened for supplier bidding');
+      }
+
+      booking.openForSupplierBidding = true;
+      if (req.body.customBidRateMinor) {
+        booking.customBidRateMinor = req.body.customBidRateMinor;
+      }
+      if (req.body.targetLocality !== undefined) {
+        booking.bidTargetLocality = req.body.targetLocality || undefined;
+      }
+      await booking.save();
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'OPEN_BOOKING_FOR_SUPPLIER_BIDDING',
+        resourceType: 'Booking',
+        resourceId: String(booking._id),
+        cityId: String(booking.cityId),
+        afterState: {
+          openForSupplierBidding: true,
+          customBidRateMinor: booking.customBidRateMinor,
+          bidTargetLocality: booking.bidTargetLocality,
+        },
+      });
+
+      const verifiedSuppliers = await SupplierProfileModel.find({
+        cityId: booking.cityId,
+        verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED,
+        isActive: true,
+        isDeleted: false,
+      })
+        .select('userId')
+        .limit(40)
+        .lean();
+
+      const rateLabel = Math.round((booking.customBidRateMinor ?? booking.totalAmountMinor) / 100);
+      await Promise.all(
+        verifiedSuppliers.map((sup) =>
+          dispatchNotification({
+            userId: String(sup.userId),
+            event: NOTIFICATION_EVENTS.SUPPLIER_REQUEST,
+            title: `New Scheduled Bid Open (${booking.bookingCode})`,
+            body: `Scheduled tanker bid open at ₹${rateLabel}. Open Quick Bid -> Scheduled to place your bid.`,
+            data: { bookingId: String(booking._id), bookingCode: booking.bookingCode },
+          }).catch(() => undefined)
+        )
+      );
+
+      sendSuccess(
+        res,
+        {
+          bookingId: String(booking._id),
+          bookingCode: booking.bookingCode,
+          openForSupplierBidding: true,
+          customBidRateMinor: booking.customBidRateMinor ?? booking.totalAmountMinor,
+          notifiedSuppliers: verifiedSuppliers.length,
+        },
+        'Scheduled booking opened for supplier bidding'
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post(
   '/bookings/:bookingId/send-invoice',
   requireAdminPermissions(PERMISSIONS.BOOKINGS_READ),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

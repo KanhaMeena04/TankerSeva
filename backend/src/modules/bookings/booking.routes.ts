@@ -258,6 +258,7 @@ bookingRouter.get(
 
       const filter: Record<string, unknown> = {
         bookingType: 'SCHEDULED',
+        openForSupplierBidding: true,
         status: { $in: ['CONFIRMED', 'ALLOCATING', 'ESCALATED'] },
         $or: [{ advancePaidMinor: { $gt: 0 } }, { paymentCollectionMethod: 'CASH_ON_DELIVERY' }],
       };
@@ -306,7 +307,10 @@ bookingRouter.get(
             location: location || addr?.houseOrFlat || 'City Area',
             capacityLiters: primaryItem?.capacityLiters ?? 10000,
             tankersCount: Math.max(1, bItems.length),
-            expectedRateMinor: b.totalAmountMinor || primaryItem?.pricing?.totalMinor || 150000,
+            expectedRateMinor: b.customBidRateMinor || b.totalAmountMinor || primaryItem?.pricing?.totalMinor || 150000,
+            targetLocality: b.bidTargetLocality || undefined,
+            alreadyBid: Boolean(bid),
+            myBidStatus: bid?.status,
             status: b.status,
             myBid: bid
               ? {

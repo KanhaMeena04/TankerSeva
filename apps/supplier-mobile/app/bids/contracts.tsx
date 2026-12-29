@@ -52,6 +52,7 @@ export default function AvailableContractsScreen() {
   const [agreedIds, setAgreedIds] = useState<Record<string, boolean>>({});
   const [agreementItem, setAgreementItem] = useState<OpportunityRecord | null>(null);
 
+  const bids = useBidsStore((s) => s.bids);
   const bookmarkedIds = useBidsStore((s) => s.bookmarkedIds);
   const toggleBookmark = useBidsStore((s) => s.toggleBookmark);
   const hydrate = useBidsStore((s) => s.hydrate);
@@ -278,85 +279,98 @@ export default function AvailableContractsScreen() {
                   </View>
                 </View>
 
-                <View style={{ backgroundColor: '#FEF3C7', borderRadius: 10, padding: 9, gap: 6 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
-                    Must read and agree to the Agreement before placing a bid. / बोली लगाने से पहले एग्रीमेंट को पढ़ना और सहमत होना अनिवार्य है।
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Pressable
-                      onPress={() =>
-                        setAgreedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-                      }
-                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                    >
-                      <View
+                {item.kind === 'CONTRACT' && (
+                  <View style={{ backgroundColor: '#FEF3C7', borderRadius: 10, padding: 9, gap: 6 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
+                      Must read and agree to the Agreement before placing a bid. / बोली लगाने से पहले एग्रीमेंट को पढ़ना और सहमत होना अनिवार्य है।
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <Pressable
+                        onPress={() =>
+                          setAgreedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                        }
+                        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                      >
+                        <View
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 5,
+                            borderWidth: 1.5,
+                            borderColor: COLORS.primary,
+                            backgroundColor: agreedIds[item.id] ? COLORS.primary : '#FFFFFF',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {agreedIds[item.id] && (
+                            <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                          )}
+                        </View>
+                        <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.navy }}>
+                          I read &amp; agree
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => setAgreementItem(item)}
                         style={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: 5,
-                          borderWidth: 1.5,
-                          borderColor: COLORS.primary,
-                          backgroundColor: agreedIds[item.id] ? COLORS.primary : '#FFFFFF',
+                          flexDirection: 'row',
                           alignItems: 'center',
-                          justifyContent: 'center',
+                          gap: 4,
+                          backgroundColor: '#FFFFFF',
+                          borderWidth: 1,
+                          borderColor: COLORS.primary,
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 8,
                         }}
                       >
-                        {agreedIds[item.id] && (
-                          <Ionicons name="checkmark" size={13} color="#FFFFFF" />
-                        )}
+                        <Ionicons name="document-text-outline" size={14} color={COLORS.primary} />
+                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: COLORS.primary }}>
+                          View Agreement
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+
+                {(() => {
+                  const hasBid = Boolean(
+                    item.alreadyBid || bids.some((b) => b.opportunityId === item.id)
+                  );
+                  const canBid = !hasBid && (item.kind === 'SCHEDULED' || Boolean(agreedIds[item.id]));
+                  return (
+                    <View style={styles.cardFooter}>
+                      <View>
+                        <Text style={styles.estLabel}>
+                          {item.kind === 'CONTRACT' ? 'Est. Monthly Value' : 'Expected Price'}
+                        </Text>
+                        <Text style={styles.estValue}>
+                          {formatInrCompact(item.estimatedMonthlyMinor)}
+                          {item.kind === 'CONTRACT' ? ' / mo' : ''}
+                        </Text>
                       </View>
-                      <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.navy }}>
-                        I read &amp; agree
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => setAgreementItem(item)}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        backgroundColor: '#FFFFFF',
-                        borderWidth: 1,
-                        borderColor: COLORS.primary,
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
-                        borderRadius: 8,
-                      }}
-                    >
-                      <Ionicons name="document-text-outline" size={14} color={COLORS.primary} />
-                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: COLORS.primary }}>
-                        View Agreement
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-
-                <View style={styles.cardFooter}>
-                  <View>
-                    <Text style={styles.estLabel}>
-                      {item.kind === 'CONTRACT' ? 'Est. Monthly Value' : 'Expected Price'}
-                    </Text>
-                    <Text style={styles.estValue}>
-                      {formatInrCompact(item.estimatedMonthlyMinor)}
-                      {item.kind === 'CONTRACT' ? ' / mo' : ''}
-                    </Text>
-                  </View>
-                  <Pressable
-                    disabled={!agreedIds[item.id]}
-                    style={({ pressed }) => [
-                      styles.bidBtn,
-                      !agreedIds[item.id] && { opacity: 0.45 },
-                      pressed && agreedIds[item.id] && styles.pressed,
-                    ]}
-                    onPress={() =>
-                      router.push({ pathname: '/bids/place', params: { id: item.id } })
-                    }
-                  >
-                    <Text style={styles.bidBtnText}>Place Bid</Text>
-                    <Ionicons name="arrow-forward" size={16} color={COLORS.surface} />
-                  </Pressable>
-                </View>
+                      <Pressable
+                        disabled={!canBid}
+                        style={({ pressed }) => [
+                          styles.bidBtn,
+                          hasBid && { backgroundColor: '#64748B', opacity: 0.75 },
+                          !hasBid && !canBid && { opacity: 0.45 },
+                          pressed && canBid && styles.pressed,
+                        ]}
+                        onPress={() =>
+                          router.push({ pathname: '/bids/place', params: { id: item.id } })
+                        }
+                      >
+                        <Text style={styles.bidBtnText}>
+                          {hasBid ? 'Bid Requested ✓' : 'Place Bid'}
+                        </Text>
+                        {!hasBid && <Ionicons name="arrow-forward" size={16} color={COLORS.surface} />}
+                      </Pressable>
+                    </View>
+                  );
+                })()}
               </View>
             );
           })
