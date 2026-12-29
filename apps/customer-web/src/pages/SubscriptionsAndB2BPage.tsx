@@ -19,7 +19,55 @@ export function CustomerSubscriptionsPage() {
   });
 
   const subscribeMutation = useMutation({
-    mutationFn: (planId: string) => webApi.post('/subscriptions/customer-subscribe', { planId, autoRenew: true }),
+    mutationFn: async (plan: { id: string; priceMinor: number }) => {
+      if (plan.priceMinor <= 0) {
+        return webApi.post('/subscriptions/customer-subscribe', { planId: plan.id, autoRenew: true });
+      }
+      const orderRes = await webApi.post<{
+        orderId: string;
+        paymentSessionId: string;
+        cashfreeEnv: string;
+      }>('/subscriptions/customer-create-payment-order', { planId: plan.id, autoRenew: true });
+      const { orderId, paymentSessionId, cashfreeEnv } = orderRes.data;
+
+      await new Promise<void>((resolve, reject) => {
+        const g = window as unknown as {
+          Cashfree?: (opts: { mode: string }) => {
+            checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+          };
+        };
+        const launch = async () => {
+          try {
+            const cf = g.Cashfree?.({ mode: cashfreeEnv || 'production' });
+            if (!cf) return reject(new Error('Cashfree SDK unavailable'));
+            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            const res = await cf.checkout({
+              paymentSessionId,
+              redirectTarget: isLocal ? '_blank' : '_modal',
+            });
+            if (res?.error) return reject(new Error(res.error.message || 'Payment cancelled'));
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        };
+        if (g.Cashfree) {
+          void launch();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+        script.onload = () => void launch();
+        script.onerror = () => reject(new Error('Failed to load Cashfree SDK'));
+        document.body.appendChild(script);
+      });
+
+      return webApi.post('/subscriptions/customer-verify-payment', {
+        orderId,
+        planId: plan.id,
+        autoRenew: true,
+      });
+    },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['customer-sub-me'] }),
   });
 
@@ -71,7 +119,7 @@ export function CustomerSubscriptionsPage() {
             </div>
             <button
               disabled={subscribeMutation.isPending}
-              onClick={() => subscribeMutation.mutate(String(p.id))}
+              onClick={() => subscribeMutation.mutate({ id: String(p.id), priceMinor: Number(p.priceMinor || 0) })}
               className="mt-6 w-full rounded-xl bg-[#0F2752] py-2.5 text-sm font-bold text-white hover:opacity-90"
             >
               Choose {String(p.name)}

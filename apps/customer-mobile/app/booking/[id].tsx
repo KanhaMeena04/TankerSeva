@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Linking,
   Platform,
   Pressable,
@@ -43,6 +44,13 @@ export default function MobileBookingDetailScreen() {
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
+  const [pendingCashfreeTx, setPendingCashfreeTx] = useState<{
+    txId: string;
+    purpose: 'ADVANCE' | 'BALANCE';
+    orderId: string;
+    amountMinor: number;
+  } | null>(null);
+  const verifyingOnResumeRef = useRef(false);
   const [cardName, setCardName] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [payError, setPayError] = useState<string | null>(null);
@@ -228,18 +236,51 @@ export default function MobileBookingDetailScreen() {
         return;
       }
 
-      // Native Android / iOS: open Cashfree hosted checkout in device browser
+      // Native Android / iOS: open Cashfree hosted checkout in device browser; verify when user returns to app
       const baseCheckout =
         orderData.gatewayOrder.cashfreeEnv === 'sandbox'
           ? 'https://payments-test.cashfree.com/order/#'
           : 'https://payments.cashfree.com/order/#';
       const checkoutUrl = `${baseCheckout}${encodeURIComponent(orderData.gatewayOrder.paymentSessionId)}`;
       await Linking.openURL(checkoutUrl);
-      await customerApi.payments.verifyCashfree(orderData.transaction.id);
-      return;
+      return 'PENDING_EXTERNAL' as const;
     }
     throw new Error('Cashfree payment session could not be created. Please check Cashfree gateway settings.');
   };
+
+  useEffect(() => {
+    if (!pendingCashfreeTx) return;
+    const checkPending = async () => {
+      if (verifyingOnResumeRef.current) return;
+      verifyingOnResumeRef.current = true;
+      try {
+        await customerApi.payments.verifyCashfree(pendingCashfreeTx.txId);
+        const completed = pendingCashfreeTx;
+        setPendingCashfreeTx(null);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] }),
+          queryClient.invalidateQueries({ queryKey: ['mobile-home-bookings'] }),
+          queryClient.invalidateQueries({ queryKey: ['mobile-tracking-tab-bookings'] }),
+        ]);
+        if (completed.purpose === 'ADVANCE') {
+          router.replace(`/tracking/${id}`);
+        } else {
+          Alert.alert(
+            'Balance Paid',
+            `Payment ${completed.orderId} (${formatCurrencyMinor(completed.amountMinor)}) verified.`
+          );
+        }
+      } catch {
+        // Still pending or cancelled; user can retry or tap Verify Payment Status
+      } finally {
+        verifyingOnResumeRef.current = false;
+      }
+    };
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') void checkPending();
+    });
+    return () => sub.remove();
+  }, [pendingCashfreeTx, id, queryClient, router]);
 
   const payAdvanceMutation = useMutation({
     mutationFn: async () => {
@@ -247,10 +288,23 @@ export default function MobileBookingDetailScreen() {
         { bookingId: id!, purpose: 'ADVANCE' },
         `mob-adv-${id}-${Date.now()}`
       );
-      await completeOrder(orderRes.data);
-      return orderRes.data;
+      const outcome = await completeOrder(orderRes.data);
+      return { orderData: orderRes.data, outcome };
     },
-    onSuccess: async () => {
+    onSuccess: async ({ orderData, outcome }) => {
+      if (outcome === 'PENDING_EXTERNAL') {
+        setPendingCashfreeTx({
+          txId: orderData.transaction.id,
+          purpose: 'ADVANCE',
+          orderId: orderData.gatewayOrder.orderId,
+          amountMinor: orderData.gatewayOrder.amountMinor,
+        });
+        Alert.alert(
+          'Complete Payment in Browser',
+          'Cashfree checkout open ho gaya hai. Payment complete karne ke baad app par wapas aayein — hum payment automatically verify kar lenge.'
+        );
+        return;
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] }),
         queryClient.invalidateQueries({ queryKey: ['mobile-home-bookings'] }),
@@ -268,13 +322,26 @@ export default function MobileBookingDetailScreen() {
         { bookingId: id!, bookingItemId, purpose: 'BALANCE' },
         `mob-bal-${bookingItemId}-${Date.now()}`
       );
-      await completeOrder(orderRes.data);
-      return orderRes.data;
+      const outcome = await completeOrder(orderRes.data);
+      return { orderData: orderRes.data, outcome };
     },
-    onSuccess: (resData) => {
+    onSuccess: ({ orderData, outcome }) => {
+      if (outcome === 'PENDING_EXTERNAL') {
+        setPendingCashfreeTx({
+          txId: orderData.transaction.id,
+          purpose: 'BALANCE',
+          orderId: orderData.gatewayOrder.orderId,
+          amountMinor: orderData.gatewayOrder.amountMinor,
+        });
+        Alert.alert(
+          'Complete Payment in Browser',
+          'Cashfree checkout open ho gaya hai. Payment complete karne ke baad app par wapas aayein.'
+        );
+        return;
+      }
       Alert.alert(
         'Balance Paid',
-        `Payment ${resData.gatewayOrder.orderId} (${formatCurrencyMinor(resData.gatewayOrder.amountMinor)}) verified.`
+        `Payment ${orderData.gatewayOrder.orderId} (${formatCurrencyMinor(orderData.gatewayOrder.amountMinor)}) verified.`
       );
       void queryClient.invalidateQueries({ queryKey: ['mobile-booking', id] });
     },

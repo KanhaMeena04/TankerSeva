@@ -462,40 +462,10 @@ b2bRouter.post(
   '/contracts/:id/pay-advance',
   authenticate,
   validateBody(z.object({ amountMinor: z.number().int().min(100) })),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  async (_req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
     try {
-      const contract = await B2BContractModel.findById(req.params.id);
-      if (!contract) throw new NotFoundError('B2BContract');
-
-      const required =
-        contract.advanceRequiredMinor > 0
-          ? contract.advanceRequiredMinor
-          : Math.round((contract.monthlyEstimateMinor * (contract.advancePercent || 20)) / 100);
-
-      contract.advanceRequiredMinor = required;
-      contract.advancePaidMinor = (contract.advancePaidMinor || 0) + req.body.amountMinor;
-      contract.advancePaidAt = new Date();
-      contract.detailsUnlocked = contract.advancePaidMinor >= required;
-      await contract.save();
-
-      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
-        await B2BInvoiceModel.updateMany(
-          { contractId: contract._id, status: { $ne: 'PAID' } },
-          { $set: { status: 'PAID', paidAt: new Date() } }
-        );
-      }
-
-      sendSuccess(
-        res,
-        {
-          contractId: String(contract._id),
-          advanceRequiredMinor: contract.advanceRequiredMinor,
-          advancePaidMinor: contract.advancePaidMinor,
-          detailsUnlocked: contract.detailsUnlocked,
-        },
-        contract.detailsUnlocked
-          ? 'Advance payment received. Contract details unlocked!'
-          : 'Partial advance recorded.'
+      throw new BadRequestError(
+        'Direct unpaid contract activation is disabled. Please complete payment via Cashfree checkout.'
       );
     } catch (err) {
       next(err);
@@ -928,40 +898,10 @@ b2bRouter.post(
   '/contracts/:id/pay-advance',
   authenticate,
   validateBody(z.object({ amountMinor: z.number().int().min(100) })),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  async (_req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
     try {
-      const contract = await B2BContractModel.findById(req.params.id);
-      if (!contract) throw new NotFoundError('B2BContract');
-
-      const required =
-        contract.advanceRequiredMinor > 0
-          ? contract.advanceRequiredMinor
-          : Math.round((contract.monthlyEstimateMinor * (contract.advancePercent || 20)) / 100);
-
-      contract.advanceRequiredMinor = required;
-      contract.advancePaidMinor = (contract.advancePaidMinor || 0) + req.body.amountMinor;
-      contract.advancePaidAt = new Date();
-      contract.detailsUnlocked = contract.advancePaidMinor >= required;
-      await contract.save();
-
-      if (contract.advancePaidMinor >= contract.monthlyEstimateMinor) {
-        await B2BInvoiceModel.updateMany(
-          { contractId: contract._id, status: { $ne: 'PAID' } },
-          { $set: { status: 'PAID', paidAt: new Date() } }
-        );
-      }
-
-      sendSuccess(
-        res,
-        {
-          contractId: String(contract._id),
-          advanceRequiredMinor: contract.advanceRequiredMinor,
-          advancePaidMinor: contract.advancePaidMinor,
-          detailsUnlocked: contract.detailsUnlocked,
-        },
-        contract.detailsUnlocked
-          ? 'Advance payment received. Contract details unlocked!'
-          : 'Partial advance recorded.'
+      throw new BadRequestError(
+        'Direct unpaid contract activation is disabled. Please complete payment via Cashfree checkout.'
       );
     } catch (err) {
       next(err);

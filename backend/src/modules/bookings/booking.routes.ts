@@ -21,9 +21,12 @@ import { BookingModel } from './booking.model.js';
 import { BookingItemModel } from './bookingItem.model.js';
 import { ScheduledBookingBidModel } from './scheduledBookingBid.model.js';
 import { CityModel } from '../cities/city.model.js';
+import { CustomerProfileModel } from '../customers/customerProfile.model.js';
+import { PricingRuleModel } from '../pricing/pricingRule.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { UserModel } from '../users/user.model.js';
-import { generateCode } from '../../utils/crypto.js';
+import { generateCode, generateNumericOtp, hashOtp } from '../../utils/crypto.js';
+import { calculateDistanceKm } from '../../utils/geo.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import {
   cancelBooking,
@@ -414,7 +417,7 @@ bookingRouter.get(
     try {
       const cityIdParam = typeof req.query.cityId === 'string' ? req.query.cityId : undefined;
       const filter: Record<string, unknown> = {
-        verificationStatus: 'VERIFIED',
+        verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED,
         availability: { $ne: 'OFFLINE' },
       };
       if (cityIdParam) filter.cityId = cityIdParam;
@@ -527,6 +530,54 @@ bookingRouter.post(
       const coords =
         req.body.coordinates ?? (city.center?.coordinates as [number, number]) ?? [75.8577, 22.7196];
 
+      // Ensure permanent 4-digit customer Gate PIN
+      let custProfile = await CustomerProfileModel.findOne({ userId: req.actor!.userId });
+      let gatePin = custProfile?.fixedDeliveryPin;
+      if (!gatePin) {
+        gatePin = generateNumericOtp(4);
+        if (custProfile) {
+          custProfile.fixedDeliveryPin = gatePin;
+          await custProfile.save();
+        } else {
+          custProfile = await CustomerProfileModel.create({
+            userId: req.actor!.userId,
+            fixedDeliveryPin: gatePin,
+          });
+        }
+      }
+
+      // Apply Admin-configured Quick Bid Distance Charge & Platform Fee if enabled on City
+      let distanceChargeMinor = 0;
+      let platformFeeMinor = 0;
+      const rule = await PricingRuleModel.findOne({
+        cityId: city._id,
+        capacityLiters: req.body.capacityLiters,
+        isActive: true,
+      })
+        .sort({ updatedAt: -1 })
+        .lean();
+
+      if (city.quickBidDistanceChargeEnabled && rule && city.center?.coordinates) {
+        const distKm = calculateDistanceKm(city.center.coordinates, coords);
+        const extraKm = Math.max(0, Math.round(distKm - (rule.freeDistanceKm ?? 0)));
+        distanceChargeMinor = extraKm * (rule.perKmChargeMinor ?? 0);
+      }
+
+      if (city.quickBidPlatformFeeEnabled) {
+        if ((city.platformFeePercent ?? 0) > 0) {
+          platformFeeMinor = Math.round(req.body.offeredPriceMinor * ((city.platformFeePercent ?? 0) / 100));
+        } else if ((rule?.platformFeeMinor ?? 0) > 0) {
+          platformFeeMinor = rule!.platformFeeMinor;
+        }
+      }
+
+      const offeredMinor = req.body.offeredPriceMinor;
+      const totalAmountMinor = offeredMinor + distanceChargeMinor + platformFeeMinor;
+      const advanceAmountMinor = Math.round(totalAmountMinor * 0.2);
+      const remainingAmountMinor = totalAmountMinor - advanceAmountMinor;
+      const commPct = city.supplierCommissionPercent ?? 10;
+      const commissionMinor = Math.round(offeredMinor * (commPct / 100));
+
       const booking = await BookingModel.create({
         bookingCode: generateCode('BID'),
         customerId: req.actor!.userId,
@@ -540,21 +591,22 @@ bookingRouter.post(
           contactName,
           contactMobile,
         },
-        totalAmountMinor: req.body.offeredPriceMinor,
-        advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
-        remainingAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
+        totalAmountMinor,
+        advanceAmountMinor,
+        remainingAmountMinor,
         pricing: {
-          subtotalMinor: req.body.offeredPriceMinor,
+          subtotalMinor: offeredMinor,
           discountMinor: 0,
           gstMinor: 0,
-          totalAmountMinor: req.body.offeredPriceMinor,
+          otherChargesMinor: distanceChargeMinor + platformFeeMinor,
+          totalAmountMinor,
           advancePercent: 20,
-          advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
-          balanceAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
+          advanceAmountMinor,
+          balanceAmountMinor: remainingAmountMinor,
         },
         paymentCollectionMethod: 'CASH_ON_DELIVERY',
         status: BOOKING_STATUSES.ALLOCATING,
-        notes: `Quick Bid Offer: ₹${Math.round(req.body.offeredPriceMinor / 100)}`,
+        notes: `Quick Bid Offer: ₹${Math.round(offeredMinor / 100)}`,
       });
 
       const item = await BookingItemModel.create({
@@ -565,29 +617,33 @@ bookingRouter.post(
         capacityLiters: req.body.capacityLiters,
         quantity: 1,
         status: 'ALLOCATING',
-        deliveryOtpHash: '1234',
+        deliveryOtpHash: 'pending',
+        deliveryOtpPlainForCustomer: gatePin,
         pricing: {
-          basePriceMinor: req.body.offeredPriceMinor,
-          distanceChargeMinor: 0,
+          basePriceMinor: offeredMinor,
+          distanceChargeMinor,
           surgeMultiplier: 1,
           discountMinor: 0,
           gstMinor: 0,
-          totalMinor: req.body.offeredPriceMinor,
+          totalMinor: totalAmountMinor,
           advancePercent: 20,
-          advanceAmountMinor: Math.round(req.body.offeredPriceMinor * 0.2),
-          remainingAmountMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.2),
-          commissionPercent: 10,
-          commissionMinor: Math.round(req.body.offeredPriceMinor * 0.1),
-          supplierEarningMinor: req.body.offeredPriceMinor - Math.round(req.body.offeredPriceMinor * 0.1),
+          advanceAmountMinor,
+          remainingAmountMinor,
+          commissionPercent: commPct,
+          commissionMinor,
+          supplierEarningMinor: offeredMinor - commissionMinor,
         },
       });
+
+      item.deliveryOtpHash = hashOtp(gatePin, String(item._id));
+      await item.save();
 
       await dispatchNextSupplierOffer(String(item._id)).catch(() => {});
 
       // Fetch nearby verified suppliers in the city (names & type ONLY — no phone numbers)
       const nearbyRows = await SupplierProfileModel.find({
         cityId: city._id,
-        verificationStatus: 'VERIFIED',
+        verificationStatus: SUPPLIER_VERIFICATION_STATUSES.APPROVED,
         availability: { $ne: 'OFFLINE' },
       })
         .select('_id businessName ownerName supplierType availability')

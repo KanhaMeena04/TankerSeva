@@ -61,18 +61,58 @@ export default function SubscriptionsScreen() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingPlanId, setPendingPlanId] = useState<string | null>(null);
 
-  const handleSubscribe = async (planId: string) => {
+  const [pendingOrder, setPendingOrder] = useState<{ orderId: string; planId: string } | null>(null);
+
+  const handleSubscribe = async (planId: string, priceMinor = 0) => {
     if (!user && !useCustomerAuthStore.getState().user) {
       setPendingPlanId(planId);
       setLoginOpen(true);
       return;
     }
     try {
-      await api.post('/subscriptions/customer-subscribe', { planId, autoRenew: true });
-      Alert.alert('Subscribed', 'Your water subscription plan is now active.');
-      void loadData();
+      if (priceMinor <= 0) {
+        await api.post('/subscriptions/customer-subscribe', { planId, autoRenew: true });
+        Alert.alert('Subscribed', 'Your water subscription plan is now active.');
+        void loadData();
+        return;
+      }
+
+      const orderRes = await api.post<{
+        orderId: string;
+        paymentSessionId: string;
+        cashfreeEnv: string;
+      }>('/subscriptions/customer-create-payment-order', { planId, autoRenew: true });
+      const { orderId, paymentSessionId, cashfreeEnv } = orderRes.data;
+      setPendingOrder({ orderId, planId });
+
+      const baseCheckout =
+        cashfreeEnv === 'sandbox'
+          ? 'https://payments-test.cashfree.com/order/#'
+          : 'https://payments.cashfree.com/order/#';
+      const { Linking } = await import('react-native');
+      await Linking.openURL(`${baseCheckout}${encodeURIComponent(paymentSessionId)}`);
+      Alert.alert(
+        'Complete Cashfree Payment',
+        'Payment complete karne ke baad neeche "Verify Payment & Activate" button dabayein.'
+      );
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : 'Subscription failed');
+    }
+  };
+
+  const handleVerifyPaidSub = async () => {
+    if (!pendingOrder) return;
+    try {
+      await api.post('/subscriptions/customer-verify-payment', {
+        orderId: pendingOrder.orderId,
+        planId: pendingOrder.planId,
+        autoRenew: true,
+      });
+      setPendingOrder(null);
+      Alert.alert('Subscribed', 'Cashfree payment verified & subscription activated!');
+      void loadData();
+    } catch (err) {
+      Alert.alert('Verification Pending', err instanceof Error ? err.message : 'Payment not verified yet');
     }
   };
 
@@ -127,9 +167,17 @@ export default function SubscriptionsScreen() {
                   ✓ {b}
                 </Text>
               ))}
-              <TouchableOpacity style={styles.cta} onPress={() => void handleSubscribe(p.id)}>
+              <TouchableOpacity style={styles.cta} onPress={() => void handleSubscribe(p.id, p.priceMinor)}>
                 <Text style={styles.ctaText}>Select {p.name}</Text>
               </TouchableOpacity>
+              {pendingOrder?.planId === p.id && (
+                <TouchableOpacity
+                  style={[styles.cta, { backgroundColor: '#059669', marginTop: 8 }]}
+                  onPress={() => void handleVerifyPaidSub()}
+                >
+                  <Text style={styles.ctaText}>Verify Payment & Activate</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ))}
 

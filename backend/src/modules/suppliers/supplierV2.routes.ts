@@ -23,6 +23,7 @@ import {
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { encryptSensitiveField, hashPassword } from '../../utils/crypto.js';
+import { generateUniqueReferralCode } from './supplier.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import { sendSmsOtp } from '../../services/messaging.service.js';
@@ -99,8 +100,20 @@ supplierV2Router.post(
       };
 
       const profile = existing
-        ? await SupplierProfileModel.findByIdAndUpdate(existing._id, { $set: profileData }, { new: true })
-        : await SupplierProfileModel.create(profileData);
+        ? await SupplierProfileModel.findByIdAndUpdate(
+            existing._id,
+            {
+              $set: {
+                ...profileData,
+                ...(existing.referralCode ? {} : { referralCode: await generateUniqueReferralCode() }),
+              },
+            },
+            { new: true }
+          )
+        : await SupplierProfileModel.create({
+            ...profileData,
+            referralCode: await generateUniqueReferralCode(),
+          });
 
       if (!profile) throw new NotFoundError('SupplierProfile');
 

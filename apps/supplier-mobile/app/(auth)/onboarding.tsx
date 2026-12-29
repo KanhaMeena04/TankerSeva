@@ -62,6 +62,8 @@ interface DraftDriver {
   pin: string;
   assignedTankerTempId: string;
   licencePhotoAttached: boolean;
+  licencePhotoUri?: string;
+  driverPhotoUri?: string;
 }
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -177,7 +179,9 @@ export default function SupplierOnboardingScreen() {
   const [driverLicence, setDriverLicence] = useState('');
   const [driverPin, setDriverPin] = useState('1234');
   const [driverPhotoAdded, setDriverPhotoAdded] = useState(false);
+  const [driverPhotoUri, setDriverPhotoUri] = useState<string | null>(null);
   const [driverLicencePhotoAdded, setDriverLicencePhotoAdded] = useState(false);
+  const [driverLicencePhotoUri, setDriverLicencePhotoUri] = useState<string | null>(null);
   const [assignedTankerTempId, setAssignedTankerTempId] = useState('');
 
   // Step 6: Success state
@@ -636,13 +640,17 @@ export default function SupplierOnboardingScreen() {
       pin: /^\d{4,6}$/.test(driverPin.trim()) ? driverPin.trim() : '1234',
       assignedTankerTempId: assignedTankerTempId || tankers[0]?.id || '',
       licencePhotoAttached: driverLicencePhotoAdded,
+      licencePhotoUri: driverLicencePhotoUri || undefined,
+      driverPhotoUri: driverPhotoUri || undefined,
     };
     setDrivers((prev) => [...prev, next]);
     setDriverName('');
     setDriverMobile('+91');
     setDriverLicence('');
     setDriverPhotoAdded(false);
+    setDriverPhotoUri(null);
     setDriverLicencePhotoAdded(false);
+    setDriverLicencePhotoUri(null);
     if (advance) {
       setStep('REVIEW');
     }
@@ -715,8 +723,12 @@ export default function SupplierOnboardingScreen() {
         }
       }
 
-      const [uploadedOwnerPhoto, uploadedDocFront, uploadedDocBack] = await Promise.all([
-        ownerPhotoUri ? uploadSupplierImage(ownerPhotoUri, 'suppliers') : Promise.resolve(undefined),
+      const effectiveOwnerPhotoUri = ownerPhotoUri || profilePhotoUri;
+      const [uploadedOwnerPhoto, uploadedProfilePhoto, uploadedDocFront, uploadedDocBack] = await Promise.all([
+        effectiveOwnerPhotoUri ? uploadSupplierImage(effectiveOwnerPhotoUri, 'suppliers') : Promise.resolve(undefined),
+        profilePhotoUri && ownerPhotoUri && profilePhotoUri !== ownerPhotoUri
+          ? uploadSupplierImage(profilePhotoUri, 'suppliers')
+          : Promise.resolve(undefined),
         docFrontUri ? uploadSupplierImage(docFrontUri, 'kyc') : Promise.resolve(undefined),
         docBackUri ? uploadSupplierImage(docBackUri, 'kyc') : Promise.resolve(undefined),
       ]);
@@ -750,19 +762,28 @@ export default function SupplierOnboardingScreen() {
         },
       });
 
+      if (uploadedProfilePhoto) {
+        await supplierApi.suppliers.updateProfilePhoto(uploadedProfilePhoto).catch(() => {});
+      }
+
       if (uploadedDocFront) {
-        void supplierApi.suppliers
+        await supplierApi.suppliers
           .uploadDocument({
-            documentType: docType === 'AADHAAR' ? 'AADHAAR_FRONT' : docType || 'KYC_DOC',
+            documentType:
+              docType === 'AADHAAR'
+                ? 'AADHAAR_FRONT'
+                : docType === 'DL'
+                ? 'DRIVING_LICENCE'
+                : docType || 'KYC_DOC',
             documentNumber: documentNumber.trim() || undefined,
             fileKey: uploadedDocFront,
           })
           .catch(() => {});
       }
       if (uploadedDocBack) {
-        void supplierApi.suppliers
+        await supplierApi.suppliers
           .uploadDocument({
-            documentType: 'AADHAAR_BACK',
+            documentType: docType === 'DL' ? 'DRIVING_LICENCE_BACK' : 'AADHAAR_BACK',
             documentNumber: documentNumber.trim() || undefined,
             fileKey: uploadedDocBack,
           })
@@ -798,13 +819,37 @@ export default function SupplierOnboardingScreen() {
 
       for (const d of drivers) {
         try {
-          await supplierApi.suppliers.createDriver({
+          const [uploadedDriverLicence, uploadedDriverPhoto] = await Promise.all([
+            d.licencePhotoUri ? uploadSupplierImage(d.licencePhotoUri, 'drivers') : Promise.resolve(undefined),
+            d.driverPhotoUri ? uploadSupplierImage(d.driverPhotoUri, 'drivers') : Promise.resolve(undefined),
+          ]);
+          const createdDriver = await supplierApi.suppliers.createDriver({
             name: d.name,
             mobile: d.mobile,
             licenceNumber: d.licenceNumber,
             temporaryPin: d.pin,
             assignedTankerId: createdTankerIds.get(d.assignedTankerTempId) || undefined,
           });
+          const driverId = createdDriver.data?.id;
+          if (uploadedDriverLicence) {
+            await supplierApi.suppliers
+              .uploadDocument({
+                documentType: 'DRIVER_LICENCE',
+                documentNumber: d.licenceNumber,
+                fileKey: uploadedDriverLicence,
+                driverId,
+              })
+              .catch(() => {});
+          }
+          if (uploadedDriverPhoto) {
+            await supplierApi.suppliers
+              .uploadDocument({
+                documentType: 'DRIVER_PHOTO',
+                fileKey: uploadedDriverPhoto,
+                driverId,
+              })
+              .catch(() => {});
+          }
         } catch {
           warnings.push(`Driver ${d.name} can be added from Drivers after review.`);
         }
@@ -2209,7 +2254,10 @@ export default function SupplierOnboardingScreen() {
                         uploaded={driverLicencePhotoAdded}
                         uploadedText="Licence Photo Uploaded"
                         onPress={() =>
-                          pickImage('Driving Licence', () => setDriverLicencePhotoAdded(true))
+                          pickImage('Driving Licence', (uri) => {
+                            setDriverLicencePhotoAdded(true);
+                            setDriverLicencePhotoUri(uri);
+                          })
                         }
                       />
 
@@ -2218,7 +2266,12 @@ export default function SupplierOnboardingScreen() {
                         icon="person-outline"
                         uploaded={driverPhotoAdded}
                         uploadedText="Driver Photo Added"
-                        onPress={() => pickImage('Driver Photo', () => setDriverPhotoAdded(true))}
+                        onPress={() =>
+                          pickImage('Driver Photo', (uri) => {
+                            setDriverPhotoAdded(true);
+                            setDriverPhotoUri(uri);
+                          })
+                        }
                       />
 
                       {drivers.length > 0 && (

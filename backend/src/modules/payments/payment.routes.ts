@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import QRCode from 'qrcode';
 import { z } from 'zod';
@@ -15,7 +16,7 @@ import { env } from '../../config/env.js';
 import { createSignedFileToken, verifySignedFileToken } from '../../services/storage.service.js';
 import { BookingModel } from '../bookings/booking.model.js';
 import { BookingItemModel } from '../bookings/bookingItem.model.js';
-import { getInvoiceConfig } from '../admin/settings.service.js';
+import { getIntegrationConfig, getInvoiceConfig } from '../admin/settings.service.js';
 import { CustomerProfileModel } from '../customers/customerProfile.model.js';
 import { UserModel } from '../users/user.model.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../../utils/errors.js';
@@ -102,7 +103,7 @@ paymentRouter.post(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const { env } = await import('../../config/env.js');
-      if (env.NODE_ENV === 'production' && !env.RAZORPAY_KEY_ID.includes('placeholder')) {
+      if (env.NODE_ENV === 'production') {
         throw new BadRequestError('Sandbox payment completion is disabled in live production mode');
       }
       const tx = await PaymentTransactionModel.findById(req.body.transactionId);
@@ -127,9 +128,52 @@ paymentRouter.post(
 
 paymentRouter.post('/payments/webhook', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const signature = req.header('x-razorpay-signature') ?? req.header('x-webhook-signature') ?? '';
+    const cfSignature = req.header('x-webhook-signature');
+    const cfTimestamp = req.header('x-webhook-timestamp');
+    const rzpSignature = req.header('x-razorpay-signature');
     const rawBody = JSON.stringify(req.body);
-    if (!signature || !verifyWebhookHmac(rawBody, signature)) {
+
+    if (cfSignature && cfTimestamp) {
+      const cfg = await getIntegrationConfig();
+      const secret = cfg.cashfreeWebhookSecret || cfg.cashfreeSecretKey;
+      if (!secret) {
+        throw new UnauthorizedError('Cashfree webhook secret not configured');
+      }
+      const expected = crypto
+        .createHmac('sha256', secret)
+        .update(`${cfTimestamp}${rawBody}`)
+        .digest('base64');
+      if (expected !== cfSignature) {
+        throw new UnauthorizedError('Invalid Cashfree webhook signature');
+      }
+
+      const cfOrderId = req.body?.data?.order?.order_id as string | undefined;
+      const cfPayStatus = req.body?.data?.payment?.payment_status as string | undefined;
+      const eventId = (req.body?.data?.payment?.cf_payment_id as string | undefined) || req.header('x-idempotency-key');
+      if (eventId) {
+        const duplicate = await PaymentTransactionModel.exists({ webhookEventId: String(eventId) });
+        if (duplicate) {
+          sendSuccess(res, { processed: true, idempotent: true });
+          return;
+        }
+      }
+
+      if (cfOrderId && cfPayStatus === 'SUCCESS') {
+        const tx = await PaymentTransactionModel.findOne({ gatewayOrderId: cfOrderId });
+        if (tx) {
+          if (eventId && !tx.webhookEventId) {
+            tx.webhookEventId = String(eventId);
+            await tx.save();
+          }
+          await verifyCashfreeOrder(String(tx._id)).catch(() => {});
+        }
+      }
+
+      sendSuccess(res, { processed: true, provider: 'cashfree' });
+      return;
+    }
+
+    if (!rzpSignature || !verifyWebhookHmac(rawBody, rzpSignature)) {
       throw new UnauthorizedError('Invalid payment webhook signature');
     }
 

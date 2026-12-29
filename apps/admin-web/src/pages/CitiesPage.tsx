@@ -107,6 +107,8 @@ export function CitiesPage() {
   const [cGstEnabled, setCGstEnabled] = useState(true);
   const [cTaxPct, setCTaxPct] = useState('18');
   const [cDistEnabled, setCDistEnabled] = useState(true);
+  const [cQuickBidPlatformFee, setCQuickBidPlatformFee] = useState(false);
+  const [cQuickBidDistCharge, setCQuickBidDistCharge] = useState(false);
 
   // Slot rules state
   const [slotCityId, setSlotCityId] = useState('');
@@ -294,6 +296,8 @@ export function CitiesPage() {
     setCGstEnabled(true);
     setCTaxPct('18');
     setCDistEnabled(true);
+    setCQuickBidPlatformFee(false);
+    setCQuickBidDistCharge(false);
     setCityModalOpen(true);
   };
 
@@ -304,6 +308,8 @@ export function CitiesPage() {
       gstEnabled?: boolean;
       taxPercent?: number;
       distanceChargeEnabled?: boolean;
+      quickBidPlatformFeeEnabled?: boolean;
+      quickBidDistanceChargeEnabled?: boolean;
     };
     setEditingCity(city);
     setCName(city.name);
@@ -320,6 +326,8 @@ export function CitiesPage() {
     setCGstEnabled(cAny.gstEnabled ?? true);
     setCTaxPct(String(cAny.taxPercent ?? 18));
     setCDistEnabled(cAny.distanceChargeEnabled ?? true);
+    setCQuickBidPlatformFee(cAny.quickBidPlatformFeeEnabled ?? false);
+    setCQuickBidDistCharge(cAny.quickBidDistanceChargeEnabled ?? false);
     setCityModalOpen(true);
   };
 
@@ -349,6 +357,8 @@ export function CitiesPage() {
         gstEnabled: cGstEnabled,
         taxPercent: Number(cTaxPct) || 0,
         distanceChargeEnabled: cDistEnabled,
+        quickBidPlatformFeeEnabled: cQuickBidPlatformFee,
+        quickBidDistanceChargeEnabled: cQuickBidDistCharge,
       };
       if (editingCity) {
         return adminHttpClient.patch(`/admin/cities/${editingCity.id}`, payload);
@@ -1304,6 +1314,24 @@ export function CitiesPage() {
                         {cDistEnabled ? 'Per-KM distance fee active' : 'Distance fee waived (₹0)'}
                       </p>
                     </div>
+                  </div>
+                  <div className="sm:col-span-2 grid gap-3 rounded-xl border border-[#DCE6E2] bg-[#F8FAFC] p-3 sm:grid-cols-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                      <input
+                        type="checkbox"
+                        checked={cQuickBidPlatformFee}
+                        onChange={(e) => setCQuickBidPlatformFee(e.target.checked)}
+                      />
+                      Quick Bid: Apply Platform Fee ({cPlatformFeePct || 0}%)
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                      <input
+                        type="checkbox"
+                        checked={cQuickBidDistCharge}
+                        onChange={(e) => setCQuickBidDistCharge(e.target.checked)}
+                      />
+                      Quick Bid: Apply Distance Charge
+                    </label>
                   </div>
                 </div>
               </div>

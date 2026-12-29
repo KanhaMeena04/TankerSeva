@@ -20,6 +20,8 @@ export interface ICity extends Document {
   platformFeeEnabled: boolean;
   gstEnabled: boolean;
   distanceChargeEnabled: boolean;
+  quickBidPlatformFeeEnabled: boolean;
+  quickBidDistanceChargeEnabled: boolean;
   enabledWaterCategories: ItemWaterCategory[];
   enabledCapacitiesLiters: number[];
   isDeleted: boolean;
@@ -47,6 +49,8 @@ const citySchema = new Schema<ICity>(
     platformFeeEnabled: { type: Boolean, default: true },
     gstEnabled: { type: Boolean, default: true },
     distanceChargeEnabled: { type: Boolean, default: true },
+    quickBidPlatformFeeEnabled: { type: Boolean, default: false },
+    quickBidDistanceChargeEnabled: { type: Boolean, default: false },
     enabledWaterCategories: {
       type: [String],
       enum: Object.values(ITEM_WATER_CATEGORIES),

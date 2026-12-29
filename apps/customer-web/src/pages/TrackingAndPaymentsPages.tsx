@@ -17,6 +17,7 @@ export function LiveTrackingPage() {
     queryKey: ['booking-tracking', id],
     queryFn: () => api.bookings.getTracking(id!),
     enabled: Boolean(id),
+    refetchInterval: 10000,
   });
 
   useEffect(() => {
@@ -75,14 +76,36 @@ export function LiveTrackingPage() {
                 </div>
 
                 {point ? (
-                  <div className="rounded-xl bg-[#E5D2A4]/60 p-4 text-xs space-y-1">
-                    <div className="font-semibold text-[#0F2752]">
-                      Last Known GPS Coordinates: {point.location.coordinates[1].toFixed(5)},{' '}
-                      {point.location.coordinates[0].toFixed(5)}
+                  <div className="space-y-3">
+                    <div className="overflow-hidden rounded-xl border border-[#E5D2A4] shadow-sm">
+                      <iframe
+                        title={`Live Tanker Map ${entry.item.id}`}
+                        src={`https://maps.google.com/maps?q=${point.location.coordinates[1]},${point.location.coordinates[0]}&z=15&output=embed`}
+                        className="h-64 w-full border-0"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
                     </div>
-                    <div className="text-slate-600">
-                      Speed: {point.speedKmh ?? 0} km/h · ETA: {point.etaMinutes ?? 'Calculating'} mins · Updated:{' '}
-                      {new Date(point.recordedAt).toLocaleTimeString()}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#E5D2A4]/60 p-4 text-xs">
+                      <div className="space-y-1">
+                        <div className="font-semibold text-[#0F2752]">
+                          Live GPS: {point.location.coordinates[1].toFixed(5)},{' '}
+                          {point.location.coordinates[0].toFixed(5)}
+                        </div>
+                        <div className="text-slate-600">
+                          Speed: {point.speedKmh ?? 0} km/h · ETA: {point.etaMinutes ?? 'Calculating'} mins · Updated:{' '}
+                          {new Date(point.recordedAt).toLocaleTimeString()}
+                        </div>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${point.location.coordinates[1]},${point.location.coordinates[0]}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2752] px-3 py-2 text-xs font-bold text-white hover:opacity-90"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        Open in Google Maps
+                      </a>
                     </div>
                   </div>
                 ) : (

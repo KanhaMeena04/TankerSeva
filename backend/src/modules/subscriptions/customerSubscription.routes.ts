@@ -16,7 +16,9 @@ import {
   type AuthenticatedRequest,
 } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
-import { NotFoundError } from '../../utils/errors.js';
+import { getIntegrationConfig } from '../admin/settings.service.js';
+import { UserModel } from '../users/user.model.js';
+import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/response.js';
 import {
   CustomerSubscriptionModel,
@@ -111,7 +113,7 @@ customerSubscriptionRouter.post(
   }
 );
 
-// Customer: subscribe to a plan
+// Customer: subscribe to a free plan (paid plans must use Cashfree endpoints below)
 customerSubscriptionRouter.post(
   '/customer-subscribe',
   authenticate,
@@ -121,6 +123,9 @@ customerSubscriptionRouter.post(
     try {
       const plan = await CustomerSubscriptionPlanModel.findOne({ _id: req.body.planId, isActive: true });
       if (!plan) throw new NotFoundError('CustomerSubscriptionPlan');
+      if ((plan.priceMinor ?? 0) > 0) {
+        throw new BadRequestError('Paid subscription plans require Cashfree payment verification.');
+      }
 
       await CustomerSubscriptionModel.updateMany(
         { customerId: req.actor!.userId, status: 'ACTIVE' },
@@ -148,6 +153,144 @@ customerSubscriptionRouter.post(
         res,
         { subscription: { ...subscription.toObject(), id: String(subscription._id) } },
         'Subscribed to customer plan',
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Customer: Create Cashfree Payment Order for Paid Subscription Plan
+customerSubscriptionRouter.post(
+  '/customer-create-payment-order',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  validateBody(z.object({ planId: z.string(), autoRenew: z.boolean().default(true) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const plan = await CustomerSubscriptionPlanModel.findOne({ _id: req.body.planId, isActive: true });
+      if (!plan) throw new NotFoundError('CustomerSubscriptionPlan');
+      if ((plan.priceMinor ?? 0) <= 0) {
+        throw new BadRequestError('Free plans do not require payment.');
+      }
+
+      const cfg = await getIntegrationConfig();
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree gateway credentials are not configured.');
+      }
+
+      const user = await UserModel.findById(req.actor!.userId).select('name mobile email').lean();
+      const orderId = `CSUB_${String(req.actor!.userId).slice(-6)}_${Date.now()}`;
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? 'https://sandbox.cashfree.com/pg/orders'
+          : 'https://api.cashfree.com/pg/orders';
+
+      const cfRes = await fetch(cfBase, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+        },
+        body: JSON.stringify({
+          order_id: orderId,
+          order_amount: Number((plan.priceMinor / 100).toFixed(2)),
+          order_currency: 'INR',
+          customer_details: {
+            customer_id: String(req.actor!.userId),
+            customer_name: user?.name || 'Customer',
+            customer_email: user?.email || 'customer@tankerseva.in',
+            customer_phone: (user?.mobile || '+919999999999').replace(/^\+91/, ''),
+          },
+          order_note: `Customer Subscription: ${plan.name}`,
+        }),
+      });
+
+      if (!cfRes.ok) {
+        const errText = await cfRes.text();
+        throw new BadRequestError(`Cashfree error (${cfRes.status}): ${errText}`);
+      }
+      const cfData = (await cfRes.json()) as { payment_session_id?: string };
+      if (!cfData.payment_session_id) {
+        throw new BadRequestError('Cashfree did not return a payment session ID.');
+      }
+
+      sendSuccess(res, {
+        orderId,
+        paymentSessionId: cfData.payment_session_id,
+        cashfreeEnv: cfg.cashfreeEnv,
+        amountMinor: plan.priceMinor,
+        planId: String(plan._id),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Customer: Verify Cashfree Payment & Activate Paid Subscription
+customerSubscriptionRouter.post(
+  '/customer-verify-payment',
+  authenticate,
+  requireRoles(USER_ROLES.CUSTOMER),
+  validateBody(z.object({ orderId: z.string().min(4), planId: z.string(), autoRenew: z.boolean().default(true) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const plan = await CustomerSubscriptionPlanModel.findOne({ _id: req.body.planId, isActive: true });
+      if (!plan) throw new NotFoundError('CustomerSubscriptionPlan');
+
+      const cfg = await getIntegrationConfig();
+      if (!cfg.cashfreeAppId || !cfg.cashfreeSecretKey) {
+        throw new BadRequestError('Cashfree credentials missing.');
+      }
+
+      const cfBase =
+        cfg.cashfreeEnv === 'sandbox'
+          ? `https://sandbox.cashfree.com/pg/orders/${encodeURIComponent(req.body.orderId)}`
+          : `https://api.cashfree.com/pg/orders/${encodeURIComponent(req.body.orderId)}`;
+
+      const cfRes = await fetch(cfBase, {
+        headers: {
+          'x-client-id': cfg.cashfreeAppId,
+          'x-client-secret': cfg.cashfreeSecretKey,
+          'x-api-version': '2023-08-01',
+        },
+      });
+      if (!cfRes.ok) throw new BadRequestError('Could not verify Cashfree subscription order');
+      const cfData = (await cfRes.json()) as { order_status?: string };
+      if (cfData.order_status !== 'PAID') {
+        throw new BadRequestError(`Payment not completed yet (status: ${cfData.order_status || 'PENDING'}).`);
+      }
+
+      await CustomerSubscriptionModel.updateMany(
+        { customerId: req.actor!.userId, status: 'ACTIVE' },
+        { $set: { status: 'CANCELLED' } }
+      );
+
+      const startsAt = new Date();
+      const expiresAt = new Date(startsAt.getTime() + plan.durationDays * 86400 * 1000);
+      const subscription = await CustomerSubscriptionModel.create({
+        customerId: req.actor!.userId,
+        planId: plan._id,
+        planSnapshotName: plan.name,
+        tier: plan.tier,
+        status: 'ACTIVE',
+        startsAt,
+        expiresAt,
+        deliveryDiscountPercent: plan.deliveryDiscountPercent,
+        platformFeeDiscountPercent: plan.platformFeeDiscountPercent,
+        priorityLevel: plan.priorityLevel,
+        allowRecurringSchedules: plan.allowRecurringSchedules,
+        autoRenew: req.body.autoRenew,
+      });
+
+      sendSuccess(
+        res,
+        { subscription: { ...subscription.toObject(), id: String(subscription._id) } },
+        'Payment verified & subscription activated!',
         201
       );
     } catch (err) {
