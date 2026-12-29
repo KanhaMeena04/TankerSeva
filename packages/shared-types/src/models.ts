@@ -179,6 +179,8 @@ export interface PublicPricingCatalogDTO {
     serviceHoursLabel: string;
     supportPhone: string;
     whatsappNumber: string;
+    urgentDispatchEnabled?: boolean;
+    urgentDispatchFeeMinor?: MinorCurrencyAmount;
   };
 }
 

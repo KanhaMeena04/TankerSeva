@@ -469,10 +469,16 @@ export function BookingPage() {
                   </div>
                 </div>
 
+                {((catalog?.feesSummary as { urgentDispatchEnabled?: boolean } | undefined)?.urgentDispatchEnabled ?? true) && (
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3">
                   <div>
                     <div className="text-xs font-extrabold text-rose-900">
-                      Urgent / Priority Dispatch (+₹150)
+                      Urgent / Priority Dispatch (+₹
+                      {Math.round(
+                        ((catalog?.feesSummary as { urgentDispatchFeeMinor?: number } | undefined)
+                          ?.urgentDispatchFeeMinor ?? 15000) / 100
+                      )}
+                      )
                     </div>
                     <div className="text-[11px] text-rose-700">
                       SOS priority allocation for Hospitals, Weddings &amp; Urgent needs
@@ -485,6 +491,7 @@ export function BookingPage() {
                     className="h-4 w-4 accent-rose-600"
                   />
                 </label>
+                )}
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>

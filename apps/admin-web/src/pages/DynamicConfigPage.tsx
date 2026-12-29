@@ -19,6 +19,13 @@ export function DynamicConfigPage() {
     billingModel: 'PERCENT_COMMISSION',
     defaultCommissionPercent: '10',
     defaultFixedFeeMinor: '0',
+    driverOnTimeBonusEnabled: true,
+    driverOnTimeBonusInr: '25',
+    urgentDispatchEnabled: true,
+    urgentDispatchFeeInr: '150',
+    backhaulEnabled: true,
+    backhaulRadiusKm: '3',
+    priorityEarlyAccessSeconds: '30',
   });
 
   useEffect(() => {
@@ -27,6 +34,13 @@ export function DynamicConfigPage() {
         billingModel: String(policy.billingModel ?? 'PERCENT_COMMISSION'),
         defaultCommissionPercent: String(policy.defaultCommissionPercent ?? 10),
         defaultFixedFeeMinor: String(policy.defaultFixedFeeMinor ?? 0),
+        driverOnTimeBonusEnabled: policy.driverOnTimeBonusEnabled !== false,
+        driverOnTimeBonusInr: String(Math.round(Number(policy.driverOnTimeBonusMinor ?? 2500) / 100)),
+        urgentDispatchEnabled: policy.urgentDispatchEnabled !== false,
+        urgentDispatchFeeInr: String(Math.round(Number(policy.urgentDispatchFeeMinor ?? 15000) / 100)),
+        backhaulEnabled: policy.backhaulEnabled !== false,
+        backhaulRadiusKm: String(policy.backhaulRadiusKm ?? 3),
+        priorityEarlyAccessSeconds: String(policy.priorityEarlyAccessSeconds ?? 30),
       });
     }
   }, [policy]);
@@ -208,16 +222,102 @@ export function DynamicConfigPage() {
                 />
               </div>
             </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+              <label className="flex items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={policyForm.driverOnTimeBonusEnabled}
+                  onChange={(e) =>
+                    setPolicyForm({ ...policyForm, driverOnTimeBonusEnabled: e.target.checked })
+                  }
+                />
+                Driver On-Time Bonus
+              </label>
+              <input
+                type="number"
+                disabled={!policyForm.driverOnTimeBonusEnabled}
+                placeholder="Bonus ₹ (e.g. 25)"
+                className="w-full rounded-xl px-3 py-2"
+                value={policyForm.driverOnTimeBonusInr}
+                onChange={(e) =>
+                  setPolicyForm({ ...policyForm, driverOnTimeBonusInr: e.target.value })
+                }
+              />
+
+              <label className="flex items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={policyForm.urgentDispatchEnabled}
+                  onChange={(e) =>
+                    setPolicyForm({ ...policyForm, urgentDispatchEnabled: e.target.checked })
+                  }
+                />
+                SOS Urgent Dispatch Fee
+              </label>
+              <input
+                type="number"
+                disabled={!policyForm.urgentDispatchEnabled}
+                placeholder="Urgent Fee ₹ (e.g. 150)"
+                className="w-full rounded-xl px-3 py-2"
+                value={policyForm.urgentDispatchFeeInr}
+                onChange={(e) =>
+                  setPolicyForm({ ...policyForm, urgentDispatchFeeInr: e.target.value })
+                }
+              />
+
+              <label className="flex items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={policyForm.backhaulEnabled}
+                  onChange={(e) =>
+                    setPolicyForm({ ...policyForm, backhaulEnabled: e.target.checked })
+                  }
+                />
+                Backhaul Match Radius (km)
+              </label>
+              <input
+                type="number"
+                disabled={!policyForm.backhaulEnabled}
+                placeholder="Radius km (e.g. 3)"
+                className="w-full rounded-xl px-3 py-2"
+                value={policyForm.backhaulRadiusKm}
+                onChange={(e) =>
+                  setPolicyForm({ ...policyForm, backhaulRadiusKm: e.target.value })
+                }
+              />
+
+              <div className="flex items-center font-semibold text-slate-700">
+                Subscription Early-Access (sec)
+              </div>
+              <input
+                type="number"
+                placeholder="Seconds (0 = off)"
+                className="w-full rounded-xl px-3 py-2"
+                value={policyForm.priorityEarlyAccessSeconds}
+                onChange={(e) =>
+                  setPolicyForm({ ...policyForm, priorityEarlyAccessSeconds: e.target.value })
+                }
+              />
+            </div>
+
             <button
               type="button"
               disabled={updatePolicy.isPending}
-              onClick={() =>
+              onClick={() => {
                 updatePolicy.mutate({
                   billingModel: policyForm.billingModel,
                   defaultCommissionPercent: Number(policyForm.defaultCommissionPercent),
                   defaultFixedFeeMinor: Number(policyForm.defaultFixedFeeMinor),
-                })
-              }
+                  driverOnTimeBonusEnabled: policyForm.driverOnTimeBonusEnabled,
+                  driverOnTimeBonusMinor: Math.max(0, Math.round(Number(policyForm.driverOnTimeBonusInr || 0) * 100)),
+                  urgentDispatchEnabled: policyForm.urgentDispatchEnabled,
+                  urgentDispatchFeeMinor: Math.max(0, Math.round(Number(policyForm.urgentDispatchFeeInr || 0) * 100)),
+                  backhaulEnabled: policyForm.backhaulEnabled,
+                  backhaulRadiusKm: Math.max(0.5, Number(policyForm.backhaulRadiusKm || 3)),
+                  priorityEarlyAccessSeconds: Math.max(0, Math.round(Number(policyForm.priorityEarlyAccessSeconds || 0))),
+                });
+                showToast('Commercial Policy & Dynamic Rules saved!');
+              }}
               className="rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#053E2F]"
             >
               {updatePolicy.isPending ? 'Saving...' : 'Save Commercial Policy'}

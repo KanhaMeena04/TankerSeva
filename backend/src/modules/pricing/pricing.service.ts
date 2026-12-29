@@ -19,6 +19,7 @@ import { CityModel, type ICity } from '../cities/city.model.js';
 import { CouponModel } from '../coupons/coupon.model.js';
 import { ScheduledSlotConfigModel } from '../scheduling/slotConfig.model.js';
 import { ServiceZoneModel } from '../zones/serviceZone.model.js';
+import { CommercialPolicyModel } from './commercialPolicy.model.js';
 import { PricingRuleModel, type IPricingRule } from './pricingRule.model.js';
 
 export interface QuoteItemInput {
@@ -423,7 +424,10 @@ export async function calculateBookingQuote(params: {
   }
 
   if (params.isUrgent && itemBreakdowns.length > 0) {
-    itemBreakdowns[0].breakdown.otherChargesMinor += 15000;
+    const policy = await CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean();
+    if (policy?.urgentDispatchEnabled !== false) {
+      itemBreakdowns[0].breakdown.otherChargesMinor += policy?.urgentDispatchFeeMinor ?? 15000;
+    }
   }
 
   // Apply coupon across items proportionally if provided
@@ -615,7 +619,7 @@ export async function getPublicTankerCatalog(params: {
           ? `${Number((rule.capacityLiters / 1000).toFixed(1))} KL`
           : `${rule.capacityLiters} L`;
 
-      return {
+  return {
         id: String(rule._id),
         cityId: String(rule.cityId),
         zoneId: rule.zoneId ? String(rule.zoneId) : undefined,
@@ -652,6 +656,8 @@ export async function getPublicTankerCatalog(params: {
       };
     });
 
+  const commercialPolicy = await CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean();
+
   return {
     city: {
       id: String(cityDoc._id),
@@ -681,6 +687,8 @@ export async function getPublicTankerCatalog(params: {
       peakHourDefaultChargeMinor: config.peakHourDefaultChargeMinor,
       peakHoursLabel: config.peakHoursLabel,
       serviceHoursLabel: config.serviceHoursLabel,
+      urgentDispatchEnabled: commercialPolicy?.urgentDispatchEnabled ?? true,
+      urgentDispatchFeeMinor: commercialPolicy?.urgentDispatchFeeMinor ?? 15000,
       supportPhone: config.supportPhone,
       whatsappNumber: config.whatsappNumber,
     },

@@ -9,6 +9,13 @@ export interface ICommercialPolicy extends Document {
   billingModel: CommissionBillingModel;
   defaultCommissionPercent: number;
   defaultFixedFeeMinor: number;
+  driverOnTimeBonusEnabled: boolean;
+  driverOnTimeBonusMinor: number;
+  urgentDispatchEnabled: boolean;
+  urgentDispatchFeeMinor: number;
+  backhaulEnabled: boolean;
+  backhaulRadiusKm: number;
+  priorityEarlyAccessSeconds: number;
   updatedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +31,13 @@ const commercialPolicySchema = new Schema<ICommercialPolicy>(
     },
     defaultCommissionPercent: { type: Number, default: 10, min: 0, max: 50 },
     defaultFixedFeeMinor: { type: Number, default: 0, min: 0 },
+    driverOnTimeBonusEnabled: { type: Boolean, default: true },
+    driverOnTimeBonusMinor: { type: Number, default: 2500, min: 0 },
+    urgentDispatchEnabled: { type: Boolean, default: true },
+    urgentDispatchFeeMinor: { type: Number, default: 15000, min: 0 },
+    backhaulEnabled: { type: Boolean, default: true },
+    backhaulRadiusKm: { type: Number, default: 3, min: 0.5, max: 25 },
+    priorityEarlyAccessSeconds: { type: Number, default: 30, min: 0, max: 300 },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true, collection: 'commercial_policies' }

@@ -20,6 +20,7 @@ import { dispatchNotification } from '../notifications/notification.service.js';
 import { recordDirectSupplierCollection } from '../payments/payment.service.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { DriverModel } from '../drivers/driver.model.js';
+import { CommercialPolicyModel } from '../pricing/commercialPolicy.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
 import { settleItemToSupplierWallet } from '../wallets/wallet.service.js';
 import { DeliveryProofModel } from './deliveryProof.model.js';
@@ -297,6 +298,9 @@ export async function verifyDeliveryOtpAndComplete(params: {
   }
 
   if (item.assignedDriverId) {
+    const policy = await CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean();
+    const bonusEnabled = policy?.driverOnTimeBonusEnabled ?? true;
+    const bonusMinor = bonusEnabled ? (policy?.driverOnTimeBonusMinor ?? 2500) : 0;
     const etaLimitMs = ((item.estimatedArrivalMinutes ?? 45) + 5) * 60 * 1000;
     const refStart = item.tripStartedAt ?? item.createdAt;
     const elapsedMs = Date.now() - new Date(refStart).getTime();
@@ -306,7 +310,12 @@ export async function verifyDeliveryOtpAndComplete(params: {
       {
         $inc: {
           totalDeliveriesCompleted: 1,
-          ...(isOnTime ? { onTimeDeliveries: 1, onTimeBonusMinor: 2500 } : {}),
+          ...(isOnTime
+            ? {
+                onTimeDeliveries: 1,
+                ...(bonusMinor > 0 ? { onTimeBonusMinor: bonusMinor } : {}),
+              }
+            : {}),
         },
       }
     );

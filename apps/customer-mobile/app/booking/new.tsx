@@ -949,7 +949,8 @@ export default function NewMobileBookingScreen() {
             )}
           </View>
 
-          {/* SOS / Emergency Priority Dispatch Toggle */}
+          {/* SOS / Emergency Priority Dispatch Toggle (Dynamic from Admin Commercial Policy) */}
+          {((catalog?.feesSummary as { urgentDispatchEnabled?: boolean } | undefined)?.urgentDispatchEnabled ?? true) && (
           <Pressable
             onPress={() => setIsUrgent((v) => !v)}
             style={{
@@ -973,7 +974,12 @@ export default function NewMobileBookingScreen() {
               />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 12.5, fontWeight: '800', color: isUrgent ? '#991B1B' : '#0F172A' }}>
-                  Urgent / Priority Dispatch (+₹150)
+                  Urgent / Priority Dispatch (+₹
+                  {Math.round(
+                    ((catalog?.feesSummary as { urgentDispatchFeeMinor?: number } | undefined)
+                      ?.urgentDispatchFeeMinor ?? 15000) / 100
+                  )}
+                  )
                 </Text>
                 <Text style={{ fontSize: 11, color: '#64748B' }}>
                   SOS priority tanker allocation for Hospitals, Events &amp; Urgent needs
@@ -995,6 +1001,7 @@ export default function NewMobileBookingScreen() {
               {isUrgent && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
             </View>
           </Pressable>
+          )}
         </View>
 
         {/* 3. City Dropdown & Delivery Time Dropdown */}

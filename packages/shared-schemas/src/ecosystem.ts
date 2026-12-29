@@ -226,4 +226,11 @@ export const commercialPolicyUpdateSchema = z.object({
   ]),
   defaultCommissionPercent: z.number().min(0).max(50).optional(),
   defaultFixedFeeMinor: z.number().int().min(0).optional(),
+  driverOnTimeBonusEnabled: z.boolean().optional(),
+  driverOnTimeBonusMinor: z.number().int().min(0).max(100000).optional(),
+  urgentDispatchEnabled: z.boolean().optional(),
+  urgentDispatchFeeMinor: z.number().int().min(0).max(200000).optional(),
+  backhaulEnabled: z.boolean().optional(),
+  backhaulRadiusKm: z.number().min(0.5).max(25).optional(),
+  priorityEarlyAccessSeconds: z.number().int().min(0).max(300).optional(),
 });

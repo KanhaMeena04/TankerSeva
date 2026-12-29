@@ -25,6 +25,7 @@ import { dispatchNotification } from '../notifications/notification.service.js';
 import { SupplierSubscriptionModel } from '../subscriptions/supplierSubscription.model.js';
 import { SupplierProfileModel } from '../suppliers/supplierProfile.model.js';
 import { TankerModel } from '../tankers/tanker.model.js';
+import { CommercialPolicyModel } from '../pricing/commercialPolicy.model.js';
 import { BookingAssignmentModel } from './bookingAssignment.model.js';
 
 export const ACTIVE_DRIVER_ITEM_STATUSES = [
@@ -99,7 +100,7 @@ export async function findEligibleSupplierCandidates(
   const supplierIds = eligibleSuppliers.map((s) => s._id);
   const now = new Date();
 
-  const [availableTankers, activeSubs, busyDriverIds, arrivingItems] = await Promise.all([
+  const [availableTankers, activeSubs, busyDriverIds, arrivingItems, globalPolicy] = await Promise.all([
     TankerModel.find({
       supplierId: { $in: supplierIds },
       cityId: item.cityId,
@@ -134,6 +135,7 @@ export async function findEligibleSupplierCandidates(
     })
       .populate('bookingId', 'deliveryAddress.location')
       .lean(),
+    CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean(),
   ]);
 
   const busyDriverSet = new Set(busyDriverIds.map((id) => String(id)));
@@ -156,13 +158,17 @@ export async function findEligibleSupplierCandidates(
 
   const deliveryCoords = booking.deliveryAddress.location.coordinates as [number, number];
   const backhaulSuppliers = new Set<string>();
-  for (const arrItem of arrivingItems) {
-    const arrBooking = arrItem.bookingId as unknown as {
-      deliveryAddress?: { location?: { coordinates?: [number, number] } };
-    } | null;
-    const arrCoords = arrBooking?.deliveryAddress?.location?.coordinates;
-    if (arrCoords && calculateDistanceKm(arrCoords, deliveryCoords) <= 3) {
-      if (arrItem.assignedSupplierId) backhaulSuppliers.add(String(arrItem.assignedSupplierId));
+  const backhaulEnabled = globalPolicy?.backhaulEnabled ?? true;
+  const backhaulRadiusKm = globalPolicy?.backhaulRadiusKm ?? 3;
+  if (backhaulEnabled) {
+    for (const arrItem of arrivingItems) {
+      const arrBooking = arrItem.bookingId as unknown as {
+        deliveryAddress?: { location?: { coordinates?: [number, number] } };
+      } | null;
+      const arrCoords = arrBooking?.deliveryAddress?.location?.coordinates;
+      if (arrCoords && calculateDistanceKm(arrCoords, deliveryCoords) <= backhaulRadiusKm) {
+        if (arrItem.assignedSupplierId) backhaulSuppliers.add(String(arrItem.assignedSupplierId));
+      }
     }
   }
   const candidates: RankedSupplierCandidate[] = [];
@@ -211,8 +217,9 @@ export async function findEligibleSupplierCandidates(
   }
 
   const sorted = candidates.sort((a, b) => b.score - a.score);
+  const earlyAccessMs = (globalPolicy?.priorityEarlyAccessSeconds ?? 30) * 1000;
   const itemAgeMs = Date.now() - new Date(item.createdAt).getTime();
-  if (itemAgeMs < 30_000) {
+  if (earlyAccessMs > 0 && itemAgeMs < earlyAccessMs) {
     const priorityOnly = sorted.filter((c) => (subBoostBySupplier.get(c.supplierId) ?? 0) > 0);
     if (priorityOnly.length > 0) return priorityOnly;
   }
