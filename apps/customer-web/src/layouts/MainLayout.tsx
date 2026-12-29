@@ -246,7 +246,7 @@ export function MainLayout() {
       </a>
 
       {/* Footer */}
-      <footer className="border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
+      <footer className="relative z-10 border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
           <div>
             <div className="flex items-center">
@@ -345,7 +345,7 @@ export function MainLayout() {
         </div>
 
         <div className="bg-[#0F2752] py-4 text-center text-xs text-white/90">
-          © {new Date().getFullYear()} TankerSeva Marketplace. Supported &amp; Powered by 4Oclock Technologies.
+          © {new Date().getFullYear()} TankerSeva. Supported &amp; Powered by 4Oclock Technologies.
         </div>
       </footer>
     </div>

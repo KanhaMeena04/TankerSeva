@@ -739,20 +739,21 @@ export function SocietiesPage() {
   });
 
   return (
-    <div className="bg-[#F6E9C8] pb-16">
-      <section className="relative overflow-hidden border-b border-[#E5D2A4] bg-[#F6E9C8] pb-10 pt-10 sm:pt-14">
-        {/* Full-section Muted Looping Background Video with Blur & Warm Sandal Overlay */}
+    <div className="relative min-h-screen bg-[#F6E9C8] pb-16">
+      {/* Full-page Muted Looping Background Video (Hero to Footer) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <video
           src="/gemini_generated_video_560d70eb.mp4"
           autoPlay
           muted
           loop
           playsInline
-          className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-[3px]"
+          className="h-full w-full scale-105 object-cover blur-[1.5px]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6E9C8]/95 via-[#F6E9C8]/80 to-[#F6E9C8]/55" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F6E9C8] to-transparent" />
+        <div className="absolute inset-0 bg-[#F6E9C8]/65" />
+      </div>
 
+      <section className="relative z-10 border-b border-[#E5D2A4]/70 pb-10 pt-10 sm:pt-14">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F2752]/20 bg-[#EFE0B8] px-3.5 py-1.5 text-xs font-bold text-[#0F2752]">
@@ -809,7 +810,7 @@ export function SocietiesPage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="relative z-10 mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Admin Approval Policy Notice */}
         {program && (
           <div className="overflow-hidden rounded-3xl border border-[#E5D2A4] bg-[#F6E9C8] p-6 shadow-sm sm:p-8">

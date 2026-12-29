@@ -289,17 +289,21 @@ export function BookingPage() {
   const supportPhone = rawPhone.includes('1800-102-8265') ? '+91 6264601696' : rawPhone;
 
   return (
-    <div className="bg-[#F6E9C8] pb-16">
-      <section className="relative overflow-hidden border-b border-[#E5D2A4] bg-[#F6E9C8] py-8 sm:py-10">
+    <div className="relative min-h-screen bg-[#F6E9C8] pb-16">
+      {/* Full-page Muted Looping Background Video (Hero to Footer) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <video
           src="/gemini_generated_video_75efb7d5.mp4"
           autoPlay
           muted
           loop
           playsInline
-          className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-[3px]"
+          className="h-full w-full scale-105 object-cover blur-[1.5px]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6E9C8]/95 via-[#F6E9C8]/80 to-[#F6E9C8]/55" />
+        <div className="absolute inset-0 bg-[#F6E9C8]/65" />
+      </div>
+
+      <section className="relative z-10 border-b border-[#E5D2A4]/70 py-8 sm:py-10">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-xs font-medium text-slate-500">
             <Link to="/" className="hover:text-[#0F2752]">
@@ -351,7 +355,7 @@ export function BookingPage() {
         </div>
       </section>
 
-      <div className="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Left Form */}
           <div className="space-y-6 lg:col-span-8">

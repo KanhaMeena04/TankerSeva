@@ -55,8 +55,19 @@ export function LoginPage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-md px-4 py-16">
-      <div className="w-full rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-8 shadow-sm">
+    <div className="relative flex min-h-[calc(100vh-140px)] items-center justify-center overflow-hidden bg-[#F6E9C8] px-4 py-16">
+      {/* Full-page Muted Looping Background Video */}
+      <video
+        src="/gemini_generated_video_75efb7d5.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-[1.5px]"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-[#F6E9C8]/60" />
+
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7]/95 via-[#FDF5DC]/95 to-[#F7E8BE]/95 p-8 shadow-lg backdrop-blur-sm">
         <h1 className="text-2xl font-bold text-[#0F2752]">Customer Login / Sign Up</h1>
         <p className="mt-1 text-sm text-slate-600">
           Access instant bookings, live GPS tracking & payment receipts.
