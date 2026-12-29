@@ -26,44 +26,44 @@ export function CustomerSubscriptionsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
       <div>
-        <h1 className="text-3xl font-bold text-[#123456]">Water Subscription Plans</h1>
+        <h1 className="text-3xl font-bold text-[#0F2752]">Water Subscription Plans</h1>
         <p className="mt-1 text-sm text-[#64748B]">
           Save on delivery charges, unlock priority dispatch, and automate recurring tanker deliveries.
         </p>
       </div>
 
       {mySub && (
-        <div className="flex items-center justify-between rounded-2xl border border-[#123456]/30 bg-[#FBF5DE] p-5">
+        <div className="flex items-center justify-between rounded-2xl border border-[#0F2752]/30 bg-[#EFE0B8] p-5">
           <div className="flex items-center gap-3">
-            <Crown className="h-6 w-6 text-[#123456]" />
+            <Crown className="h-6 w-6 text-[#0F2752]" />
             <div>
-              <p className="font-bold text-[#123456]">Active Plan: {String(mySub.planSnapshotName)}</p>
+              <p className="font-bold text-[#0F2752]">Active Plan: {String(mySub.planSnapshotName)}</p>
               <p className="text-xs text-[#64748B]">
                 Delivery Discount: {String(mySub.deliveryDiscountPercent)}% • Expires:{' '}
                 {new Date(String(mySub.expiresAt)).toLocaleDateString()}
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-[#123456] px-3 py-1 text-xs font-bold text-white">ACTIVE</span>
+          <span className="rounded-full bg-[#0F2752] px-3 py-1 text-xs font-bold text-white">ACTIVE</span>
         </div>
       )}
 
       <div className="grid gap-6 md:grid-cols-3">
         {plans.map((p) => (
-          <div key={String(p.id)} className="flex flex-col justify-between rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
+          <div key={String(p.id)} className="flex flex-col justify-between rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
             <div>
-              <span className="rounded-full bg-[#F5F7FA] px-3 py-1 text-xs font-bold text-[#123456]">
+              <span className="rounded-full bg-[#F6E9C8] px-3 py-1 text-xs font-bold text-[#0F2752]">
                 {String(p.tier)}
               </span>
-              <h2 className="mt-3 text-xl font-bold text-[#123456]">{String(p.name)}</h2>
-              <p className="mt-1 text-2xl font-extrabold text-[#123456]">
+              <h2 className="mt-3 text-xl font-bold text-[#0F2752]">{String(p.name)}</h2>
+              <p className="mt-1 text-2xl font-extrabold text-[#0F2752]">
                 {Number(p.priceMinor) === 0 ? 'Free' : `₹${(Number(p.priceMinor) / 100).toLocaleString('en-IN')}`}
                 <span className="text-xs font-normal text-[#64748B]"> / {String(p.durationDays)} days</span>
               </p>
               <ul className="mt-4 space-y-2 text-sm text-[#64748B]">
                 {((p.benefits as string[]) ?? []).map((b, idx) => (
                   <li key={idx} className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-[#123456]" />
+                    <CheckCircle2 className="h-4 w-4 text-[#0F2752]" />
                     <span>{b}</span>
                   </li>
                 ))}
@@ -72,7 +72,7 @@ export function CustomerSubscriptionsPage() {
             <button
               disabled={subscribeMutation.isPending}
               onClick={() => subscribeMutation.mutate(String(p.id))}
-              className="mt-6 w-full rounded-xl bg-[#123456] py-2.5 text-sm font-bold text-white hover:opacity-90"
+              className="mt-6 w-full rounded-xl bg-[#0F2752] py-2.5 text-sm font-bold text-white hover:opacity-90"
             >
               Choose {String(p.name)}
             </button>
@@ -80,24 +80,24 @@ export function CustomerSubscriptionsPage() {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <CalendarClock className="h-5 w-5 text-[#123456]" />
-          <h2 className="text-lg font-bold text-[#123456]">My Recurring Schedules ({schedules.length})</h2>
+          <CalendarClock className="h-5 w-5 text-[#0F2752]" />
+          <h2 className="text-lg font-bold text-[#0F2752]">My Recurring Schedules ({schedules.length})</h2>
         </div>
         {schedules.length === 0 ? (
           <p className="text-sm text-[#64748B]">No recurring schedules configured yet.</p>
         ) : (
           <div className="space-y-3">
             {schedules.map((s) => (
-              <div key={String(s.id)} className="flex items-center justify-between rounded-xl border border-[#E5DDA9] p-4">
+              <div key={String(s.id)} className="flex items-center justify-between rounded-xl border border-[#E5D2A4] p-4">
                 <div>
-                  <p className="font-semibold text-[#123456]">
+                  <p className="font-semibold text-[#0F2752]">
                     {String(s.capacityLiters)} L ({String(s.variant)}) • {String(s.frequency)}
                   </p>
                   <p className="text-xs text-[#64748B]">Slot: {String(s.preferredTimeSlot)}</p>
                 </div>
-                <span className="rounded-full bg-[#FBF5DE] px-3 py-1 text-xs font-semibold text-[#123456]">
+                <span className="rounded-full bg-[#EFE0B8] px-3 py-1 text-xs font-semibold text-[#0F2752]">
                   {String(s.status)}
                 </span>
               </div>
@@ -159,7 +159,7 @@ export function BusinessWaterPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      <div className="rounded-3xl bg-gradient-to-r from-[#123456] to-[#D4AF37] p-8 text-white">
+      <div className="rounded-3xl bg-gradient-to-r from-[#0F2752] to-[#0F2752] p-8 text-white">
         <div className="flex items-center gap-3">
           <Building2 className="h-8 w-8" />
           <h1 className="text-3xl font-bold">Business & Enterprise Water Supply</h1>
@@ -170,38 +170,38 @@ export function BusinessWaterPage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-[#123456]">Submit B2B Water Enquiry</h2>
+        <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+          <h2 className="mb-4 text-lg font-bold text-[#0F2752]">Submit B2B Water Enquiry</h2>
           <div className="space-y-3 text-sm">
             <input
               placeholder="Business / Society Name"
-              className="w-full rounded-xl border border-[#E5DDA9] px-3 py-2"
+              className="w-full rounded-xl border border-[#E5D2A4] px-3 py-2"
               value={form.businessName}
               onChange={(e) => setForm({ ...form, businessName: e.target.value })}
             />
             <div className="grid grid-cols-2 gap-3">
               <input
                 placeholder="Contact Person"
-                className="rounded-xl border border-[#E5DDA9] px-3 py-2"
+                className="rounded-xl border border-[#E5D2A4] px-3 py-2"
                 value={form.contactPerson}
                 onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
               />
               <input
                 placeholder="Mobile (+91...)"
-                className="rounded-xl border border-[#E5DDA9] px-3 py-2"
+                className="rounded-xl border border-[#E5D2A4] px-3 py-2"
                 value={form.mobile}
                 onChange={(e) => setForm({ ...form, mobile: e.target.value })}
               />
             </div>
             <input
               placeholder="Primary Delivery Location"
-              className="w-full rounded-xl border border-[#E5DDA9] px-3 py-2"
+              className="w-full rounded-xl border border-[#E5D2A4] px-3 py-2"
               value={form.primaryLocation}
               onChange={(e) => setForm({ ...form, primaryLocation: e.target.value })}
             />
             <div className="grid grid-cols-2 gap-3">
               <select
-                className="rounded-xl border border-[#E5DDA9] px-3 py-2"
+                className="rounded-xl border border-[#E5D2A4] px-3 py-2"
                 value={form.waterCategory}
                 onChange={(e) => setForm({ ...form, waterCategory: e.target.value })}
               >
@@ -213,7 +213,7 @@ export function BusinessWaterPage() {
               <input
                 type="number"
                 placeholder="Daily Tankers"
-                className="rounded-xl border border-[#E5DDA9] px-3 py-2"
+                className="rounded-xl border border-[#E5D2A4] px-3 py-2"
                 value={form.dailyTankerCount}
                 onChange={(e) => setForm({ ...form, dailyTankerCount: e.target.value })}
               />
@@ -230,7 +230,7 @@ export function BusinessWaterPage() {
                   contractDurationMonths: Number(form.contractDurationMonths),
                 })
               }
-              className="w-full rounded-xl bg-[#123456] py-2.5 font-bold text-white hover:opacity-90"
+              className="w-full rounded-xl bg-[#0F2752] py-2.5 font-bold text-white hover:opacity-90"
             >
               {submitEnquiry.isPending ? 'Submitting...' : 'Request Custom Quotation'}
             </button>
@@ -238,36 +238,36 @@ export function BusinessWaterPage() {
         </div>
 
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#123456]">
-              <FileText className="h-5 w-5 text-[#123456]" /> Quotations ({quotations.length})
+          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#0F2752]">
+              <FileText className="h-5 w-5 text-[#0F2752]" /> Quotations ({quotations.length})
             </h2>
             {quotations.length === 0 ? (
               <p className="text-sm text-[#64748B]">No quotations received yet ({enquiries.length} enquiries submitted).</p>
             ) : (
               <div className="space-y-3">
                 {quotations.map((q) => (
-                  <div key={String(q.id)} className="rounded-xl border border-[#E5DDA9] p-4 text-sm">
+                  <div key={String(q.id)} className="rounded-xl border border-[#E5D2A4] p-4 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-[#123456]">{String(q.quotationCode)}</span>
-                      <span className="rounded-full bg-[#FBF5DE] px-2.5 py-0.5 text-xs font-semibold text-[#123456]">
+                      <span className="font-mono font-bold text-[#0F2752]">{String(q.quotationCode)}</span>
+                      <span className="rounded-full bg-[#EFE0B8] px-2.5 py-0.5 text-xs font-semibold text-[#0F2752]">
                         {String(q.status)}
                       </span>
                     </div>
-                    <p className="mt-1 text-[#123456]">
+                    <p className="mt-1 text-[#0F2752]">
                       Monthly Est: ₹{(Number(q.monthlyEstimateMinor) / 100).toLocaleString('en-IN')}
                     </p>
                     {q.status === 'SENT' && (
                       <div className="mt-3 flex gap-2">
                         <button
                           onClick={() => respondQuote.mutate({ id: String(q.id), action: 'ACCEPT' })}
-                          className="rounded-lg bg-[#123456] px-3 py-1.5 text-xs font-bold text-white"
+                          className="rounded-lg bg-[#0F2752] px-3 py-1.5 text-xs font-bold text-white"
                         >
                           Accept & Activate Contract
                         </button>
                         <button
                           onClick={() => respondQuote.mutate({ id: String(q.id), action: 'REJECT' })}
-                          className="rounded-lg border border-[#E5DDA9] px-3 py-1.5 text-xs font-semibold text-[#64748B]"
+                          className="rounded-lg border border-[#E5D2A4] px-3 py-1.5 text-xs font-semibold text-[#64748B]"
                         >
                           Reject
                         </button>
@@ -279,21 +279,21 @@ export function BusinessWaterPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
-            <h2 className="mb-3 text-lg font-bold text-[#123456]">Active Contracts ({contracts.length})</h2>
+          <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+            <h2 className="mb-3 text-lg font-bold text-[#0F2752]">Active Contracts ({contracts.length})</h2>
             {contracts.length === 0 ? (
               <p className="text-sm text-[#64748B]">No active B2B contracts yet.</p>
             ) : (
               <div className="space-y-2 text-sm">
                 {contracts.map((c) => (
-                  <div key={String(c.id)} className="flex items-center justify-between rounded-xl border border-[#E5DDA9] p-3">
+                  <div key={String(c.id)} className="flex items-center justify-between rounded-xl border border-[#E5D2A4] p-3">
                     <div>
-                      <p className="font-semibold text-[#123456]">{String(c.contractNumber)}</p>
+                      <p className="font-semibold text-[#0F2752]">{String(c.contractNumber)}</p>
                       <p className="text-xs text-[#64748B]">
                         {String(c.dailyTankerCount)}x {String(c.tankerCapacityLiters)}L • {String(c.waterCategory)}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#FBF5DE] px-2.5 py-0.5 text-xs font-semibold text-[#123456]">
+                    <span className="rounded-full bg-[#EFE0B8] px-2.5 py-0.5 text-xs font-semibold text-[#0F2752]">
                       {String(c.status)}
                     </span>
                   </div>

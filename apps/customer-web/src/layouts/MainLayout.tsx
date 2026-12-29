@@ -69,9 +69,9 @@ export function MainLayout() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#123456]">
+    <div className="flex min-h-screen flex-col bg-[#F6E9C8] text-[#0F2752]">
       {/* Main Sticky Navbar (Golden Yellow App Theme) */}
-      <header className="sticky top-0 z-40 border-b border-[#D4AF37]/60 bg-[#E8C65B]/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[#0F2752]/60 bg-[#F6E9C8]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center">
             <img
@@ -92,8 +92,8 @@ export function MainLayout() {
                   className={({ isActive }) =>
                     `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
                       isActive
-                        ? 'bg-[#123456] text-white shadow-sm'
-                        : 'text-[#123456]/85 hover:bg-white/60 hover:text-[#123456]'
+                        ? 'bg-[#0F2752] text-white shadow-sm'
+                        : 'text-[#0F2752]/85 hover:bg-white/60 hover:text-[#0F2752]'
                     }`
                   }
                 >
@@ -105,8 +105,8 @@ export function MainLayout() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDA9] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#123456] shadow-sm">
-              <MapPin className="h-3.5 w-3.5 text-[#123456]" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D2A4] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#0F2752] shadow-sm">
+              <MapPin className="h-3.5 w-3.5 text-[#0F2752]" />
               <select
                 value={selectedCityId}
                 onChange={(e) => handleCityChange(e.target.value)}
@@ -125,9 +125,9 @@ export function MainLayout() {
               <>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF9F6]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#F6E9C8]"
                 >
-                  <User className="h-4 w-4 text-[#123456]" />
+                  <User className="h-4 w-4 text-[#0F2752]" />
                   {user.name.split(' ')[0]}
                 </Link>
                 <button
@@ -151,7 +151,7 @@ export function MainLayout() {
 
             <Link
               to="/book"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#123456] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123456]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2752] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0F2752]"
             >
               Book Now →
             </Link>
@@ -177,7 +177,7 @@ export function MainLayout() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     `rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      isActive ? 'bg-[#E5DDA9]/60 text-[#123456]' : 'text-slate-700 hover:bg-[#FAF9F6]'
+                      isActive ? 'bg-[#E5D2A4]/60 text-[#0F2752]' : 'text-slate-700 hover:bg-[#F6E9C8]'
                     }`
                   }
                 >
@@ -187,13 +187,13 @@ export function MainLayout() {
               <Link
                 to={user ? '/bookings' : '/login'}
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#FAF9F6]"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#F6E9C8]"
               >
-                <Navigation className="h-4 w-4 text-[#123456]" />
+                <Navigation className="h-4 w-4 text-[#0F2752]" />
                 Track order
               </Link>
-              <div className="mb-2 flex items-center gap-2 rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] px-3 py-2">
-                <MapPin className="h-4 w-4 shrink-0 text-[#123456]" />
+              <div className="mb-2 flex items-center gap-2 rounded-xl border border-[#E5D2A4] bg-[#F6E9C8] px-3 py-2">
+                <MapPin className="h-4 w-4 shrink-0 text-[#0F2752]" />
                 <select
                   value={selectedCityId}
                   onChange={(e) => handleCityChange(e.target.value)}
@@ -218,7 +218,7 @@ export function MainLayout() {
                 <Link
                   to="/book"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-[#123456] py-2.5 text-center text-sm font-semibold text-white"
+                  className="flex-1 rounded-lg bg-[#0F2752] py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Book now
                 </Link>
@@ -244,7 +244,7 @@ export function MainLayout() {
       </a>
 
       {/* Footer */}
-      <footer className="border-t border-[#E5DDA9] bg-[#FAF9F6] text-slate-700">
+      <footer className="border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
           <div>
             <div className="flex items-center">
@@ -258,26 +258,26 @@ export function MainLayout() {
               Multi-city on-demand and scheduled water tanker marketplace with verified suppliers,
               measured capacities, fixed pricing, and live GPS tracking.
             </p>
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FBF5DE] px-3 py-1.5 text-xs font-semibold text-[#123456]">
+            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#EFE0B8] px-3 py-1.5 text-xs font-semibold text-[#0F2752]">
               <ShieldCheck className="h-4 w-4" /> Verified Fleet &amp; Gate PIN Delivery
             </div>
           </div>
 
           <div>
-            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#123456]">
-              <Building2 className="h-4 w-4 text-[#123456]" /> Marketplace
+            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2752]">
+              <Building2 className="h-4 w-4 text-[#0F2752]" /> Marketplace
             </h4>
             <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-slate-700">
-              <li><Link to="/book" className="hover:text-[#123456]">Book a Tanker</Link></li>
-              <li><Link to="/pricing" className="hover:text-[#123456]">Transparent Pricing</Link></li>
-              <li><Link to="/societies" className="hover:text-[#123456]">For Housing Societies</Link></li>
-              <li><Link to="/suppliers?register=1" className="hover:text-[#123456]">Apply as Supplier</Link></li>
+              <li><Link to="/book" className="hover:text-[#0F2752]">Book a Tanker</Link></li>
+              <li><Link to="/pricing" className="hover:text-[#0F2752]">Transparent Pricing</Link></li>
+              <li><Link to="/societies" className="hover:text-[#0F2752]">For Housing Societies</Link></li>
+              <li><Link to="/suppliers?register=1" className="hover:text-[#0F2752]">Apply as Supplier</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#123456]">
-              <Truck className="h-4 w-4 text-[#123456]" /> Tanker Capacities
+            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2752]">
+              <Truck className="h-4 w-4 text-[#0F2752]" /> Tanker Capacities
             </h4>
             <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-slate-700">
               {(dynamicTankers.length > 0
@@ -301,8 +301,8 @@ export function MainLayout() {
           </div>
 
           <div>
-            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#123456]">
-              <HelpCircle className="h-4 w-4 text-[#123456]" /> Policies &amp; Support
+            <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2752]">
+              <HelpCircle className="h-4 w-4 text-[#0F2752]" /> Policies &amp; Support
             </h4>
             <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-slate-700">
               <li><Link to="/faqs" className="hover:text-[#0D4A33]">FAQs</Link></li>
@@ -314,15 +314,15 @@ export function MainLayout() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-[#E5DDA9] bg-white/80 p-4 shadow-sm">
-            <h4 className="text-sm font-extrabold text-[#123456]">Get in Touch</h4>
+          <div className="rounded-2xl border border-[#E5D2A4] bg-white/80 p-4 shadow-sm">
+            <h4 className="text-sm font-extrabold text-[#0F2752]">Get in Touch</h4>
             <a
               href={`tel:${supportPhone.replace(/\s+/g, '')}`}
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FBF5DE] px-3 py-2 text-xs font-bold text-[#123456] transition hover:bg-[#c5eee7]"
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#EFE0B8] px-3 py-2 text-xs font-bold text-[#0F2752] transition hover:bg-[#c5eee7]"
             >
               <PhoneCall className="h-3.5 w-3.5" /> {supportPhone}
             </a>
-            <h5 className="mt-4 text-xs font-bold text-[#123456]">Get the App</h5>
+            <h5 className="mt-4 text-xs font-bold text-[#0F2752]">Get the App</h5>
             <div className="mt-2">
               <a
                 href="https://play.google.com/store"
@@ -342,7 +342,7 @@ export function MainLayout() {
           </div>
         </div>
 
-        <div className="bg-[#123456] py-4 text-center text-xs text-white/90">
+        <div className="bg-[#0F2752] py-4 text-center text-xs text-white/90">
           © {new Date().getFullYear()} TankerSeva Marketplace. All rights reserved.
         </div>
       </footer>

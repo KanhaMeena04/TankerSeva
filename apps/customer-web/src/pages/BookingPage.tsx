@@ -283,57 +283,57 @@ export function BookingPage() {
   const supportPhone = catalog?.feesSummary.supportPhone || '+91 6264601696';
 
   return (
-    <div className="bg-[#FAF9F6] pb-16">
-      <section className="relative overflow-hidden border-b border-[#E5DDA9] bg-[#FAF9F6] py-8 sm:py-10">
+    <div className="bg-[#F6E9C8] pb-16">
+      <section className="relative overflow-hidden border-b border-[#E5D2A4] bg-[#F6E9C8] py-8 sm:py-10">
         <img
           src="/tttt.png"
           alt=""
           className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[42%] object-cover object-right lg:block"
         />
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-gradient-to-r from-[#FAF9F6] via-[#FAF9F6]/60 to-transparent lg:block" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent lg:block" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-xs font-medium text-slate-500">
-            <Link to="/" className="hover:text-[#123456]">
+            <Link to="/" className="hover:text-[#0F2752]">
               Home
             </Link>{' '}
             <span className="mx-1">/</span>
             <span className="text-slate-700">Book a tanker</span>
           </div>
 
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#123456] sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F2752] sm:text-4xl">
             Book a Water Tanker{' '}
-            <span className="relative inline-block text-[#123456]">
+            <span className="relative inline-block text-[#0F2752]">
               Online
-              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
+              <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#0F2752]" />
             </span>
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             Quick, secure and transparent tanker booking in just 3 simple steps.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#123456]">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDA9] bg-white px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#123456] text-xs font-bold text-white">
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2752]">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 1
               </span>
               <span>Choose Address, Capacity &amp; Half/Full Option</span>
             </div>
-            <span className="hidden text-[#123456] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDA9] bg-white px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#123456] text-xs font-bold text-white">
+            <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 2
               </span>
               <span>
                 Pay{' '}
-                <span className="rounded bg-[#FBF5DE] px-1.5 py-0.5 font-bold text-[#123456]">
+                <span className="rounded bg-[#EFE0B8] px-1.5 py-0.5 font-bold text-[#0F2752]">
                   {aggregated?.advancePercent ?? 20}%
                 </span>{' '}
                 Advance to Confirm Dispatch
               </span>
             </div>
-            <span className="hidden text-[#123456] font-bold sm:inline">→</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDA9] bg-white px-4 py-2.5 shadow-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#123456] text-xs font-bold text-white">
+            <span className="hidden text-[#0F2752] font-bold sm:inline">→</span>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2A4] bg-white px-4 py-2.5 shadow-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F2752] text-xs font-bold text-white">
                 3
               </span>
               <span>Live GPS Track &amp; Verify 4-Digit Gate PIN</span>
@@ -347,8 +347,8 @@ export function BookingPage() {
           {/* Left Form */}
           <div className="space-y-6 lg:col-span-8">
             {/* 1. Location & Address */}
-            <div className="rounded-2xl border border-[#E5DDA9] bg-white p-5 shadow-sm sm:p-7">
-              <h2 className="text-lg font-bold text-[#123456]">1. Where should we deliver?</h2>
+            <div className="rounded-2xl border border-[#E5D2A4] bg-white p-5 shadow-sm sm:p-7">
+              <h2 className="text-lg font-bold text-[#0F2752]">1. Where should we deliver?</h2>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
                 <div>
@@ -361,7 +361,7 @@ export function BookingPage() {
                       const nextCity = cities.find((c) => c.id === nextId);
                       if (nextCity) setCoords(nextCity.center.coordinates);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#123456] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
                   >
                     {cities.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -381,7 +381,7 @@ export function BookingPage() {
                       const z = zones.find((item) => item.id === nextZoneId);
                       if (z?.center?.coordinates) setCoords(z.center.coordinates);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#123456] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
                   >
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
@@ -398,12 +398,12 @@ export function BookingPage() {
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
                     placeholder="e.g. Vaishali Nagar"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456] focus:border-[#123456] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752] focus:border-[#0F2752] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] p-4">
+              <div className="mt-4 rounded-xl border border-[#E5D2A4] bg-[#F6E9C8] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-700">
@@ -417,9 +417,9 @@ export function BookingPage() {
                   <button
                     type="button"
                     onClick={detectGps}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#123456] shadow-sm hover:bg-slate-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F2752] shadow-sm hover:bg-slate-50"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-[#123456]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#0F2752]" />
                     Use current GPS location
                   </button>
                 </div>
@@ -435,7 +435,7 @@ export function BookingPage() {
                     value={houseOrFlat}
                     onChange={(e) => setHouseOrFlat(e.target.value)}
                     placeholder="e.g. B-42, Emerald Heights"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                   />
                 </div>
 
@@ -448,7 +448,7 @@ export function BookingPage() {
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="6-digit pincode"
                       maxLength={6}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                   <div>
@@ -460,7 +460,7 @@ export function BookingPage() {
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                       placeholder="e.g. Call 10 mins before gate arrival"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                 </div>
@@ -473,7 +473,7 @@ export function BookingPage() {
                       value={landmark}
                       onChange={(e) => setLandmark(e.target.value)}
                       placeholder="Near Main Gate"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                   <div>
@@ -483,7 +483,7 @@ export function BookingPage() {
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="Full name"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                   <div>
@@ -493,7 +493,7 @@ export function BookingPage() {
                       value={contactMobile}
                       onChange={(e) => setContactMobile(e.target.value)}
                       placeholder="10-digit mobile"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                 </div>
@@ -501,15 +501,15 @@ export function BookingPage() {
             </div>
 
             {/* 2. Tanker Size, Half/Full Variant, Quantity & Delivery Time */}
-            <div className="rounded-3xl border border-[#E5DDA9] bg-white p-5 shadow-sm sm:p-7 space-y-5">
+            <div className="rounded-3xl border border-[#E5D2A4] bg-white p-5 shadow-sm sm:p-7 space-y-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF5DE] text-[#123456]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE0B8] text-[#0F2752]">
                   <Truck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#123456]">
+                  <h2 className="text-lg font-extrabold text-[#0F2752]">
                     2. Select Tanker Size, Load &amp;{' '}
-                    <span className="text-[#123456]">Delivery Time</span>
+                    <span className="text-[#0F2752]">Delivery Time</span>
                   </h2>
                   <p className="text-xs text-slate-500">
                     Choose the tanker capacity, number of tankers, load type and when you want the
@@ -528,25 +528,25 @@ export function BookingPage() {
                       onClick={() => setCapacityLiters(t.capacityLiters)}
                       className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${
                         active
-                          ? 'border-2 border-[#123456] bg-[#FAF9F6] shadow-sm'
-                          : 'border-slate-200 bg-white hover:border-[#123456]/50'
+                          ? 'border-2 border-[#0F2752] bg-[#F6E9C8] shadow-sm'
+                          : 'border-slate-200 bg-white hover:border-[#0F2752]/50'
                       }`}
                     >
                       <div className="relative z-10 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                              active ? 'border-[#123456] bg-[#123456]' : 'border-slate-300 bg-white'
+                              active ? 'border-[#0F2752] bg-[#0F2752]' : 'border-slate-300 bg-white'
                             }`}
                           >
                             {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                           </span>
-                          <span className="text-base font-extrabold text-[#123456]">
+                          <span className="text-base font-extrabold text-[#0F2752]">
                             {t.capacityLiters.toLocaleString('en-IN')} L
                           </span>
                         </div>
                         {t.supportsHalfTanker && (
-                          <span className="rounded-full bg-[#FBF5DE] px-2 py-0.5 text-[10px] font-bold text-[#123456]">
+                          <span className="rounded-full bg-[#EFE0B8] px-2 py-0.5 text-[10px] font-bold text-[#0F2752]">
                             Half / Full
                           </span>
                         )}
@@ -554,7 +554,7 @@ export function BookingPage() {
                       <div className="relative z-10 mt-1.5 pl-6 text-xs text-slate-600">
                         ETA: {t.deliveryTimeLabel}
                       </div>
-                      <div className="relative z-10 mt-2 pl-6 text-base font-extrabold text-[#123456]">
+                      <div className="relative z-10 mt-2 pl-6 text-base font-extrabold text-[#0F2752]">
                         {formatCurrencyMinor(t.fullTotalMinor)}
                       </div>
                       <img
@@ -568,9 +568,9 @@ export function BookingPage() {
               </div>
 
               {/* Quantity & Half/Full Row */}
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5DDA9] bg-[#FAF9F6] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5D2A4] bg-[#F6E9C8] p-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-[#123456]">Number of Tankers</span>
+                  <span className="text-xs font-bold text-[#0F2752]">Number of Tankers</span>
                   <div className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-2 py-1">
                     <button
                       type="button"
@@ -592,13 +592,13 @@ export function BookingPage() {
 
                 {selectedTankerMeta?.supportsHalfTanker && (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#123456]">Tanker Load:</span>
+                    <span className="text-xs font-bold text-[#0F2752]">Tanker Load:</span>
                     <div className="inline-flex rounded-xl border border-slate-300 bg-white p-1">
                       <button
                         type="button"
                         onClick={() => setTankerVariant('FULL')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold ${
-                          effectiveVariant === 'FULL' ? 'bg-[#123456] text-white' : 'text-slate-600'
+                          effectiveVariant === 'FULL' ? 'bg-[#0F2752] text-white' : 'text-slate-600'
                         }`}
                       >
                         Full Tanker
@@ -607,7 +607,7 @@ export function BookingPage() {
                         type="button"
                         onClick={() => setTankerVariant('HALF')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold ${
-                          effectiveVariant === 'HALF' ? 'bg-[#123456] text-white' : 'text-slate-600'
+                          effectiveVariant === 'HALF' ? 'bg-[#0F2752] text-white' : 'text-slate-600'
                         }`}
                       >
                         Half Tanker
@@ -626,7 +626,7 @@ export function BookingPage() {
                     onClick={() => setBookingType(BOOKING_TYPES.INSTANT)}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       bookingType === BOOKING_TYPES.INSTANT
-                        ? 'border-[#123456] bg-[#FBF5DE]/60 text-[#123456]'
+                        ? 'border-[#0F2752] bg-[#EFE0B8]/60 text-[#0F2752]'
                         : 'border-slate-200 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -638,7 +638,7 @@ export function BookingPage() {
                     onClick={() => setBookingType(BOOKING_TYPES.SCHEDULED)}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                       bookingType === BOOKING_TYPES.SCHEDULED
-                        ? 'border-[#123456] bg-[#FBF5DE]/60 text-[#123456]'
+                        ? 'border-[#0F2752] bg-[#EFE0B8]/60 text-[#0F2752]'
                         : 'border-slate-200 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -656,7 +656,7 @@ export function BookingPage() {
                   <select
                     value={instantWindow}
                     onChange={(e) => setInstantWindow(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456]"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752]"
                   >
                     {(catalog?.instantDeliveryWindows ?? ['ASAP (Within 30 - 45 mins)']).map((w) => (
                       <option key={w} value={w}>
@@ -666,7 +666,7 @@ export function BookingPage() {
                   </select>
                 </div>
               ) : (
-                <div className="grid gap-4 rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-[#F6E9C8] p-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       Delivery Date
@@ -676,7 +676,7 @@ export function BookingPage() {
                       value={scheduledDate}
                       min={new Date().toISOString().slice(0, 10)}
                       onChange={(e) => setScheduledDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752]"
                     />
                   </div>
                   <div>
@@ -686,7 +686,7 @@ export function BookingPage() {
                     <select
                       value={scheduledSlotCode}
                       onChange={(e) => setScheduledSlotCode(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#123456]"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2752]"
                     >
                       <option value="">Select a slot</option>
                       {slots.map((s) => (
@@ -701,7 +701,7 @@ export function BookingPage() {
 
               <div>
                 <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <Tag className="h-3.5 w-3.5 text-[#123456]" />
+                  <Tag className="h-3.5 w-3.5 text-[#0F2752]" />
                   Promo / Coupon Code (optional)
                 </label>
                 <input
@@ -709,7 +709,7 @@ export function BookingPage() {
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="Enter coupon code e.g. PURE100"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase text-[#123456] sm:max-w-xs"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase text-[#0F2752] sm:max-w-xs"
                 />
               </div>
             </div>
@@ -718,20 +718,20 @@ export function BookingPage() {
           {/* Right Order Summary */}
           <div className="lg:col-span-4">
             <div className="space-y-4 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#E5DDA9] bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-[#123456]">Your order</h2>
+              <div className="rounded-2xl border border-[#E5D2A4] bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-bold text-[#0F2752]">Your order</h2>
 
                 <div className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Tanker</span>
-                    <span className="font-semibold text-[#123456]">
+                    <span className="font-semibold text-[#0F2752]">
                       {quantity}x {(selectedTankerMeta?.capacityLiters ?? capacityLiters).toLocaleString('en-IN')} L (
                       {effectiveVariant === 'HALF' ? 'Half' : 'Full'})
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Deliver to</span>
-                    <span className="text-right font-semibold text-[#123456]">
+                    <span className="text-right font-semibold text-[#0F2752]">
                       {[locality.trim(), selectedZone?.name, selectedCity?.name]
                         .filter(Boolean)
                         .join(', ') || 'Select city & zone'}
@@ -739,7 +739,7 @@ export function BookingPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">When</span>
-                    <span className="font-semibold text-[#123456]">
+                    <span className="font-semibold text-[#0F2752]">
                       {bookingType === BOOKING_TYPES.INSTANT
                         ? instantWindow || 'Instant dispatch'
                         : `${scheduledDate} · ${selectedSlotLabel}`}
@@ -750,7 +750,7 @@ export function BookingPage() {
                 <div className="mt-4">
                   {quoteLoading ? (
                     <div className="flex items-center gap-2 py-3 text-xs text-slate-500">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#123456]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#0F2752]" />
                       Calculating live pricing...
                     </div>
                   ) : quoteError ? (
@@ -788,17 +788,17 @@ export function BookingPage() {
                         </div>
                       )}
                       {aggregated.discountMinor > 0 && (
-                        <div className="flex justify-between font-bold text-[#123456]">
+                        <div className="flex justify-between font-bold text-[#0F2752]">
                           <span>Coupon Discount</span>
                           <span>-{formatCurrencyMinor(aggregated.discountMinor)}</span>
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-[#123456]">
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-[#0F2752]">
                         <span>Total</span>
                         <span>{formatCurrencyMinor(quote.totalMinor)}</span>
                       </div>
-                      <div className="flex justify-between font-semibold text-[#123456]">
+                      <div className="flex justify-between font-semibold text-[#0F2752]">
                         <span>Pay Advance Now ({aggregated.advancePercent}%)</span>
                         <span>{formatCurrencyMinor(quote.advanceAmountMinor)}</span>
                       </div>
@@ -821,7 +821,7 @@ export function BookingPage() {
                     type="button"
                     disabled={createBookingMutation.isPending || Boolean(quoteError) || !cityId}
                     onClick={() => createBookingMutation.mutate()}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#123456] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#008681] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2752] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#008681] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {createBookingMutation.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -843,25 +843,25 @@ export function BookingPage() {
 
                   <p className="text-center text-xs text-slate-500">
                     Or call{' '}
-                    <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="font-semibold text-[#123456]">
+                    <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="font-semibold text-[#0F2752]">
                       {supportPhone}
                     </a>
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E5DDA9] bg-white p-5 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D2A4] bg-white p-5 shadow-sm">
                 <ul className="space-y-2.5 text-xs text-slate-600">
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#123456]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2752]" />
                     <span>Cancelling is free until a tanker is assigned to your booking</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#123456]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2752]" />
                     <span>Pay {aggregated?.advancePercent ?? 20}% advance online; balance by UPI or cash</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#123456]" />
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2752]" />
                     <span>Verify delivery with your permanent 4-digit customer Gate PIN</span>
                   </li>
                 </ul>

@@ -47,7 +47,7 @@ export function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#FAF9F6] pb-12 pt-10 sm:pb-16 sm:pt-14">
+      <section className="relative overflow-hidden bg-[#F6E9C8] pb-12 pt-10 sm:pb-16 sm:pt-14">
         {/* Right-aligned Hero Tanker Image with seamless top, left & bottom fade */}
         <div className="pointer-events-none absolute right-0 top-0 hidden h-[460px] w-full lg:block lg:w-[58%]">
           <img
@@ -55,28 +55,28 @@ export function HomePage() {
             alt="TankerSeva Water Tanker"
             className="h-full w-full object-cover object-right"
           />
-          <div className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-[#FAF9F6] via-[#FAF9F6]/75 to-transparent" />
-          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FAF9F6] via-[#FAF9F6]/60 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/60 to-transparent" />
+          <div className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-[#F6E9C8] via-[#F6E9C8]/75 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F6E9C8] via-[#F6E9C8]/60 to-transparent" />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#123456]/20 bg-[#FBF5DE] px-3.5 py-1.5 text-xs font-semibold text-[#123456]">
-              <ShieldCheck className="h-4 w-4 text-[#123456]" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#0F2752]/20 bg-[#EFE0B8] px-3.5 py-1.5 text-xs font-semibold text-[#0F2752]">
+              <ShieldCheck className="h-4 w-4 text-[#0F2752]" />
               {catalog?.feesSummary.serviceHoursLabel || 'Deliveries 6 AM – 11 PM, 7 days a week'}
             </span>
 
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-[#123456] sm:text-5xl">
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-[#0F2752] sm:text-5xl">
               Water Tankers
               <br />
               On Demand,
               <br />
-              <span className="text-[#123456]">
+              <span className="text-[#0F2752]">
                 Delivered On{' '}
                 <span className="relative inline-block">
                   Time
-                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
+                  <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#0F2752]" />
                 </span>
               </span>
             </h1>
@@ -90,33 +90,33 @@ export function HomePage() {
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 to={`/book?type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#123456] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#123456] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2752] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F2752] sm:w-auto"
               >
                 <Zap className="h-4 w-4" /> Book Instant Tanker
               </Link>
               <Link
                 to={`/book?type=SCHEDULED${cityId ? `&cityId=${cityId}` : ''}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#123456]/30 bg-white px-5 py-3.5 text-sm font-semibold text-[#123456] shadow-sm transition hover:bg-[#FAF9F6] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0F2752]/30 bg-white px-5 py-3.5 text-sm font-semibold text-[#0F2752] shadow-sm transition hover:bg-[#F6E9C8] sm:w-auto"
               >
                 <CalendarClock className="h-4 w-4" /> Schedule Booking
               </Link>
               <Link
                 to="/suppliers?register=1"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#123456]/40 bg-[#FBF5DE] px-5 py-3.5 text-sm font-bold text-[#123456] shadow-sm transition hover:bg-[#c5eee7] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0F2752]/40 bg-[#EFE0B8] px-5 py-3.5 text-sm font-bold text-[#0F2752] shadow-sm transition hover:bg-[#c5eee7] sm:w-auto"
               >
                 <Truck className="h-4 w-4" /> Apply as Supplier
               </Link>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-6 text-xs font-semibold text-[#123456]">
+            <div className="mt-6 flex flex-wrap items-center gap-6 text-xs font-semibold text-[#0F2752]">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#123456]" /> Verified Tankers
+                <ShieldCheck className="h-4 w-4 text-[#0F2752]" /> Verified Tankers
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#123456]" /> Live Tracking
+                <MapPin className="h-4 w-4 text-[#0F2752]" /> Live Tracking
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#123456]" /> Gate PIN Security
+                <ShieldCheck className="h-4 w-4 text-[#0F2752]" /> Gate PIN Security
               </span>
             </div>
           </div>
@@ -215,14 +215,14 @@ export function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#123456] sm:text-3xl">
+            <h2 className="text-2xl font-extrabold text-[#0F2752] sm:text-3xl">
               Available Water Tankers{' '}
               {catalog?.city ? (
                 <>
                   in{' '}
-                  <span className="relative inline-block text-[#123456]">
+                  <span className="relative inline-block text-[#0F2752]">
                     {catalog.city.name}
-                    <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#123456]" />
+                    <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#0F2752]" />
                   </span>
                 </>
               ) : (
@@ -321,14 +321,14 @@ export function HomePage() {
                 <div className="flex gap-2 px-5 pb-5">
                   <Link
                     to={`/book?capacity=${t.capacityLiters}&type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-                    className="flex-1 rounded-xl bg-[#123456] py-2.5 text-center text-xs font-bold text-white transition hover:bg-[#123456]"
+                    className="flex-1 rounded-xl bg-[#0F2752] py-2.5 text-center text-xs font-bold text-white transition hover:bg-[#0F2752]"
                   >
                     {t.supportsHalfTanker ? 'Book Full Tanker →' : 'Book Now →'}
                   </Link>
                   {t.supportsHalfTanker && (
                     <Link
                       to={`/book?capacity=${t.capacityLiters}&variant=HALF&type=INSTANT${cityId ? `&cityId=${cityId}` : ''}`}
-                      className="rounded-xl border border-[#123456]/30 bg-white px-4 py-2.5 text-center text-xs font-bold text-[#123456] transition hover:bg-[#FAF9F6]"
+                      className="rounded-xl border border-[#0F2752]/30 bg-white px-4 py-2.5 text-center text-xs font-bold text-[#0F2752] transition hover:bg-[#F6E9C8]"
                     >
                       Book Half →
                     </Link>
@@ -368,7 +368,7 @@ export function HomePage() {
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white/90 shadow-sm">
               <div className="relative flex flex-col items-center">
                 <MapPin className="h-8 w-8 text-[#0D4A33]" />
-                <Truck className="mt-1 h-5 w-5 text-[#123456]" />
+                <Truck className="mt-1 h-5 w-5 text-[#0F2752]" />
               </div>
             </div>
             <div>
