@@ -145,6 +145,9 @@ bookingRouter.get(
       }
 
       const filter: Record<string, unknown> = { assignedSupplierId: req.actor.supplierId };
+      if (req.query.includeHidden !== 'true') {
+        filter.hiddenBySupplier = { $ne: true };
+      }
       if (typeof req.query.status === 'string' && req.query.status) {
         filter.status = req.query.status;
       }
@@ -169,6 +172,29 @@ bookingRouter.get(
           bookingId: String(i.bookingId?._id ?? i.bookingId),
           booking: i.bookingId,
         }))
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+bookingRouter.patch(
+  '/supplier/items/:itemId/hide',
+  requireRoles(USER_ROLES.SUPPLIER_OWNER, USER_ROLES.SUPPLIER_STAFF),
+  validateBody(z.object({ hidden: z.boolean().default(true) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const updated = await BookingItemModel.findOneAndUpdate(
+        { _id: req.params.itemId, assignedSupplierId: req.actor!.supplierId },
+        { $set: { hiddenBySupplier: req.body.hidden } },
+        { new: true }
+      );
+      if (!updated) throw new NotFoundError('BookingItem');
+      sendSuccess(
+        res,
+        { id: String(updated._id), hiddenBySupplier: Boolean(updated.hiddenBySupplier) },
+        req.body.hidden ? 'Booking hidden from history' : 'Booking restored to history'
       );
     } catch (err) {
       next(err);

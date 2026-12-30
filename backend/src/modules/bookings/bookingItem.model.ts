@@ -51,6 +51,7 @@ export interface IBookingItem extends Document {
   commissionMinor?: number;
   supplierNetEarningMinor?: number;
   zeroCommissionApplied: boolean;
+  hiddenBySupplier?: boolean;
   subscriptionIdUsed?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -113,6 +114,7 @@ const bookingItemSchema = new Schema<IBookingItem>(
     commissionMinor: { type: Number },
     supplierNetEarningMinor: { type: Number },
     zeroCommissionApplied: { type: Boolean, default: false },
+    hiddenBySupplier: { type: Boolean, default: false },
     subscriptionIdUsed: { type: Schema.Types.ObjectId, ref: 'SupplierSubscription' },
   },
   { timestamps: true, collection: 'booking_items' }

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Modal,
   Platform,
@@ -17,7 +18,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { supplierApi } from '../../src/services/api';
+import { supplierApi, supplierHttpClient } from '../../src/services/api';
+import { useSupplierAuthStore } from '../../src/store/authStore';
 import { NotificationsSheet } from '../../src/components/NotificationsSheet';
 import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
 import { startOrderRingLoop, stopOrderRingLoop } from '../../src/services/orderRingTone';
@@ -74,6 +76,7 @@ export default function SupplierBookingsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const scrollRef = useRef<ScrollView>(null);
+  const user = useSupplierAuthStore((s) => s.user);
 
   const [selectedDriverByOffer, setSelectedDriverByOffer] = useState<Record<string, string>>({});
   const [etaMinutesByOffer, setEtaMinutesByOffer] = useState<Record<string, string>>({});
@@ -90,12 +93,16 @@ export default function SupplierBookingsScreen() {
   const { data: dashRes } = useQuery({
     queryKey: ['supplier-dashboard'],
     queryFn: () => supplierApi.suppliers.getDashboard(),
+    enabled: Boolean(user),
+    refetchOnMount: 'always',
   });
 
   const { data: offersRes, refetch: refetchOffers } = useQuery({
     queryKey: ['sup-offers'],
     queryFn: () => supplierApi.suppliers.listIncomingOffers(),
+    enabled: Boolean(user),
     refetchInterval: 8_000,
+    refetchOnMount: 'always',
   });
 
   const {
@@ -105,16 +112,29 @@ export default function SupplierBookingsScreen() {
   } = useQuery({
     queryKey: ['sup-items'],
     queryFn: () => supplierApi.suppliers.listSupplierBookings(),
+    enabled: Boolean(user),
+    refetchInterval: 15_000,
+    refetchOnMount: 'always',
   });
 
   const { data: tankersRes, refetch: refetchTankers } = useQuery({
     queryKey: ['sup-tankers'],
     queryFn: () => supplierApi.suppliers.listTankers(),
+    enabled: Boolean(user),
+    refetchOnMount: 'always',
   });
 
   const { data: driversRes, refetch: refetchDrivers } = useQuery({
     queryKey: ['sup-drivers'],
     queryFn: () => supplierApi.suppliers.listDrivers(),
+    enabled: Boolean(user),
+    refetchOnMount: 'always',
+  });
+
+  const hideBookingMutation = useMutation({
+    mutationFn: (itemId: string) =>
+      supplierHttpClient.patch(`/bookings/supplier/items/${itemId}/hide`, { hidden: true }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['sup-items'] }),
   });
 
   useEffect(() => {
@@ -649,6 +669,50 @@ export default function SupplierBookingsScreen() {
                           Driver: <Text style={styles.footerBold}>{booking.driverName}</Text>
                         </Text>
                       </View>
+
+                      {booking.bucket !== 'ACTIVE' && (
+                        <Pressable
+                          hitSlop={8}
+                          onPress={(e) => {
+                            e.stopPropagation?.();
+                            if (Platform.OS === 'web') {
+                              const ok = (globalThis as { confirm?: (m: string) => boolean }).confirm?.(
+                                `Hide/Delete booking ${booking.bookingCode} from history?`
+                              );
+                              if (ok !== false) hideBookingMutation.mutate(booking.itemId);
+                              return;
+                            }
+                            Alert.alert(
+                              'Hide / Delete Booking?',
+                              `Remove ${booking.bookingCode} from your booking history?`,
+                              [
+                                { text: 'Cancel', style: 'cancel' },
+                                {
+                                  text: 'Delete',
+                                  style: 'destructive',
+                                  onPress: () => hideBookingMutation.mutate(booking.itemId),
+                                },
+                              ]
+                            );
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            borderRadius: 8,
+                            backgroundColor: '#FEF2F2',
+                            borderWidth: 1,
+                            borderColor: '#FECACA',
+                          }}
+                        >
+                          <Ionicons name="trash-outline" size={13} color="#DC2626" />
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626' }}>
+                            Hide
+                          </Text>
+                        </Pressable>
+                      )}
                     </View>
                   </View>
                 </Pressable>
