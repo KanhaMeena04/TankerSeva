@@ -120,7 +120,19 @@ bookingRouter.get(
         .sort({ createdAt: -1 })
         .lean();
 
-      sendSuccess(res, offers);
+      const validOffers = offers.filter((o) => {
+        const bk = o.bookingId as unknown as { status?: string } | null;
+        const item = o.bookingItemId as unknown as { status?: string } | null;
+        return (
+          Boolean(bk && item) &&
+          bk?.status !== 'CANCELLED' &&
+          bk?.status !== 'COMPLETED' &&
+          item?.status !== 'CANCELLED' &&
+          item?.status !== 'COMPLETED'
+        );
+      });
+
+      sendSuccess(res, validOffers);
     } catch (err) {
       next(err);
     }

@@ -94,11 +94,40 @@ export async function findEligibleSupplierCandidates(
     };
   }
 
-  const eligibleSuppliers = await SupplierProfileModel.find(supplierQuery).lean();
+  let eligibleSuppliers = await SupplierProfileModel.find(supplierQuery).lean();
+  if (eligibleSuppliers.length === 0 && item.zoneId) {
+    // Fallback to all approved & online suppliers in the city if zone-specific match is empty
+    const cityFallbackQuery = { ...supplierQuery };
+    delete cityFallbackQuery.zoneIds;
+    eligibleSuppliers = await SupplierProfileModel.find(cityFallbackQuery).lean();
+  }
   if (eligibleSuppliers.length === 0) return [];
 
   const supplierIds = eligibleSuppliers.map((s) => s._id);
   const now = new Date();
+
+  // Auto-heal any tanker stuck in ASSIGNED with no active booking item
+  const activeTankerIds = await BookingItemModel.distinct('assignedTankerId', {
+    assignedSupplierId: { $in: supplierIds },
+    assignedTankerId: { $exists: true },
+    status: {
+      $in: [
+        BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED,
+        BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED,
+        BOOKING_ITEM_STATUSES.TRIP_STARTED,
+        BOOKING_ITEM_STATUSES.ARRIVED,
+      ],
+    },
+  });
+  await TankerModel.updateMany(
+    {
+      supplierId: { $in: supplierIds },
+      status: TANKER_STATUSES.ASSIGNED,
+      _id: { $nin: activeTankerIds },
+      isDeleted: false,
+    },
+    { $set: { status: TANKER_STATUSES.AVAILABLE }, $unset: { currentBookingItemId: 1 } }
+  );
 
   const [availableTankers, activeSubs, busyDriverIds, arrivingItems, globalPolicy, activeIndividualSupplierIds] = await Promise.all([
     TankerModel.find({
@@ -421,6 +450,25 @@ export async function acceptSupplierOffer(params: {
     const resolvedDriverId = params.driverId ?? (tankerPreview?.assignedDriverId ? String(tankerPreview.assignedDriverId) : undefined);
     if (resolvedDriverId) {
       await assertDriverHasNoActiveBooking(resolvedDriverId, params.bookingItemId);
+    }
+
+    // Auto-heal this tanker if it was stuck in ASSIGNED without an active booking item
+    const activeOnTanker = await BookingItemModel.exists({
+      assignedTankerId: params.tankerId,
+      status: {
+        $in: [
+          BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED,
+          BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED,
+          BOOKING_ITEM_STATUSES.TRIP_STARTED,
+          BOOKING_ITEM_STATUSES.ARRIVED,
+        ],
+      },
+    });
+    if (!activeOnTanker) {
+      await TankerModel.updateOne(
+        { _id: params.tankerId, supplierId: params.supplierId, status: TANKER_STATUSES.ASSIGNED },
+        { $set: { status: TANKER_STATUSES.AVAILABLE }, $unset: { currentBookingItemId: 1 } }
+      );
     }
 
     // Lock tanker atomically first
