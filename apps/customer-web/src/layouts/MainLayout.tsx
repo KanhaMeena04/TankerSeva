@@ -249,7 +249,7 @@ export function MainLayout() {
       </a>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
+      {/* <footer className="relative z-10 border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
           <div>
             <div className="flex items-center">
@@ -350,7 +350,234 @@ export function MainLayout() {
         <div className="bg-[#0F2752] py-4 text-center text-xs text-white/90">
           © {new Date().getFullYear()} TankerSeva. Supported &amp; Powered by 4Oclock Technologies.
         </div>
-      </footer>
+      </footer> */}
+
+
+<footer className="relative z-10 border-t border-[#E5D2A4] bg-[#F6E9C8] text-slate-700">
+  <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+
+    {/* Logo & Description */}
+    <div>
+      <div className="flex items-center">
+        <img
+          src="/logo.png"
+          alt="TankerSeva"
+          className="h-14 w-auto object-contain mix-blend-multiply"
+        />
+      </div>
+
+      <p className="mt-3 text-xs leading-relaxed text-slate-600">
+        Multi-city on-demand and scheduled water tanker marketplace with verified suppliers,
+        measured capacities, fixed pricing, and live GPS tracking.
+      </p>
+
+      <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#EFE0B8] px-3 py-1.5 text-xs font-semibold text-[#0F2752]">
+        <ShieldCheck className="h-4 w-4" />
+        Verified Fleet &amp; Gate PIN Delivery
+      </div>
+    </div>
+
+    {/* Tanker Capacities & Policies - Mobile Side by Side */}
+    <div className="col-span-1 grid grid-cols-2 gap-4 sm:gap-6 md:col-span-2 lg:col-span-2">
+
+      {/* Tanker Capacities */}
+      <div>
+        <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2752]">
+          <Truck className="h-4 w-4 shrink-0 text-[#0F2752]" />
+          Tanker Capacities
+        </h4>
+
+        <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-slate-700">
+
+          {(dynamicTankers.length > 0
+            ? dynamicTankers.map((t) => ({
+                to: `/book?capacity=${t.capacityLiters}`,
+                label: `${t.capacityLiters.toLocaleString('en-IN')} L${t.supportsHalfTanker ? ' (Half / Full)' : ''}`,
+              }))
+            : [
+                { to: '/book?capacity=3000', label: '3,000 L' },
+                { to: '/book?capacity=6000', label: '6,000 L (Half / Full)' },
+                { to: '/book?capacity=10000', label: '10,000 L (Half / Full)' },
+              ]
+          ).map((item) => (
+            <li key={item.to}>
+              <Link to={item.to} className="hover:text-[#0D4A33]">
+                {item.label}
+              </Link>
+            </li>
+          ))}
+
+          <li>
+            <Link to="/bookings" className="hover:text-[#0D4A33]">
+              Track Order &amp; Live GPS
+            </Link>
+          </li>
+
+          <li>
+            <Link to="/payments" className="hover:text-[#0D4A33]">
+              Payments &amp; Receipts
+            </Link>
+          </li>
+
+          {/* Marketplace Links Added Here */}
+          <li>
+            <Link to="/book" className="hover:text-[#0F2752]">
+              Book a Tanker
+            </Link>
+          </li>
+
+          <li>
+            <Link to="/pricing" className="hover:text-[#0F2752]">
+              Transparent Pricing
+            </Link>
+          </li>
+
+          <li>
+            <Link to="/societies" className="hover:text-[#0F2752]">
+              For Housing Societies
+            </Link>
+          </li>
+
+          <li>
+            <Link to="/suppliers?register=1" className="hover:text-[#0F2752]">
+              Apply as Supplier
+            </Link>
+          </li>
+
+        </ul>
+      </div>
+
+      {/* Policies & Support */}
+      <div>
+        <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2752]">
+          <HelpCircle className="h-4 w-4 shrink-0 text-[#0F2752]" />
+          Policies &amp; Support
+        </h4>
+
+        <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-slate-700">
+
+          <li>
+            <Link to="/faqs" className="hover:text-[#0D4A33]">
+              FAQs
+            </Link>
+          </li>
+
+          <li>
+            <Link to="/contact" className="hover:text-[#0D4A33]">
+              Contact Support
+            </Link>
+          </li>
+
+          <li>
+            <a
+              href="https://www.4oclocktechnologies.in/tankerseva/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#0D4A33]"
+            >
+              Terms &amp; Conditions
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="https://www.4oclocktechnologies.in/tankerseva/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#0D4A33]"
+            >
+              Privacy Policy
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="https://www.4oclocktechnologies.in/tankerseva/delete-account"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#0D4A33]"
+            >
+              Account Deletion
+            </a>
+          </li>
+
+          <li>
+            <Link to="/refund-policy" className="hover:text-[#0D4A33]">
+              Refund &amp; Cancellation
+            </Link>
+          </li>
+
+        </ul>
+      </div>
+
+    </div>
+
+   
+{/* Get in Touch */}
+<div className=" bg-[#F6E9C8] p-4">
+
+  <h4 className="text-sm font-extrabold text-[#0F2752]">
+    Get in Touch
+  </h4>
+
+  <a
+    href={`tel:${supportPhone.replace(/\s+/g, '')}`}
+    className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-700 transition hover:text-[#0F2752]"
+  >
+    <PhoneCall className="h-4 w-4 shrink-0 text-[#0F2752]" />
+    {supportPhone}
+  </a>
+
+  <div className="mt-4  pt-3">
+    <h5 className="text-xs font-bold text-[#0F2752]">
+      Get the App
+    </h5>
+
+    <a
+      href="https://play.google.com/store"
+      target="_blank"
+      rel="noreferrer"
+      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-700 transition hover:text-[#0F2752]"
+    >
+      <svg
+        className="h-5 w-5 shrink-0"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          fill="#4285F4"
+          d="M3.6 2.3c-.4.4-.6 1-.6 1.7v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"
+        />
+        <path
+          fill="#34A853"
+          d="M15.7 15.1l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1-.1z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M15.8 15l-3.1-3.1-9.1 9.1c.3.4.9.4 1.6 0l10.6-6z"
+        />
+        <path
+          fill="#EA4335"
+          d="M15.8 9L5.2 3c-.7-.4-1.3-.4-1.6 0l9.1 9.1 3.1-3.1z"
+        />
+      </svg>
+
+      <span>Get it on Google Play</span>
+    </a>
+  </div>
+
+</div>
+
+
+  </div>
+
+  {/* Copyright */}
+  <div className="bg-[#0F2752] py-4 text-center text-xs text-white/90">
+    © {new Date().getFullYear()} TankerSeva. Supported &amp; Powered by 4Oclock Technologies.
+  </div>
+
+</footer>
+
     </div>
   );
 }

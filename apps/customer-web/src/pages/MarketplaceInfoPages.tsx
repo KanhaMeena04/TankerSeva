@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sun,
   Truck,
+  ArrowRight
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -814,7 +815,7 @@ export function SocietiesPage() {
         <div className="absolute inset-0 bg-[#F6E9C8]/65" />
       </div>
 
-      <section className="relative z-10 border-b border-[#E5D2A4]/70 pb-10 pt-10 sm:pt-14">
+      <section className="relative pb-0 pt-10 sm:pt-14">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F2752]/20 bg-[#EFE0B8] px-3.5 py-1.5 text-xs font-bold text-[#0F2752]">
@@ -861,17 +862,17 @@ export function SocietiesPage() {
           </div>
 
           {/* Mobile Society Hero Image */}
-          <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm lg:hidden">
+          {/* <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5D2A4] bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] shadow-sm lg:hidden">
             <img
               src="/society-hero.jpg"
               alt="Housing Society Water Tanker Delivery"
               className="h-48 w-full object-cover object-center"
             />
-          </div>
+          </div> */}
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Admin Approval Policy Notice */}
         {program && (
           <div className="overflow-hidden rounded-3xl border border-[#E5D2A4] bg-[#F6E9C8] p-6 shadow-sm sm:p-8">
@@ -930,7 +931,7 @@ export function SocietiesPage() {
         )}
 
         {/* Dynamic Society Features — Single-Line Infinite Marquee Loop */}
-        <div className="overflow-hidden py-2">
+        {/* <div className="overflow-hidden py-2">
           <style>{`
             @keyframes society-marquee {
               0% { transform: translateX(0%); }
@@ -976,7 +977,7 @@ export function SocietiesPage() {
               );
             })}
           </div>
-        </div>
+        </div> */}
 
         {/* Pre-Configured Society Bulk Packages from Admin Panel */}
         {(program?.packages?.length ?? 0) > 0 && (
@@ -1469,6 +1470,7 @@ export function SocietiesPage() {
   );
 }
 
+
 export function SuppliersLandingPage() {
   const benefits = [
     {
@@ -1495,6 +1497,7 @@ export function SuppliersLandingPage() {
       return false;
     }
   });
+
   const [supName, setSupName] = useState('');
   const [supMobile, setSupMobile] = useState('');
   const [supAddress, setSupAddress] = useState('');
@@ -1510,15 +1513,20 @@ export function SuppliersLandingPage() {
     queryKey: ['supplier-reg-cities'],
     queryFn: () => api.cities.listPublic(),
   });
+
   const supCities = supCitiesRes?.data ?? [];
 
   useEffect(() => {
-    if (!supCityId && supCities.length > 0) setSupCityId(supCities[0].id);
+    if (!supCityId && supCities.length > 0) {
+      setSupCityId(supCities[0].id);
+    }
   }, [supCities, supCityId]);
 
   const toggleTankerSize = (size: number) => {
     setSupTankerSizes((prev) =>
-      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+      prev.includes(size)
+        ? prev.filter((s) => s !== size)
+        : [...prev, size]
     );
   };
 
@@ -1526,13 +1534,18 @@ export function SuppliersLandingPage() {
     e.preventDefault();
     setSupError('');
     setSupSuccess('');
+
     const digits = supMobile.replace(/\D/g, '');
+
     if (digits.length < 10) {
       setSupError('Please enter a valid 10-digit mobile number.');
       return;
     }
+
     const mobile = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+
     setSupSubmitting(true);
+
     try {
       await api.auth.supplierRegister({
         name: supName.trim(),
@@ -1540,10 +1553,16 @@ export function SuppliersLandingPage() {
         address: supAddress.trim(),
         cityId: supCityId || undefined,
         role: supRole,
-        tankerCount: supRole === 'MULTIPLE_TANKER_OWNER' ? Number(supTankerCount) || 1 : 1,
+        tankerCount: supRole === 'MULTIPLE_TANKER_OWNER'
+          ? Number(supTankerCount) || 1
+          : 1,
         tankerSizes: supTankerSizes.length > 0 ? supTankerSizes : [6000],
       } as never);
-      setSupSuccess('Registration submitted! Our team & Admin Panel have received your details and will verify you shortly.');
+
+      setSupSuccess(
+        'Registration submitted! Our team & Admin Panel have received your details and will verify you shortly.'
+      );
+
       setSupName('');
       setSupMobile('');
       setSupAddress('');
@@ -1554,160 +1573,368 @@ export function SuppliersLandingPage() {
     }
   };
 
+  const closeSupplierModal = () => {
+    setShowSupplierModal(false);
+    setSupError('');
+    setSupSuccess('');
+  };
+
   return (
-    <div className="bg-white pb-12">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2239] via-[#0F2752] to-[#0F2752] py-10 text-white sm:py-14">
+    <div className="min-h-screen overflow-hidden bg-[#FFFDF7] pb-16">
+
+      {/* ================= HERO SECTION ================= */}
+
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#081A32] via-[#0F2752] to-[#173B68] py-14 text-white sm:py-20 lg:py-24">
+
         <img
           src="/tttt.png"
           alt=""
-          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[58%] object-cover object-center opacity-35 lg:block"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[60%] object-cover object-center opacity-30 lg:block"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B2239] via-[#0F2752]/85 to-transparent" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081A32] via-[#0F2752]/95 to-[#0F2752]/30" />
+
+        <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-[#E8C65B]/10 blur-3xl" />
+
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+
+          {/* Hero Content */}
+
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8C65B]/40 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#F6E9C8]">
-              <Truck className="h-3.5 w-3.5 text-[#E8C65B]" /> For Water Tanker Suppliers
+
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E8C65B]/40 bg-white/10 px-4 py-2 text-xs font-bold text-[#F6E9C8] shadow-lg backdrop-blur">
+              <Truck className="h-4 w-4 text-[#E8C65B]" />
+              TANKERSEVA PARTNER NETWORK
             </span>
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-              More Trips for Your Tankers.{' '}
-              <span className="relative inline-block text-[#E8C65B]">
+
+            <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
+              More Trips for Your Tankers.
+
+              <span className="mt-2 block text-[#E8C65B]">
                 Less Running Around.
-                <span className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-[#E8C65B]" />
               </span>
             </h1>
-            <p className="mt-3 max-w-xl text-sm text-slate-200 sm:mt-4 sm:text-base">
-              Get orders from homes and societies near your base, assign your own 3,000 L, 6,000 L,
-              and 10,000 L tankers and drivers, and get paid every night — all from the TankerSeva
-              Partner App.
+
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">
+              Get more water delivery orders near your base, manage your
+              tankers and drivers, and receive your payments every night
+              with the TankerSeva Partner App.
             </p>
-            <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+
               <button
                 type="button"
                 onClick={() => setShowSupplierModal(true)}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-[#E8C65B] px-3 py-2.5 text-xs font-extrabold text-[#0F2752] shadow-md transition hover:bg-[#F6E9C8] sm:px-6 sm:py-3 sm:text-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8C65B] px-7 py-3.5 text-sm font-extrabold text-[#0F2752] shadow-xl shadow-black/20 transition duration-300 hover:-translate-y-1 hover:bg-[#F6E9C8]"
               >
-                Register as Supplier →
+                Register as Supplier
+                <ArrowRight className="h-4 w-4" />
               </button>
+
               <a
                 href="tel:+916264601696"
-                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:gap-2 sm:px-6 sm:py-3 sm:text-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
               >
-                <PhoneCall className="h-3.5 w-3.5 text-[#E8C65B] sm:h-4 sm:w-4" />
+                <PhoneCall className="h-4 w-4 text-[#E8C65B]" />
                 Call Partner Team
               </a>
+
+            </div>
+
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-300 sm:text-sm">
+
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#E8C65B]" />
+                Verified Partners
+              </span>
+
+              <span className="flex items-center gap-2">
+                <Landmark className="h-4 w-4 text-[#E8C65B]" />
+                Daily Settlements
+              </span>
+
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="mx-auto max-w-xs rounded-3xl border border-slate-700 bg-slate-900/90 p-5 shadow-2xl">
-              <p className="text-[11px] font-medium text-slate-400">Supplier Mode</p>
-              <p className="text-sm font-bold text-white">Your business</p>
-              <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Accepting orders
-              </div>
+          {/* Supplier Dashboard Preview */}
 
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-4 text-[#0F2752]">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-slate-100 bg-[#F6E9C8] p-2.5">
-                    <p className="text-[10px] text-slate-500">Trips today</p>
-                    <p className="text-sm font-bold text-[#0F2752]">4 active</p>
-                  </div>
-                  <div className="rounded-xl border border-slate-100 bg-[#F6E9C8] p-2.5">
-                    <p className="text-[10px] text-slate-500">Daily payout</p>
-                    <p className="text-sm font-bold text-[#0F2752]">9 PM Auto</p>
-                  </div>
-                </div>
+          <div className="relative mx-auto w-full max-w-sm lg:col-span-5">
 
-                <div className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50/40 p-3">
-                  <p className="text-[10px] font-bold uppercase text-amber-700">New request</p>
-                  <p className="mt-0.5 text-sm font-bold text-[#0F2752]">
-                    Water Tanker · your zone
+            <div className="absolute -inset-4 rounded-[2rem] bg-[#E8C65B]/10 blur-2xl" />
+
+            <div className="relative rounded-[2rem] border border-white/15 bg-[#102746]/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+
+              <div className="flex items-center justify-between">
+
+                <div>
+                  <p className="text-xs font-medium tracking-wider text-slate-400">
+                    SUPPLIER DASHBOARD
                   </p>
-                  <p className="text-xs text-slate-500">10 KL Full · Advance confirmed</p>
+
+                  <h3 className="mt-1 text-lg font-extrabold text-white">
+                    Your Business
+                  </h3>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F6E9C8] p-3">
-                  <div>
-                    <p className="text-xs font-bold text-[#0F2752]">Your tanker</p>
-                    <p className="text-[11px] text-slate-500">One active trip per driver</p>
-                  </div>
-                  <span className="rounded-full bg-[#E5D2A4] px-2.5 py-1 text-[11px] font-semibold text-[#0F2752]">
-                    On the way
-                  </span>
+                <div className="rounded-xl bg-emerald-400/10 p-3">
+                  <Truck className="h-6 w-6 text-emerald-400" />
                 </div>
+
               </div>
+
+              <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-3">
+
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />
+
+                <span className="text-sm font-semibold text-emerald-300">
+                  Accepting orders
+                </span>
+
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-xs text-slate-400">Trips today</p>
+                  <p className="mt-2 text-2xl font-extrabold text-white">4</p>
+                  <p className="mt-1 text-[11px] text-emerald-400">
+                    Active trips
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-xs text-slate-400">Settlement</p>
+                  <p className="mt-2 text-xl font-extrabold text-[#E8C65B]">
+                    9 PM
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Daily payout
+                  </p>
+                </div>
+
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-[#E8C65B]/30 bg-[#E8C65B]/10 p-4">
+
+                <div className="flex items-center justify-between">
+
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#E8C65B]">
+                    New request
+                  </span>
+
+                  <span className="rounded-full bg-[#E8C65B] px-2.5 py-1 text-[10px] font-bold text-[#0F2752]">
+                    NEW
+                  </span>
+
+                </div>
+
+                <p className="mt-3 text-sm font-bold text-white">
+                  Water Tanker · Your Zone
+                </p>
+
+                <p className="mt-1 text-xs text-slate-300">
+                  10 KL Full · Advance confirmed
+                </p>
+
+              </div>
+
+              <div className="mt-4 flex items-center justify-between rounded-xl bg-white/5 p-3">
+
+                <div className="flex items-center gap-3">
+
+                  <div className="rounded-lg bg-[#E8C65B]/15 p-2">
+                    <Truck className="h-5 w-5 text-[#E8C65B]" />
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      Your tanker
+                    </p>
+
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Driver on active trip
+                    </p>
+                  </div>
+
+                </div>
+
+                <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[10px] font-bold text-emerald-300">
+                  On the way
+                </span>
+
+              </div>
+
             </div>
           </div>
+
         </div>
       </section>
 
-      <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-extrabold text-[#0F2752] sm:text-3xl">
-          Why suppliers join TankerSeva
-        </h2>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {benefits.map((b) => {
+      {/* ================= BENEFITS SECTION ================= */}
+
+      <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6 lg:mt-20 lg:px-8">
+
+        <div className="mx-auto max-w-2xl text-center">
+
+          <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#B18A25]">
+            BUILT FOR TANKER OWNERS
+          </span>
+
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#0F2752] sm:text-4xl">
+            Grow Your Tanker Business
+          </h2>
+
+          <p className="mt-4 text-sm leading-6 text-slate-600 sm:text-base">
+            Spend less time searching for customers and more time
+            completing profitable deliveries.
+          </p>
+
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+
+          {benefits.map((b, index) => {
             const Icon = b.icon;
+
             return (
-              <div key={b.title} className="rounded-2xl border border-[#E5D2A4] bg-[#F6E9C8] p-6">
-                <Icon className="h-6 w-6 text-[#0F2752]" />
-                <h3 className="mt-4 text-base font-bold text-[#0F2752]">{b.title}</h3>
-                <p className="mt-2 text-sm text-slate-600">{b.desc}</p>
+              <div
+                key={b.title}
+                className="group rounded-3xl border border-[#E5D2A4]/70 bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-2 hover:border-[#D8B64F] hover:shadow-xl"
+              >
+
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6E9C8] transition group-hover:bg-[#E8C65B]">
+                  <Icon className="h-7 w-7 text-[#0F2752]" />
+                </div>
+
+                <span className="mt-6 block text-xs font-bold tracking-wider text-[#B18A25]">
+                  BENEFIT 0{index + 1}
+                </span>
+
+                <h3 className="mt-2 text-lg font-extrabold text-[#0F2752]">
+                  {b.title}
+                </h3>
+
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  {b.desc}
+                </p>
+
               </div>
             );
           })}
+
         </div>
       </section>
 
+      {/* ================= REGISTRATION MODAL ================= */}
+
       {showSupplierModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DC] to-[#F7E8BE] p-6 shadow-2xl sm:p-8">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#081A32]/75 p-3 backdrop-blur-sm sm:p-5"
+          onClick={closeSupplierModal}
+        >
+
+          <div
+            className="relative max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#E5D2A4] bg-[#FFFDF7] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            {/* Modal Header */}
+
+            <div className="sticky top-0 z-10 flex items-start justify-between border-b border-[#E5D2A4]/70 bg-[#FFFDF7] px-5 py-5 sm:px-8">
+
               <div>
-                <h3 className="text-xl font-extrabold text-[#0F2752]">Register as a Tanker Supplier</h3>
-                <p className="text-xs text-slate-500">Submit your details to join the TankerSeva Partner network</p>
+
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#B18A25]">
+                  TANKERSEVA PARTNER
+                </span>
+
+                <h3 className="mt-1 text-xl font-extrabold text-[#0F2752] sm:text-2xl">
+                  Register as a Supplier
+                </h3>
+
+                <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                  Enter your details to join our supplier network.
+                </p>
+
               </div>
+
               <button
                 type="button"
-                onClick={() => setShowSupplierModal(false)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                onClick={closeSupplierModal}
+                aria-label="Close registration form"
+                className="ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5D2A4] bg-white text-lg text-[#0F2752] transition hover:bg-[#F6E9C8]"
               >
                 ✕
               </button>
+
             </div>
 
-            <form onSubmit={handleSupplierRegister} className="mt-5 space-y-4">
+            {/* Form */}
+
+            <form
+              onSubmit={handleSupplierRegister}
+              className="space-y-5 px-5 py-6 sm:px-8"
+            >
+
+              {/* Personal Details */}
+
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input
-                  required
-                  value={supName}
-                  onChange={(e) => setSupName(e.target.value)}
-                  placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                />
+                <h4 className="text-sm font-extrabold text-[#0F2752]">
+                  Personal Information
+                </h4>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Tell us how we can contact you.
+                </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+
+                <div className="sm:col-span-2">
+
+                  <label className="mb-2 block text-xs font-bold text-[#0F2752]">
+                    Full Name *
+                  </label>
+
+                  <input
+                    required
+                    value={supName}
+                    onChange={(e) => setSupName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full rounded-xl border border-[#D9CCAA] bg-white px-4 py-3 text-sm text-[#0F2752] outline-none transition placeholder:text-slate-400 focus:border-[#0F2752] focus:ring-2 focus:ring-[#0F2752]/10"
+                  />
+
+                </div>
+
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Mobile Number *</label>
+
+                  <label className="mb-2 block text-xs font-bold text-[#0F2752]">
+                    Mobile Number *
+                  </label>
+
                   <input
                     required
                     type="tel"
                     value={supMobile}
                     onChange={(e) => setSupMobile(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#D9CCAA] bg-white px-4 py-3 text-sm text-[#0F2752] outline-none transition placeholder:text-slate-400 focus:border-[#0F2752] focus:ring-2 focus:ring-[#0F2752]/10"
                   />
+
                 </div>
+
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">City *</label>
+
+                  <label className="mb-2 block text-xs font-bold text-[#0F2752]">
+                    City *
+                  </label>
+
                   <select
+                    required
                     value={supCityId}
                     onChange={(e) => setSupCityId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#D9CCAA] bg-white px-4 py-3 text-sm text-[#0F2752] outline-none focus:border-[#0F2752] focus:ring-2 focus:ring-[#0F2752]/10"
                   >
                     {supCities.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1715,96 +1942,226 @@ export function SuppliersLandingPage() {
                       </option>
                     ))}
                   </select>
+
                 </div>
+
+                <div className="sm:col-span-2">
+
+                  <label className="mb-2 block text-xs font-bold text-[#0F2752]">
+                    Complete Address *
+                  </label>
+
+                  <input
+                    required
+                    value={supAddress}
+                    onChange={(e) => setSupAddress(e.target.value)}
+                    placeholder="Base / Garage / Office address"
+                    className="w-full rounded-xl border border-[#D9CCAA] bg-white px-4 py-3 text-sm text-[#0F2752] outline-none transition placeholder:text-slate-400 focus:border-[#0F2752] focus:ring-2 focus:ring-[#0F2752]/10"
+                  />
+
+                </div>
+
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Complete Address *</label>
-                <input
-                  required
-                  value={supAddress}
-                  onChange={(e) => setSupAddress(e.target.value)}
-                  placeholder="Base / Garage / Office address"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                />
+              <div className="border-t border-[#E5D2A4]/70 pt-5">
+
+                <h4 className="text-sm font-extrabold text-[#0F2752]">
+                  Business Information
+                </h4>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Select your supplier category and tanker capacity.
+                </p>
+
               </div>
 
+              {/* Supplier Type */}
+
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Supplier Type *</label>
-                <div className="grid grid-cols-2 gap-3">
+
+                <label className="mb-3 block text-xs font-bold text-[#0F2752]">
+                  Supplier Type *
+                </label>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+
                   <button
                     type="button"
                     onClick={() => setSupRole('INDIVIDUAL_OWNER')}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                    className={`rounded-2xl border p-4 text-left transition ${
                       supRole === 'INDIVIDUAL_OWNER'
-                        ? 'border-[#0F2752] bg-[#F6E9C8] text-[#0F2752]'
-                        : 'border-slate-200 text-slate-600'
+                        ? 'border-[#0F2752] bg-[#F6E9C8] shadow-sm ring-1 ring-[#0F2752]/10'
+                        : 'border-[#E5D2A4] bg-white hover:bg-[#FFF9E9]'
                     }`}
                   >
-                    Individual Tanker Owner
+
+                    <div className="flex items-center justify-between">
+
+                      <Truck className="h-6 w-6 text-[#0F2752]" />
+
+                      <span
+                        className={`h-4 w-4 rounded-full border-2 ${
+                          supRole === 'INDIVIDUAL_OWNER'
+                            ? 'border-[#0F2752] bg-[#0F2752] ring-2 ring-[#0F2752]/20'
+                            : 'border-slate-300'
+                        }`}
+                      />
+
+                    </div>
+
+                    <p className="mt-3 text-sm font-extrabold text-[#0F2752]">
+                      Individual Owner
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      I own a tanker.
+                    </p>
+
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setSupRole('MULTIPLE_TANKER_OWNER')}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                    className={`rounded-2xl border p-4 text-left transition ${
                       supRole === 'MULTIPLE_TANKER_OWNER'
-                        ? 'border-[#0F2752] bg-[#F6E9C8] text-[#0F2752]'
-                        : 'border-slate-200 text-slate-600'
+                        ? 'border-[#0F2752] bg-[#F6E9C8] shadow-sm ring-1 ring-[#0F2752]/10'
+                        : 'border-[#E5D2A4] bg-white hover:bg-[#FFF9E9]'
                     }`}
                   >
-                    Multiple Tanker / Fleet
+
+                    <div className="flex items-center justify-between">
+
+                      <Truck className="h-6 w-6 text-[#0F2752]" />
+
+                      <span
+                        className={`h-4 w-4 rounded-full border-2 ${
+                          supRole === 'MULTIPLE_TANKER_OWNER'
+                            ? 'border-[#0F2752] bg-[#0F2752] ring-2 ring-[#0F2752]/20'
+                            : 'border-slate-300'
+                        }`}
+                      />
+
+                    </div>
+
+                    <p className="mt-3 text-sm font-extrabold text-[#0F2752]">
+                      Fleet Owner
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      I own multiple tankers.
+                    </p>
+
                   </button>
+
                 </div>
+
               </div>
+
+              {/* Number of Tankers */}
 
               {supRole === 'MULTIPLE_TANKER_OWNER' && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Number of Tankers Available</label>
+
+                  <label className="mb-2 block text-xs font-bold text-[#0F2752]">
+                    Number of Tankers Available
+                  </label>
+
                   <input
                     type="number"
                     min={2}
                     max={100}
                     value={supTankerCount}
                     onChange={(e) => setSupTankerCount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#D9CCAA] bg-white px-4 py-3 text-sm text-[#0F2752] outline-none focus:border-[#0F2752] focus:ring-2 focus:ring-[#0F2752]/10"
                   />
+
                 </div>
               )}
 
+              {/* Tanker Sizes */}
+
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Tanker Sizes Available</label>
-                <div className="flex flex-wrap gap-2">
-                  {[3000, 6000, 10000].map((size) => (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() => toggleTankerSize(size)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                        supTankerSizes.includes(size)
-                          ? 'border-[#0F2752] bg-[#EFE0B8] text-[#0F2752]'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {size.toLocaleString('en-IN')} L
-                    </button>
-                  ))}
+
+                <label className="mb-3 block text-xs font-bold text-[#0F2752]">
+                  Tanker Sizes Available
+                </label>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+
+                  {[3000, 6000, 10000].map((size) => {
+
+                    const selected = supTankerSizes.includes(size);
+
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => toggleTankerSize(size)}
+                        className={`rounded-xl border px-2 py-3 text-center text-xs font-extrabold transition sm:px-4 sm:text-sm ${
+                          selected
+                            ? 'border-[#0F2752] bg-[#F6E9C8] text-[#0F2752] shadow-sm'
+                            : 'border-[#E5D2A4] bg-white text-slate-600 hover:bg-[#FFF9E9]'
+                        }`}
+                      >
+                        <span className="block">
+                          {selected ? '✓ ' : ''}
+                          {size.toLocaleString('en-IN')} L
+                        </span>
+                      </button>
+                    );
+                  })}
+
                 </div>
+
               </div>
 
-              {supError && <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-red-600">{supError}</p>}
-              {supSuccess && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-700">{supSuccess}</p>}
+              {/* Error Message */}
+
+              {supError && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium leading-5 text-red-700">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                  {supError}
+                </div>
+              )}
+
+              {/* Success Message */}
+
+              {supSuccess && (
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium leading-5 text-emerald-700">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                  {supSuccess}
+                </div>
+              )}
+
+              {/* Submit Button */}
 
               <button
                 type="submit"
                 disabled={supSubmitting}
-                className="w-full rounded-xl bg-[#0F2752] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#008681] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2752] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg transition duration-300 hover:-translate-y-0.5 hover:bg-[#173B68] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {supSubmitting ? 'Submitting...' : 'Submit Supplier Registration'}
+                {supSubmitting ? (
+                  'Submitting Registration...'
+                ) : (
+                  <>
+                    Submit Supplier Registration
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
               </button>
+
+              <p className="text-center text-[11px] leading-5 text-slate-500">
+                By submitting, you agree to be contacted by the TankerSeva
+                partner verification team.
+              </p>
+
             </form>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }
+
