@@ -534,10 +534,28 @@ export function LiveTrackingView({
                   borderRadius: 10,
                 }}
                 onPress={() => {
-                  const code =
-                    (profileRes?.data as { referralCode?: string } | undefined)?.referralCode || '';
+                  const prof = profileRes?.data as
+                    | {
+                        referralCode?: string;
+                        referralConfig?: { welcomeRewardMinor?: number; shareMessage?: string; posterUrl?: string };
+                      }
+                    | undefined;
+                  const code = prof?.referralCode || '';
+                  const welcomeRs = Math.round((prof?.referralConfig?.welcomeRewardMinor ?? 5000) / 100);
+                  const playUrl =
+                    'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
+                  const customTpl = prof?.referralConfig?.shareMessage?.trim();
+                  const posterUrl = prof?.referralConfig?.posterUrl?.trim();
+                  const baseMsg = customTpl
+                    ? customTpl
+                        .replace(/\{code\}/g, code)
+                        .replace(/\{reward\}/g, String(welcomeRs))
+                        .replace(/\{url\}/g, playUrl)
+                    : `Book verified water tankers on TankerSeva! Use my referral code ${code} to get ₹${welcomeRs} bonus in your wallet: ${playUrl}`;
+                  const fullMsg = posterUrl ? `${baseMsg}\n\n🖼️ ${posterUrl}` : baseMsg;
                   void Share.share({
-                    message: `Book verified water tankers on TankerSeva! Use my referral code ${code} to get ₹50 bonus in your wallet: https://tankerseva.in`,
+                    message: fullMsg,
+                    url: posterUrl,
                   });
                 }}
               >
