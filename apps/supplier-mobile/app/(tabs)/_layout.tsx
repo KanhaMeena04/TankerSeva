@@ -6,7 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { QuickBidSheet } from '../../src/components/QuickBidSheet';
 import { supplierApi } from '../../src/services/api';
-import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
+import {
+  connectSupplierOfferSocket,
+  registerSupplierPushToken,
+  subscribeNotificationTap,
+} from '../../src/services/offerNotifications';
 import { startOrderRingLoop, stopOrderRingLoop } from '../../src/services/orderRingTone';
 import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
@@ -164,6 +168,27 @@ export default function SupplierTabsLayout() {
     enabled: Boolean(user),
     refetchInterval: 6000,
   });
+
+  useEffect(() => {
+    if (!user) return;
+    void registerSupplierPushToken();
+    let active = true;
+    let cleanupTap: (() => void) | undefined;
+    void subscribeNotificationTap(() => {
+      if (!active) return;
+      router.push('/(tabs)/bookings');
+    }).then((fn) => {
+      if (!active) {
+        fn?.();
+        return;
+      }
+      cleanupTap = fn;
+    });
+    return () => {
+      active = false;
+      cleanupTap?.();
+    };
+  }, [user, router]);
 
   useEffect(() => {
     const supplierId = dashRes?.data.profile.id;

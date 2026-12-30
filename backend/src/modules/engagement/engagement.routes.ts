@@ -46,6 +46,23 @@ engagementRouter.get(
   }
 );
 
+engagementRouter.post(
+  '/notifications/push-token',
+  authenticate,
+  validateBody(z.object({ token: z.string().trim().min(10).max(300) })),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await UserModel.updateOne(
+        { _id: req.actor!.userId },
+        { $addToSet: { fcmTokens: req.body.token } }
+      );
+      sendSuccess(res, { registered: true }, 'Push token registered');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 engagementRouter.patch(
   '/notifications/read-all',
   authenticate,

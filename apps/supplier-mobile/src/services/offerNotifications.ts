@@ -115,6 +115,7 @@ import { SOCKET_EVENTS } from '@tankerseva/shared-constants';
 import {
   SOCKET_URL,
   supplierApi,
+  supplierHttpClient,
   supplierTokenStorage,
 } from './api';
 
@@ -282,4 +283,55 @@ export async function connectSupplierOfferSocket(
     sub?.remove();
     socket.disconnect();
   };
+}
+
+export async function registerSupplierPushToken(): Promise<void> {
+  if (isExpoGo || Platform.OS === 'web') return;
+  try {
+    await configureSupplierNotifications();
+    const Notifications = await import('expo-notifications');
+    const perm = await Notifications.getPermissionsAsync();
+    let finalStatus = perm.status;
+    if (finalStatus !== 'granted') {
+      const req = await Notifications.requestPermissionsAsync();
+      finalStatus = req.status;
+    }
+    if (finalStatus !== 'granted') return;
+
+    const projectId =
+      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ||
+      '6e3d6683-e87c-4026-a6a0-6831bf02cff6';
+    const tokenObj = await Notifications.getExpoPushTokenAsync({ projectId });
+    if (tokenObj?.data) {
+      await supplierHttpClient.post('/notifications/push-token', { token: tokenObj.data });
+    }
+  } catch (err) {
+    console.warn('registerSupplierPushToken error:', err);
+  }
+}
+
+export async function subscribeNotificationTap(onOpenBookings: () => void): Promise<() => void> {
+  if (isExpoGo || Platform.OS === 'web') return () => {};
+  const Notifications = await import('expo-notifications');
+
+  // Handle cold start when app was completely closed and opened via notification tap
+  const lastResp = await Notifications.getLastNotificationResponseAsync();
+  const lastScreen = lastResp?.notification?.request?.content?.data?.screen;
+  const lastItem = lastResp?.notification?.request?.content?.data?.bookingItemId;
+  if (lastResp && (lastScreen === '/(tabs)/bookings' || lastItem)) {
+    onOpenBookings();
+  }
+
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    const actionId = response.actionIdentifier;
+    if (actionId === 'REJECT_OFFER') return;
+    const data = response.notification.request.content.data as
+      | { screen?: string; bookingItemId?: string }
+      | undefined;
+    if (data?.screen === '/(tabs)/bookings' || data?.bookingItemId) {
+      onOpenBookings();
+    }
+  });
+
+  return () => sub.remove();
 }
