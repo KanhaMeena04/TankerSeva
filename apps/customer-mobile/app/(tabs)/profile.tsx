@@ -62,6 +62,7 @@ export default function CustomerProfileScreen() {
   const [ticketDesc, setTicketDesc] = useState('');
   const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [chatText, setChatText] = useState('');
+  const [copiedRefCode, setCopiedRefCode] = useState(false);
   const [applyRefInput, setApplyRefInput] = useState('');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -1078,18 +1079,34 @@ export default function CustomerProfileScreen() {
                     </Text>
 
                     <Pressable
-                      onPress={() =>
-                        myRefCode
-                          ? Alert.alert('Referral Code', `Your unique referral code is ${myRefCode}`)
-                          : void refetchProfile()
-                      }
+                      onPress={async () => {
+                        if (!myRefCode) {
+                          void refetchProfile();
+                          return;
+                        }
+                        try {
+                          const nav = (globalThis as { navigator?: { clipboard?: { writeText: (s: string) => Promise<void> } } }).navigator;
+                          if (Platform.OS === 'web' && nav?.clipboard) {
+                            await nav.clipboard.writeText(myRefCode);
+                          } else {
+                            await Share.share({ message: myRefCode });
+                          }
+                          setCopiedRefCode(true);
+                          setTimeout(() => setCopiedRefCode(false), 1800);
+                        } catch {
+                          Alert.alert('Referral Code', `Your unique referral code is ${myRefCode}`);
+                        }
+                      }}
                       style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
                         backgroundColor: '#F2FAFD',
                         borderWidth: 1.5,
                         borderColor: '#123456',
                         borderStyle: 'dashed',
                         borderRadius: 12,
-                        paddingHorizontal: 18,
+                        paddingHorizontal: 16,
                         paddingVertical: 10,
                         marginBottom: 12,
                       }}
@@ -1097,6 +1114,28 @@ export default function CustomerProfileScreen() {
                       <Text style={{ fontSize: 15, fontWeight: '900', color: '#123456', letterSpacing: 1.2 }}>
                         {myRefCode || (loadingProfile ? 'Generating unique code...' : 'Tap to load code')}
                       </Text>
+                      {myRefCode ? (
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            backgroundColor: '#123456',
+                            borderRadius: 8,
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                          }}
+                        >
+                          <Ionicons
+                            name={copiedRefCode ? 'checkmark' : 'copy-outline'}
+                            size={13}
+                            color="#FFFFFF"
+                          />
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }}>
+                            {copiedRefCode ? 'Copied' : 'Copy'}
+                          </Text>
+                        </View>
+                      ) : null}
                     </Pressable>
 
                     {!pData?.referredByCode && (

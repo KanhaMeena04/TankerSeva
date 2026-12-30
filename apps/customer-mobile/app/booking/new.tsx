@@ -1214,36 +1214,38 @@ export default function NewMobileBookingScreen() {
                 </View>
               )}
 
-              {walletBalanceMinor > 0 && (
-                <Pressable
-                  onPress={() => setUseWallet((prev) => !prev)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: useWallet ? '#EAF4FF' : '#F8FAFC',
-                    borderWidth: 1,
-                    borderColor: useWallet ? '#123456' : '#E2E8F0',
-                    borderRadius: 12,
-                    padding: 10,
-                    marginVertical: 6,
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }}>
-                      Use TankerSeva Wallet ({formatCurrencyMinor(walletBalanceMinor)})
-                    </Text>
-                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
-                      Optional · Non-withdrawable booking credit
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name={useWallet ? 'checkbox' : 'square-outline'}
-                    size={22}
-                    color="#123456"
-                  />
-                </Pressable>
-              )}
+              <Pressable
+                disabled={walletBalanceMinor <= 0}
+                onPress={() => walletBalanceMinor > 0 && setUseWallet((prev) => !prev)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: useWallet ? '#EAF4FF' : '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: useWallet ? '#123456' : '#E2E8F0',
+                  borderRadius: 12,
+                  padding: 10,
+                  marginVertical: 6,
+                  opacity: walletBalanceMinor > 0 ? 1 : 0.72,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#123456' }}>
+                    Use Referral Wallet ({formatCurrencyMinor(walletBalanceMinor)})
+                  </Text>
+                  <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+                    {walletBalanceMinor > 0
+                      ? 'Tap to apply non-withdrawable referral credit on this booking'
+                      : 'Refer friends to earn ₹50 · Usable only on bookings'}
+                  </Text>
+                </View>
+                <Ionicons
+                  name={useWallet ? 'checkbox' : 'square-outline'}
+                  size={22}
+                  color={walletBalanceMinor > 0 ? '#123456' : '#94A3B8'}
+                />
+              </Pressable>
 
               {walletAppliedMinor > 0 && (
                 <View style={styles.priceLine}>

@@ -4,9 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  Animated,
   Dimensions,
   Image,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -45,6 +47,38 @@ function formatRelTime(iso?: string): string {
   if (hrs < 24) return `${hrs} hour${hrs > 1 ? 's' : ''} ago`;
   const days = Math.floor(hrs / 24);
   return `${days} day${days > 1 ? 's' : ''} ago`;
+}
+
+function SwipeableHomeNotifCard({
+  children,
+  onSwipeDelete,
+}: {
+  children: React.ReactNode;
+  onSwipeDelete: () => void;
+}) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_evt, gs) => Math.abs(gs.dx) > 12 && Math.abs(gs.dy) < 15,
+      onPanResponderMove: (_evt, gs) => translateX.setValue(gs.dx),
+      onPanResponderRelease: (_evt, gs) => {
+        if (Math.abs(gs.dx) > 85) {
+          Animated.timing(translateX, {
+            toValue: gs.dx > 0 ? 320 : -320,
+            duration: 160,
+            useNativeDriver: true,
+          }).start(() => onSwipeDelete());
+        } else {
+          Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+    })
+  ).current;
+  return (
+    <Animated.View style={{ transform: [{ translateX }] }} {...panResponder.panHandlers}>
+      {children}
+    </Animated.View>
+  );
 }
 
 function DynamicBannerImage({ uri }: { uri: string }) {
@@ -1034,7 +1068,12 @@ export default function CustomerHomeScreen() {
                   style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#F1F5F9' }}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                    {selectedNotifIds.length > 0 ? 'Unselect All' : 'Select All'}
+                    {(() => {
+                      const visible = notifFilter === 'UNREAD' ? notifications.filter((n) => !n.isRead) : notifications;
+                      return visible.length > 0 && selectedNotifIds.length === visible.length
+                        ? 'Unselect All'
+                        : 'Select All';
+                    })()}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -1075,9 +1114,15 @@ export default function CustomerHomeScreen() {
                 return visibleNotifs.map((n) => {
                   const isSelected = selectedNotifIds.includes(n.id);
                   return (
-                    <Pressable
+                    <SwipeableHomeNotifCard
                       key={n.id}
-                      style={{
+                      onSwipeDelete={async () => {
+                        await customerHttpClient.delete(`/notifications/${n.id}`);
+                        void refetchNotifs();
+                      }}
+                    >
+                      <Pressable
+                        style={{
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 12,
@@ -1159,6 +1204,7 @@ export default function CustomerHomeScreen() {
                         </Pressable>
                       )}
                     </Pressable>
+                    </SwipeableHomeNotifCard>
                   );
                 });
               })()}
