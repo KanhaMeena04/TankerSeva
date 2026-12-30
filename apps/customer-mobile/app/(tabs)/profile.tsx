@@ -9,6 +9,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -1127,19 +1128,55 @@ export default function CustomerProfileScreen() {
                     <Pressable
                       style={[
                         styles.sheetPrimaryBtn,
+                        { width: '100%', backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 8 },
+                        !myRefCode && { opacity: 0.55 },
+                      ]}
+                      disabled={!myRefCode}
+                      onPress={() => {
+                        const cfgAny = pData?.referralConfig as { shareMessage?: string; posterUrl?: string } | undefined;
+                        const customTpl = cfgAny?.shareMessage?.trim();
+                        const posterUrl = cfgAny?.posterUrl?.trim();
+                        const baseMsg = customTpl
+                          ? customTpl
+                              .replace(/\{code\}/g, myRefCode || '')
+                              .replace(/\{reward\}/g, String(welcomeRupees))
+                              .replace(/\{url\}/g, appUrl)
+                          : `💧 Need a verified water tanker at your doorstep?\n\n` +
+                            `Book BIS-verified water tankers with live GPS tracking & instant delivery on TankerSeva!\n\n` +
+                            `🎁 Use my Referral Code: *${myRefCode}* & get ₹${welcomeRupees} wallet bonus on signup!\n` +
+                            `📲 Download now: ${appUrl}`;
+                        const fullMsg = posterUrl ? `${baseMsg}\n\n🖼️ ${posterUrl}` : baseMsg;
+                        const waUrl = `https://wa.me/?text=${encodeURIComponent(fullMsg)}`;
+                        void Linking.openURL(waUrl).catch(() => void Share.share({ message: fullMsg, url: posterUrl }));
+                      }}
+                    >
+                      <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
+                      <Text style={styles.sheetPrimaryBtnTxt}>Share via WhatsApp</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[
+                        styles.sheetPrimaryBtn,
                         { width: '100%' },
                         !myRefCode && { opacity: 0.55 },
                       ]}
                       disabled={!myRefCode}
-                      onPress={() =>
-                        void Share.share({
-                          message:
-                            `💧 Need a verified water tanker at your doorstep?\n\n` +
+                      onPress={() => {
+                        const cfgAny = pData?.referralConfig as { shareMessage?: string; posterUrl?: string } | undefined;
+                        const customTpl = cfgAny?.shareMessage?.trim();
+                        const posterUrl = cfgAny?.posterUrl?.trim();
+                        const baseMsg = customTpl
+                          ? customTpl
+                              .replace(/\{code\}/g, myRefCode || '')
+                              .replace(/\{reward\}/g, String(welcomeRupees))
+                              .replace(/\{url\}/g, appUrl)
+                          : `💧 Need a verified water tanker at your doorstep?\n\n` +
                             `Book BIS-verified water tankers with live GPS tracking & instant delivery on TankerSeva!\n\n` +
                             `🎁 Use my Referral Code: *${myRefCode}* & get ₹${welcomeRupees} wallet bonus on signup!\n` +
-                            `📲 Download now: ${appUrl}`,
-                        })
-                      }
+                            `📲 Download now: ${appUrl}`;
+                        const fullMsg = posterUrl ? `${baseMsg}\n\n🖼️ ${posterUrl}` : baseMsg;
+                        void Share.share({ message: fullMsg, url: posterUrl });
+                      }}
                     >
                       <Text style={styles.sheetPrimaryBtnTxt}>Share Invite Link →</Text>
                     </Pressable>

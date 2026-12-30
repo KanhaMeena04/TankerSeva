@@ -27,6 +27,7 @@ import {
   initiateRefund,
   recordDirectSupplierCollection,
   verifyCashfreeOrder,
+  verifyCashfreeOrderByGatewayId,
   verifyGatewayPayment,
   verifyWebhookHmac,
 } from './payment.service.js';
@@ -95,6 +96,61 @@ paymentRouter.post(
     }
   }
 );
+
+paymentRouter.get('/payments/cashfree/return', async (req: Request, res: Response) => {
+  const orderId = typeof req.query.order_id === 'string' ? req.query.order_id.trim() : '';
+  const bookingId = typeof req.query.bookingId === 'string' ? req.query.bookingId.trim() : '';
+  let verified = false;
+  let statusMessage = 'Checking payment status...';
+
+  if (orderId) {
+    try {
+      await verifyCashfreeOrderByGatewayId(orderId);
+      verified = true;
+      statusMessage = 'Payment confirmed! Returning you to TankerSeva...';
+    } catch (err) {
+      statusMessage = err instanceof Error ? err.message : 'Payment pending verification.';
+    }
+  }
+
+  const appDeepLink = bookingId
+    ? `tankerseva-customer://booking/${encodeURIComponent(bookingId)}`
+    : 'tankerseva-customer://';
+  const webFallback = bookingId
+    ? `${env.PUBLIC_WEB_URL.replace(/\/$/, '')}/bookings/${encodeURIComponent(bookingId)}`
+    : env.PUBLIC_WEB_URL;
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.status(200).send(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TankerSeva Payment</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #F6E9C8; color: #0F2752; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; }
+    .card { background: #FFFDF7; border: 1px solid #E5D2A4; border-radius: 20px; padding: 28px 24px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(15,39,82,0.08); }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ${verified ? '#DCFCE7' : '#FEF3C7'}; color: ${verified ? '#166534' : '#92400E'}; margin-bottom: 12px; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #475569; margin: 0 0 20px; line-height: 1.5; }
+    .btn { display: block; background: #0F2752; color: #fff; text-decoration: none; font-weight: 700; padding: 13px 18px; border-radius: 12px; font-size: 14px; margin-bottom: 10px; }
+    .sub { display: block; color: #0F2752; font-size: 12px; font-weight: 600; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">${verified ? 'PAYMENT CONFIRMED' : 'PAYMENT STATUS'}</div>
+    <h1>${verified ? 'Booking Confirmed!' : 'Payment Processing'}</h1>
+    <p>${statusMessage}</p>
+    <a class="btn" href="${appDeepLink}">Open TankerSeva App</a>
+    <a class="sub" href="${webFallback}">Continue on Website</a>
+  </div>
+  <script>
+    setTimeout(function () { window.location.href = ${JSON.stringify(appDeepLink)}; }, 400);
+  </script>
+</body>
+</html>`);
+});
 
 paymentRouter.post(
   '/payments/sandbox-complete',
@@ -220,44 +276,91 @@ paymentRouter.get(
       const bookingIds = Array.from(
         new Set(txs.map((t) => (t.bookingId ? String(t.bookingId) : '')).filter(Boolean))
       );
-      const bookings =
+      const [bookings, paidBookings] = await Promise.all([
         bookingIds.length > 0
-          ? await BookingModel.find({ _id: { $in: bookingIds } })
+          ? BookingModel.find({ _id: { $in: bookingIds } })
               .select('bookingCode waterCategory totalAmountMinor advancePaidMinor remainingPaidMinor deliveryAddress')
               .lean()
-          : [];
-      const bookingMap = new Map(bookings.map((b) => [String(b._id), b]));
-
-      sendSuccess(
-        res,
-        txs.map((t) => {
-          const bk = t.bookingId ? bookingMap.get(String(t.bookingId)) : undefined;
-          const token = createSignedFileToken(String(t._id));
-          return {
-            ...t,
-            id: String(t._id),
-            invoiceNumber: `INV-${String(t._id).slice(-6).toUpperCase()}`,
-            invoiceUrl: `/api/${env.API_VERSION}/payments/invoice/${token}`,
-            booking: bk
-              ? {
-                  id: String(bk._id),
-                  bookingCode: bk.bookingCode,
-                  waterCategory: bk.waterCategory,
-                  totalAmountMinor: bk.totalAmountMinor,
-                  advancePaidMinor: bk.advancePaidMinor,
-                  remainingPaidMinor: bk.remainingPaidMinor,
-                  addressLine: [
-                    bk.deliveryAddress?.houseOrFlat,
-                    bk.deliveryAddress?.localityName,
-                    bk.deliveryAddress?.pincode,
-                  ]
-                    .filter(Boolean)
-                    .join(', '),
-                }
-              : null,
-          };
+          : Promise.resolve([]),
+        BookingModel.find({
+          customerId: req.actor!.userId,
+          $or: [
+            { advancePaidMinor: { $gt: 0 } },
+            { remainingPaidMinor: { $gt: 0 } },
+            { status: 'COMPLETED' },
+          ],
         })
-      );
+          .select('bookingCode waterCategory totalAmountMinor advancePaidMinor remainingPaidMinor paymentCollectionMethod deliveryAddress updatedAt createdAt')
+          .sort({ updatedAt: -1 })
+          .limit(30)
+          .lean(),
+      ]);
+      const bookingMap = new Map(bookings.map((b) => [String(b._id), b]));
+      const coveredBookingIds = new Set(bookingIds);
+
+      const txEntries = txs.map((t) => {
+        const bk = t.bookingId ? bookingMap.get(String(t.bookingId)) : undefined;
+        const token = createSignedFileToken(String(t._id));
+        return {
+          ...t,
+          id: String(t._id),
+          invoiceNumber: `INV-${String(t._id).slice(-6).toUpperCase()}`,
+          invoiceUrl: `/api/${env.API_VERSION}/payments/invoice/${token}`,
+          booking: bk
+            ? {
+                id: String(bk._id),
+                bookingCode: bk.bookingCode,
+                waterCategory: bk.waterCategory,
+                totalAmountMinor: bk.totalAmountMinor,
+                advancePaidMinor: bk.advancePaidMinor,
+                remainingPaidMinor: bk.remainingPaidMinor,
+                addressLine: [
+                  bk.deliveryAddress?.houseOrFlat,
+                  bk.deliveryAddress?.localityName,
+                  bk.deliveryAddress?.pincode,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              }
+            : null,
+        };
+      });
+
+      const directBookingEntries = paidBookings
+        .filter((bk) => !coveredBookingIds.has(String(bk._id)))
+        .map((bk) => {
+          const paidAmt = (bk.advancePaidMinor || 0) + (bk.remainingPaidMinor || 0) || bk.totalAmountMinor;
+          const token = createSignedFileToken(String(bk._id));
+          const payMethod = (bk as { paymentCollectionMethod?: string }).paymentCollectionMethod;
+          return {
+            id: `bk-${String(bk._id)}`,
+            bookingId: String(bk._id),
+            amountMinor: paidAmt,
+            status: 'CAPTURED',
+            purpose: payMethod === 'CASH_ON_DELIVERY' || bk.bookingCode?.startsWith('BID-') ? 'DELIVERY_PAYMENT' : 'BOOKING_SETTLED',
+            provider: payMethod || 'DIRECT',
+            createdAt: bk.updatedAt || bk.createdAt,
+            invoiceNumber: `INV-${bk.bookingCode}`,
+            invoiceUrl: `/api/${env.API_VERSION}/payments/invoice/${token}`,
+            booking: {
+              id: String(bk._id),
+              bookingCode: bk.bookingCode,
+              waterCategory: bk.waterCategory,
+              totalAmountMinor: bk.totalAmountMinor,
+              advancePaidMinor: bk.advancePaidMinor,
+              remainingPaidMinor: bk.remainingPaidMinor,
+              addressLine: [
+                bk.deliveryAddress?.houseOrFlat,
+                bk.deliveryAddress?.localityName,
+                bk.deliveryAddress?.pincode,
+              ]
+                .filter(Boolean)
+                .join(', '),
+            },
+          };
+        });
+
+      sendSuccess(res, [...txEntries, ...directBookingEntries]);
     } catch (err) {
       next(err);
     }

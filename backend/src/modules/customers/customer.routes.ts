@@ -98,6 +98,8 @@ customerRouter.get('/profile', async (req: AuthenticatedRequest, res: Response, 
         enabled: config.customerReferralEnabled ?? true,
         referrerRewardMinor: config.customerReferralReferrerRewardMinor ?? 5000,
         welcomeRewardMinor: config.customerReferralWelcomeRewardMinor ?? 5000,
+        shareMessage: config.customerReferralShareMessage ?? '',
+        posterUrl: config.customerReferralPosterUrl ?? '',
       },
       walletTransactions: walletTxns.map((t) => ({
         ...t,

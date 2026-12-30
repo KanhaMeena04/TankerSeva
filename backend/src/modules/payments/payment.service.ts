@@ -126,10 +126,10 @@ export async function createPaymentOrder(params: {
         : 'https://api.cashfree.com/pg/orders';
     const orderAmountInr = Number((amountMinor / 100).toFixed(2));
     const cleanPhone = (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
-    const returnBase =
-      cfg.cashfreeEnv === 'production' && !env.PUBLIC_WEB_URL.startsWith('https://')
+    const apiPublicBase =
+      env.NODE_ENV === 'production'
         ? 'https://tankerseva.onrender.com'
-        : env.PUBLIC_WEB_URL;
+        : `http://localhost:${env.PORT || 5000}`;
 
     const cfRes = (await fetch(cfBase, {
       method: 'POST',
@@ -150,7 +150,7 @@ export async function createPaymentOrder(params: {
           customer_phone: cleanPhone,
         },
         order_meta: {
-          return_url: `${returnBase}/bookings/${params.bookingId}?order_id={order_id}`,
+          return_url: `${apiPublicBase}/api/v1/payments/cashfree/return?order_id={order_id}&bookingId=${params.bookingId}`,
         },
       }),
     })) as unknown as { ok: boolean; status: number; json: () => Promise<unknown>; text: () => Promise<string> };
@@ -234,6 +234,12 @@ export async function verifyCashfreeOrder(transactionId: string) {
     gatewayPaymentId: paymentId,
     gatewaySignature: signature,
   });
+}
+
+export async function verifyCashfreeOrderByGatewayId(gatewayOrderId: string) {
+  const tx = await PaymentTransactionModel.findOne({ gatewayOrderId });
+  if (!tx) throw new NotFoundError('Payment transaction');
+  return verifyCashfreeOrder(String(tx._id));
 }
 
 export async function executeCashfreePayout(params: {

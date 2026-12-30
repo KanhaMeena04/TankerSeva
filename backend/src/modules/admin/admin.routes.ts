@@ -48,6 +48,7 @@ import { BookingStatusLogModel } from '../bookings/bookingStatusLog.model.js';
 import { ScheduledBookingBidModel } from '../bookings/scheduledBookingBid.model.js';
 import { serializeBooking } from '../bookings/booking.service.js';
 import { sendSecurityEmail } from '../../services/messaging.service.js';
+import { emitToSupplier } from '../../sockets/socketServer.js';
 import { dispatchNotification } from '../notifications/notification.service.js';
 import { CityModel } from '../cities/city.model.js';
 import { CmsContentModel } from '../cms/cmsContent.model.js';
@@ -801,6 +802,54 @@ adminRouter.post(
         },
         'Supplier onboarded (Pre-Approved)',
         201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.patch(
+  '/suppliers/:supplierId/availability',
+  requireAdminPermissions(PERMISSIONS.SUPPLIERS_VERIFY),
+  validateBody(
+    z.object({
+      availability: z.enum([SUPPLIER_AVAILABILITY.ONLINE, SUPPLIER_AVAILABILITY.OFFLINE]),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const existing = await SupplierProfileModel.findById(req.params.supplierId);
+      if (!existing) throw new NotFoundError('Supplier');
+      assertCityScope(req.actor, String(existing.cityId));
+
+      if (
+        req.body.availability === SUPPLIER_AVAILABILITY.ONLINE &&
+        existing.verificationStatus !== SUPPLIER_VERIFICATION_STATUSES.APPROVED
+      ) {
+        throw new BadRequestError('Only approved suppliers can be switched Online.');
+      }
+
+      existing.availability = req.body.availability;
+      await existing.save();
+
+      emitToSupplier(String(existing._id), 'supplier:availability_changed', {
+        availability: existing.availability,
+      });
+
+      await recordAuditLog({
+        actor: req.actor,
+        action: 'ADMIN_TOGGLE_SUPPLIER_AVAILABILITY',
+        resourceType: 'SupplierProfile',
+        resourceId: String(existing._id),
+        cityId: String(existing.cityId),
+        afterState: { availability: existing.availability },
+      });
+
+      sendSuccess(
+        res,
+        { id: String(existing._id), availability: existing.availability },
+        `Supplier marked ${existing.availability}`
       );
     } catch (err) {
       next(err);
@@ -2574,6 +2623,10 @@ adminRouter.get(
         enabled: cfg.customerReferralEnabled ?? true,
         referrerRewardMinor: cfg.customerReferralReferrerRewardMinor ?? 5000,
         welcomeRewardMinor: cfg.customerReferralWelcomeRewardMinor ?? 5000,
+        customerShareMessage: cfg.customerReferralShareMessage ?? '',
+        customerPosterUrl: cfg.customerReferralPosterUrl ?? '',
+        supplierShareMessage: cfg.supplierReferralShareMessage ?? '',
+        supplierPosterUrl: cfg.supplierReferralPosterUrl ?? '',
       });
     } catch (err) {
       next(err);
@@ -2591,6 +2644,10 @@ adminRouter.patch(
           enabled: z.boolean().optional(),
           referrerRewardMinor: z.number().int().min(0).max(500000).optional(),
           welcomeRewardMinor: z.number().int().min(0).max(500000).optional(),
+          customerShareMessage: z.string().max(1000).optional(),
+          customerPosterUrl: z.string().max(500).optional(),
+          supplierShareMessage: z.string().max(1000).optional(),
+          supplierPosterUrl: z.string().max(500).optional(),
         })
         .parse(req.body);
 
@@ -2622,6 +2679,23 @@ adminRouter.patch(
           )
         );
       }
+      const strKeys: Array<[keyof typeof body, string]> = [
+        ['customerShareMessage', 'customerReferralShareMessage'],
+        ['customerPosterUrl', 'customerReferralPosterUrl'],
+        ['supplierShareMessage', 'supplierReferralShareMessage'],
+        ['supplierPosterUrl', 'supplierReferralPosterUrl'],
+      ];
+      for (const [field, settingKey] of strKeys) {
+        if (body[field] !== undefined) {
+          updates.push(
+            SystemSettingModel.findOneAndUpdate(
+              { key: settingKey },
+              { $set: { value: String(body[field]).trim(), updatedByUserId: req.actor!.userId } },
+              { upsert: true }
+            )
+          );
+        }
+      }
       await Promise.all(updates);
       const cfg = await getPlatformBusinessConfig();
       sendSuccess(
@@ -2630,6 +2704,10 @@ adminRouter.patch(
           enabled: cfg.customerReferralEnabled ?? true,
           referrerRewardMinor: cfg.customerReferralReferrerRewardMinor ?? 5000,
           welcomeRewardMinor: cfg.customerReferralWelcomeRewardMinor ?? 5000,
+          customerShareMessage: cfg.customerReferralShareMessage ?? '',
+          customerPosterUrl: cfg.customerReferralPosterUrl ?? '',
+          supplierShareMessage: cfg.supplierReferralShareMessage ?? '',
+          supplierPosterUrl: cfg.supplierReferralPosterUrl ?? '',
         },
         'Customer referral settings updated'
       );

@@ -71,6 +71,10 @@ interface CustomerReferralSettings {
   enabled: boolean;
   referrerRewardMinor: number;
   welcomeRewardMinor: number;
+  customerShareMessage?: string;
+  customerPosterUrl?: string;
+  supplierShareMessage?: string;
+  supplierPosterUrl?: string;
 }
 
 const AVATAR_TONES = [
@@ -91,6 +95,10 @@ export function CustomersPage() {
   const [refEnabled, setRefEnabled] = useState(true);
   const [referrerRupees, setReferrerRupees] = useState('50');
   const [welcomeRupees, setWelcomeRupees] = useState('50');
+  const [custShareMsg, setCustShareMsg] = useState('');
+  const [custPosterUrl, setCustPosterUrl] = useState('');
+  const [supShareMsg, setSupShareMsg] = useState('');
+  const [supPosterUrl, setSupPosterUrl] = useState('');
 
   const { data: customersRaw, isLoading } = useQuery({
     queryKey: ['admin-customers'],
@@ -108,6 +116,10 @@ export function CustomersPage() {
         setRefEnabled(res.data.enabled);
         setReferrerRupees(String(Math.round((res.data.referrerRewardMinor ?? 5000) / 100)));
         setWelcomeRupees(String(Math.round((res.data.welcomeRewardMinor ?? 5000) / 100)));
+        setCustShareMsg(res.data.customerShareMessage ?? '');
+        setCustPosterUrl(res.data.customerPosterUrl ?? '');
+        setSupShareMsg(res.data.supplierShareMessage ?? '');
+        setSupPosterUrl(res.data.supplierPosterUrl ?? '');
       }
       return res.data;
     },
@@ -119,6 +131,10 @@ export function CustomersPage() {
         enabled: refEnabled,
         referrerRewardMinor: Math.max(0, Math.round(Number(referrerRupees || 0) * 100)),
         welcomeRewardMinor: Math.max(0, Math.round(Number(welcomeRupees || 0) * 100)),
+        customerShareMessage: custShareMsg,
+        customerPosterUrl: custPosterUrl,
+        supplierShareMessage: supShareMsg,
+        supplierPosterUrl: supPosterUrl,
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-customer-referral-settings'] }),
   });
@@ -430,6 +446,46 @@ export function CustomersPage() {
             >
               {saveRefMutation.isPending ? 'Saving...' : 'Save Rules'}
             </button>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-3 border-t border-[#E2EAE6] pt-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600">
+              Customer Share Message (use {'{code}'}, {'{reward}'}, {'{url}'})
+            </label>
+            <textarea
+              rows={2}
+              value={custShareMsg}
+              onChange={(e) => setCustShareMsg(e.target.value)}
+              placeholder="Custom WhatsApp/Share message for Customer App..."
+              className="mt-1 w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={custPosterUrl}
+              onChange={(e) => setCustPosterUrl(e.target.value)}
+              placeholder="Customer Referral Poster Image URL (https://...)"
+              className="mt-1.5 w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-1.5 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600">
+              Supplier Share Message (use {'{code}'}, {'{reward}'}, {'{url}'})
+            </label>
+            <textarea
+              rows={2}
+              value={supShareMsg}
+              onChange={(e) => setSupShareMsg(e.target.value)}
+              placeholder="Custom WhatsApp/Share message for Supplier App..."
+              className="mt-1 w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={supPosterUrl}
+              onChange={(e) => setSupPosterUrl(e.target.value)}
+              placeholder="Supplier Referral Poster Image URL (https://...)"
+              className="mt-1.5 w-full rounded-xl border border-[#DCE6E2] bg-white px-3 py-1.5 text-xs"
+            />
           </div>
         </div>
       </div>

@@ -100,7 +100,7 @@ export async function findEligibleSupplierCandidates(
   const supplierIds = eligibleSuppliers.map((s) => s._id);
   const now = new Date();
 
-  const [availableTankers, activeSubs, busyDriverIds, arrivingItems, globalPolicy] = await Promise.all([
+  const [availableTankers, activeSubs, busyDriverIds, arrivingItems, globalPolicy, activeIndividualSupplierIds] = await Promise.all([
     TankerModel.find({
       supplierId: { $in: supplierIds },
       cityId: item.cityId,
@@ -136,7 +136,19 @@ export async function findEligibleSupplierCandidates(
       .populate('bookingId', 'deliveryAddress.location')
       .lean(),
     CommercialPolicyModel.findOne({ key: 'GLOBAL' }).lean(),
+    BookingItemModel.distinct('assignedSupplierId', {
+      assignedSupplierId: { $in: supplierIds },
+      status: {
+        $in: [
+          BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED,
+          BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED,
+          BOOKING_ITEM_STATUSES.TRIP_STARTED,
+          BOOKING_ITEM_STATUSES.ARRIVED,
+        ],
+      },
+    }),
   ]);
+  const busyIndividualSet = new Set(activeIndividualSupplierIds.map((id) => String(id)));
 
   const busyDriverSet = new Set(busyDriverIds.map((id) => String(id)));
 
@@ -174,6 +186,12 @@ export async function findEligibleSupplierCandidates(
   const candidates: RankedSupplierCandidate[] = [];
 
   for (const supplier of eligibleSuppliers) {
+    if (
+      supplier.supplierType === 'INDIVIDUAL_OWNER' &&
+      busyIndividualSet.has(String(supplier._id))
+    ) {
+      continue;
+    }
     const tankers = tankersBySupplier.get(String(supplier._id));
     if (!tankers || tankers.length === 0) continue;
 
@@ -372,6 +390,25 @@ export async function acceptSupplierOffer(params: {
     });
     if (!supplier) {
       throw new BadRequestError('Supplier is not approved or active');
+    }
+
+    if (supplier.supplierType === 'INDIVIDUAL_OWNER') {
+      const activeCount = await BookingItemModel.countDocuments({
+        assignedSupplierId: supplier._id,
+        status: {
+          $in: [
+            BOOKING_ITEM_STATUSES.SUPPLIER_ASSIGNED,
+            BOOKING_ITEM_STATUSES.DRIVER_ASSIGNED,
+            BOOKING_ITEM_STATUSES.TRIP_STARTED,
+            BOOKING_ITEM_STATUSES.ARRIVED,
+          ],
+        },
+      });
+      if (activeCount > 0) {
+        throw new ConflictError(
+          'Individual tanker owners can handle only 1 active booking at a time. Complete your current trip first.'
+        );
+      }
     }
 
     const itemCheck = await BookingItemModel.findById(params.bookingItemId);

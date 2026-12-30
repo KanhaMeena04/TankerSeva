@@ -573,8 +573,9 @@ bookingRouter.post(
 
       const offeredMinor = req.body.offeredPriceMinor;
       const totalAmountMinor = offeredMinor + distanceChargeMinor + platformFeeMinor;
-      const advanceAmountMinor = Math.round(totalAmountMinor * 0.2);
-      const remainingAmountMinor = totalAmountMinor - advanceAmountMinor;
+      // Quick Bid is Cash/UPI on Delivery with 0% online advance
+      const advanceAmountMinor = 0;
+      const remainingAmountMinor = totalAmountMinor;
       const commPct = city.supplierCommissionPercent ?? 10;
       const commissionMinor = Math.round(offeredMinor * (commPct / 100));
 
@@ -600,7 +601,7 @@ bookingRouter.post(
           gstMinor: 0,
           otherChargesMinor: distanceChargeMinor + platformFeeMinor,
           totalAmountMinor,
-          advancePercent: 20,
+          advancePercent: 0,
           advanceAmountMinor,
           balanceAmountMinor: remainingAmountMinor,
         },
@@ -626,7 +627,7 @@ bookingRouter.post(
           discountMinor: 0,
           gstMinor: 0,
           totalMinor: totalAmountMinor,
-          advancePercent: 20,
+          advancePercent: 0,
           advanceAmountMinor,
           remainingAmountMinor,
           commissionPercent: commPct,

@@ -257,12 +257,17 @@ supplierRouter.get(
         .limit(50)
         .lean();
 
+      const { getPlatformBusinessConfig } = await import('../admin/settings.service.js');
+      const bizCfg = await getPlatformBusinessConfig();
+
       sendSuccess(res, {
         referralCode: profile.referralCode,
         referralCount: profile.referralCount ?? referred.length,
         referralEarningsMinor: profile.referralEarningsMinor ?? 0,
         referrerRewardMinor: 50000,
         refereeRewardMinor: 25000,
+        shareMessage: bizCfg.supplierReferralShareMessage ?? '',
+        posterUrl: bizCfg.supplierReferralPosterUrl ?? '',
         playStoreUrl:
           'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.partner',
         referrals: referred.map((r) => ({

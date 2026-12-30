@@ -80,6 +80,51 @@ engagementRouter.patch(
   }
 );
 
+engagementRouter.delete(
+  '/notifications/:id',
+  authenticate,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const deleted = await NotificationModel.findOneAndDelete({
+        _id: req.params.id,
+        userId: req.actor!.userId,
+      });
+      if (!deleted) throw new NotFoundError('Notification');
+      sendSuccess(res, { deleted: true, id: String(deleted._id) }, 'Notification deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+engagementRouter.post(
+  '/notifications/bulk-delete',
+  authenticate,
+  validateBody(
+    z.object({
+      ids: z.array(z.string().min(1)).optional(),
+      deleteAll: z.boolean().optional(),
+    })
+  ),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const filter: Record<string, unknown> = { userId: req.actor!.userId };
+      if (!req.body.deleteAll) {
+        const ids = req.body.ids ?? [];
+        if (ids.length === 0) {
+          sendSuccess(res, { deletedCount: 0 });
+          return;
+        }
+        filter._id = { $in: ids };
+      }
+      const result = await NotificationModel.deleteMany(filter);
+      sendSuccess(res, { deletedCount: result.deletedCount ?? 0 }, 'Notifications deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // Reviews
 engagementRouter.post(
   '/reviews',

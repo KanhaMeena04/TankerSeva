@@ -904,14 +904,16 @@ export default function MobileBookingDetailScreen() {
             <Text style={styles.invTotalKey}>Total Amount</Text>
             <Text style={styles.invTotalVal}>{formatCurrencyMinor(booking.totalAmountMinor)}</Text>
           </View>
-          <View style={styles.invRow}>
-            <Text style={styles.invKey}>
-              Advance ({booking.advancePaidMinor > 0 ? 'Paid' : 'Due Now'})
-            </Text>
-            <Text style={[styles.invVal, { color: '#123456' }]}>
-              {formatCurrencyMinor(booking.advanceAmountMinor)}
-            </Text>
-          </View>
+          {booking.advanceAmountMinor > 0 && (
+            <View style={styles.invRow}>
+              <Text style={styles.invKey}>
+                Advance ({booking.advancePaidMinor > 0 ? 'Paid' : 'Due Now'})
+              </Text>
+              <Text style={[styles.invVal, { color: '#123456' }]}>
+                {formatCurrencyMinor(booking.advanceAmountMinor)}
+              </Text>
+            </View>
+          )}
           <View style={styles.invRow}>
             <Text style={styles.invKey}>
               Remaining Balance ({booking.remainingPaidMinor > 0 ? 'Paid' : 'On Delivery'})

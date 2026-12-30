@@ -20,6 +20,10 @@ export interface PlatformBusinessConfig {
   customerReferralReferrerRewardMinor: number;
   customerReferralWelcomeRewardMinor: number;
   customerReferralEnabled: boolean;
+  customerReferralShareMessage: string;
+  customerReferralPosterUrl: string;
+  supplierReferralShareMessage: string;
+  supplierReferralPosterUrl: string;
 }
 
 export const DEFAULT_INSTANT_DELIVERY_WINDOWS = [
@@ -105,6 +109,10 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
         'customerReferralReferrerRewardMinor',
         'customerReferralWelcomeRewardMinor',
         'customerReferralEnabled',
+        'customerReferralShareMessage',
+        'customerReferralPosterUrl',
+        'supplierReferralShareMessage',
+        'supplierReferralPosterUrl',
       ],
     },
   }).lean();
@@ -165,6 +173,22 @@ export async function getPlatformBusinessConfig(): Promise<PlatformBusinessConfi
       map.get('customerReferralEnabled') === undefined
         ? true
         : Boolean(map.get('customerReferralEnabled')),
+    customerReferralShareMessage:
+      typeof map.get('customerReferralShareMessage') === 'string'
+        ? String(map.get('customerReferralShareMessage'))
+        : '',
+    customerReferralPosterUrl:
+      typeof map.get('customerReferralPosterUrl') === 'string'
+        ? String(map.get('customerReferralPosterUrl'))
+        : '',
+    supplierReferralShareMessage:
+      typeof map.get('supplierReferralShareMessage') === 'string'
+        ? String(map.get('supplierReferralShareMessage'))
+        : '',
+    supplierReferralPosterUrl:
+      typeof map.get('supplierReferralPosterUrl') === 'string'
+        ? String(map.get('supplierReferralPosterUrl'))
+        : '',
   };
 }
 

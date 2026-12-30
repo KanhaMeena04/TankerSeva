@@ -540,7 +540,7 @@ export default function QuickBidScreen() {
                 </Text>
                 {searchingModal.acceptedSupplier.ownerName ? (
                   <Text style={{ fontSize: 12, color: '#166534' }}>
-                    Partner: {searchingModal.acceptedSupplier.ownerName}
+                    Supplier Owner: {searchingModal.acceptedSupplier.ownerName}
                   </Text>
                 ) : null}
                 {searchingModal.acceptedSupplier.vehicleNumber ? (

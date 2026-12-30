@@ -85,6 +85,8 @@ export default function CustomerHomeScreen() {
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'ALL' | 'UNREAD'>('ALL');
   const [markingAllRead, setMarkingAllRead] = useState(false);
+  const [notifSelectMode, setNotifSelectMode] = useState(false);
+  const [selectedNotifIds, setSelectedNotifIds] = useState<string[]>([]);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [deviceAreaLabel, setDeviceAreaLabel] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
@@ -998,7 +1000,64 @@ export default function CustomerHomeScreen() {
                   Unread ({unreadNotifCount})
                 </Text>
               </Pressable>
+              {notifications.length > 0 && (
+                <Pressable
+                  onPress={() => {
+                    setNotifSelectMode((p) => !p);
+                    setSelectedNotifIds([]);
+                  }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: notifSelectMode ? '#EEF2FF' : '#F8FAFC',
+                    borderWidth: 1,
+                    borderColor: notifSelectMode ? '#6366F1' : '#E2E8F0',
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: notifSelectMode ? '#4338CA' : '#334155' }}>
+                    {notifSelectMode ? 'Cancel' : 'Select'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
+
+            {notifSelectMode && notifications.length > 0 && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <Pressable
+                  onPress={() => {
+                    const visible = notifFilter === 'UNREAD' ? notifications.filter((n) => !n.isRead) : notifications;
+                    setSelectedNotifIds(
+                      selectedNotifIds.length === visible.length ? [] : visible.map((n) => n.id)
+                    );
+                  }}
+                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#F1F5F9' }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                    {selectedNotifIds.length > 0 ? 'Unselect All' : 'Select All'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  disabled={selectedNotifIds.length === 0}
+                  onPress={async () => {
+                    await customerHttpClient.post('/notifications/bulk-delete', { ids: selectedNotifIds });
+                    setSelectedNotifIds([]);
+                    setNotifSelectMode(false);
+                    await refetchNotifs();
+                  }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: selectedNotifIds.length > 0 ? '#FEE2E2' : '#F1F5F9',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: selectedNotifIds.length > 0 ? '#DC2626' : '#94A3B8' }}>
+                    Delete ({selectedNotifIds.length})
+                  </Text>
+                </Pressable>
+              </View>
+            )}
 
             <ScrollView style={{ maxHeight: 390 }} showsVerticalScrollIndicator={false}>
               {(() => {
@@ -1013,66 +1072,95 @@ export default function CustomerHomeScreen() {
                     </Text>
                   );
                 }
-                return visibleNotifs.map((n) => (
-                  <Pressable
-                    key={n.id}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 12,
-                      paddingVertical: 12,
-                      paddingHorizontal: 10,
-                      borderRadius: 12,
-                      backgroundColor: !n.isRead ? '#F8FAFC' : '#FFFFFF',
-                      borderBottomWidth: 1,
-                      borderBottomColor: '#F1F5F9',
-                    }}
-                    onPress={async () => {
-                      if (!n.isRead) {
-                        await customerApi.notifications.markRead(n.id);
-                        void refetchNotifs();
-                      }
-                    }}
-                  >
-                    <View
+                return visibleNotifs.map((n) => {
+                  const isSelected = selectedNotifIds.includes(n.id);
+                  return (
+                    <Pressable
+                      key={n.id}
                       style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 20,
-                        backgroundColor: !n.isRead ? '#EEF2FF' : '#F1F5F9',
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
+                        gap: 12,
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        borderRadius: 12,
+                        backgroundColor: !n.isRead ? '#F8FAFC' : '#FFFFFF',
+                        borderBottomWidth: 1,
+                        borderBottomColor: '#F1F5F9',
+                      }}
+                      onPress={async () => {
+                        if (notifSelectMode) {
+                          setSelectedNotifIds((prev) =>
+                            prev.includes(n.id) ? prev.filter((x) => x !== n.id) : [...prev, n.id]
+                          );
+                          return;
+                        }
+                        if (!n.isRead) {
+                          await customerApi.notifications.markRead(n.id);
+                          void refetchNotifs();
+                        }
                       }}
                     >
-                      <Ionicons
-                        name={!n.isRead ? 'notifications' : 'notifications-outline'}
-                        size={19}
-                        color={!n.isRead ? '#4F46E5' : '#64748B'}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
-                        {n.title}
-                      </Text>
-                      <Text style={{ fontSize: 12.5, color: '#475569', marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
-                        {n.body}
-                      </Text>
-                      <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>
-                        {formatRelTime((n as { createdAt?: string }).createdAt)}
-                      </Text>
-                    </View>
-                    {!n.isRead && (
-                      <View
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 4,
-                          backgroundColor: '#4F46E5',
-                        }}
-                      />
-                    )}
-                  </Pressable>
-                ));
+                      {notifSelectMode ? (
+                        <Ionicons
+                          name={isSelected ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={isSelected ? '#0F2752' : '#94A3B8'}
+                        />
+                      ) : (
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 20,
+                            backgroundColor: !n.isRead ? '#EEF2FF' : '#F1F5F9',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons
+                            name={!n.isRead ? 'notifications' : 'notifications-outline'}
+                            size={19}
+                            color={!n.isRead ? '#4F46E5' : '#64748B'}
+                          />
+                        </View>
+                      )}
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+                          {n.title}
+                        </Text>
+                        <Text style={{ fontSize: 12.5, color: '#475569', marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
+                          {n.body}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>
+                          {formatRelTime((n as { createdAt?: string }).createdAt)}
+                        </Text>
+                      </View>
+                      {!n.isRead && !notifSelectMode && (
+                        <View
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: 4,
+                            backgroundColor: '#4F46E5',
+                          }}
+                        />
+                      )}
+                      {!notifSelectMode && (
+                        <Pressable
+                          onPress={async () => {
+                            await customerHttpClient.delete(`/notifications/${n.id}`);
+                            void refetchNotifs();
+                          }}
+                          hitSlop={8}
+                          style={{ padding: 4 }}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#94A3B8" />
+                        </Pressable>
+                      )}
+                    </Pressable>
+                  );
+                });
               })()}
             </ScrollView>
           </View>

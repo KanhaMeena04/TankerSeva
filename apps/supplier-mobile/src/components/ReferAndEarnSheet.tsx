@@ -43,7 +43,11 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
   const appLink = info?.playStoreUrl || PLAY_STORE_URL;
   const referrals = info?.referrals ?? [];
 
-  const shareMessage = [
+  const infoAny = info as (typeof info & { shareMessage?: string; posterUrl?: string }) | undefined;
+  const customTpl = infoAny?.shareMessage?.trim();
+  const posterUrl = infoAny?.posterUrl?.trim();
+
+  const defaultShareMessage = [
     `Hey! 👋`,
     `I'm using TankerSeva Partner App to manage water tankers & get daily bookings. Join now!`,
     ``,
@@ -55,6 +59,14 @@ export function ReferAndEarnSheet({ visible, onClose }: ReferAndEarnSheetProps) 
     `• Enter my referral code during Create Profile: ${code}`,
     `• Bonus is credited directly to your wallet! 💰`,
   ].join('\n');
+
+  const resolvedBaseMsg = customTpl
+    ? customTpl
+        .replace(/\{code\}/g, code)
+        .replace(/\{reward\}/g, String(refereeRs))
+        .replace(/\{url\}/g, appLink)
+    : defaultShareMessage;
+  const shareMessage = posterUrl ? `${resolvedBaseMsg}\n\n🖼️ ${posterUrl}` : resolvedBaseMsg;
 
   const handleCopy = async () => {
     if (!code) return;

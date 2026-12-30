@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import {
+  Animated,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -37,6 +39,41 @@ function formatStatusLabel(status: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
+function SwipeableNotifRow({
+  children,
+  onSwipeDelete,
+}: {
+  children: React.ReactNode;
+  onSwipeDelete: () => void;
+}) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_evt, gs) => Math.abs(gs.dx) > 12 && Math.abs(gs.dy) < 15,
+      onPanResponderMove: (_evt, gs) => {
+        translateX.setValue(gs.dx);
+      },
+      onPanResponderRelease: (_evt, gs) => {
+        if (Math.abs(gs.dx) > 85) {
+          Animated.timing(translateX, {
+            toValue: gs.dx > 0 ? 320 : -320,
+            duration: 160,
+            useNativeDriver: true,
+          }).start(() => onSwipeDelete());
+        } else {
+          Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+    })
+  ).current;
+
+  return (
+    <Animated.View style={{ transform: [{ translateX }] }} {...panResponder.panHandlers}>
+      {children}
+    </Animated.View>
+  );
+}
+
 interface NotificationsSheetProps {
   visible: boolean;
   onClose: () => void;
@@ -47,6 +84,8 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
   const queryClient = useQueryClient();
   const user = useSupplierAuthStore((s) => s.user);
   const [filter, setFilter] = useState<'ALL' | 'UNREAD'>('ALL');
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const { data } = useQuery({
     queryKey: ['supplier-dashboard'],
@@ -68,6 +107,21 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
   const markAllRead = useMutation({
     mutationFn: () => supplierHttpClient.patch('/notifications/read-all'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const deleteNotif = useMutation({
+    mutationFn: (id: string) => supplierHttpClient.delete(`/notifications/${id}`),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const bulkDeleteNotifs = useMutation({
+    mutationFn: (body: { ids?: string[]; deleteAll?: boolean }) =>
+      supplierHttpClient.post('/notifications/bulk-delete', body),
+    onSuccess: () => {
+      setSelectedIds([]);
+      setSelectMode(false);
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
   });
 
   const notifications = notifRes?.data ?? [];
@@ -127,7 +181,48 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
                 Unread ({unreadCount})
               </Text>
             </Pressable>
+            {notifications.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  setSelectMode((p) => !p);
+                  setSelectedIds([]);
+                }}
+                style={[styles.pill, selectMode && { backgroundColor: '#EEF2FF', borderColor: '#6366F1' }]}
+              >
+                <Text style={[styles.pillTxt, selectMode && { color: '#4338CA' }]}>
+                  {selectMode ? 'Cancel' : 'Select'}
+                </Text>
+              </Pressable>
+            )}
           </View>
+
+          {selectMode && visibleNotifs.length > 0 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <Pressable
+                onPress={() => {
+                  if (selectedIds.length === visibleNotifs.length) {
+                    setSelectedIds([]);
+                  } else {
+                    setSelectedIds(visibleNotifs.map((n) => n.id));
+                  }
+                }}
+                style={[styles.pill, { backgroundColor: '#F1F5F9' }]}
+              >
+                <Text style={styles.pillTxt}>
+                  {selectedIds.length === visibleNotifs.length ? 'Unselect All' : 'Select All'}
+                </Text>
+              </Pressable>
+              <Pressable
+                disabled={selectedIds.length === 0 || bulkDeleteNotifs.isPending}
+                onPress={() => bulkDeleteNotifs.mutate({ ids: selectedIds })}
+                style={[styles.pill, { backgroundColor: selectedIds.length > 0 ? '#FEE2E2' : '#F1F5F9', borderColor: '#FCA5A5' }]}
+              >
+                <Text style={[styles.pillTxt, { color: selectedIds.length > 0 ? '#DC2626' : '#94A3B8' }]}>
+                  Delete ({selectedIds.length})
+                </Text>
+              </Pressable>
+            </View>
+          )}
 
           <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
             {filter === 'ALL' && dash && !isApproved ? (
@@ -174,35 +269,62 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
               </Pressable>
             ) : null}
 
-            {visibleNotifs.map((n) => (
-              <Pressable
-                key={n.id}
-                style={[styles.row, !n.isRead && styles.rowUnread]}
-                onPress={() => {
-                  if (!n.isRead) markRead.mutate(n.id);
-                }}
-              >
-                <View style={[styles.iconCircle, !n.isRead && { backgroundColor: '#EEF2FF' }]}>
-                  <Ionicons
-                    name={!n.isRead ? 'notifications' : 'notifications-outline'}
-                    size={19}
-                    color={!n.isRead ? '#4F46E5' : '#64748B'}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.itemTitle} numberOfLines={1}>
-                    {n.title}
-                  </Text>
-                  <Text style={styles.itemDesc} numberOfLines={2}>
-                    {n.body}
-                  </Text>
-                  <Text style={styles.time}>
-                    {formatRelTime((n as { createdAt?: string }).createdAt)}
-                  </Text>
-                </View>
-                {!n.isRead && <View style={styles.blueDot} />}
-              </Pressable>
-            ))}
+            {visibleNotifs.map((n) => {
+              const isSelected = selectedIds.includes(n.id);
+              return (
+                <SwipeableNotifRow key={n.id} onSwipeDelete={() => deleteNotif.mutate(n.id)}>
+                  <Pressable
+                    style={[styles.row, !n.isRead && styles.rowUnread]}
+                    onPress={() => {
+                      if (selectMode) {
+                        setSelectedIds((prev) =>
+                          prev.includes(n.id) ? prev.filter((x) => x !== n.id) : [...prev, n.id]
+                        );
+                        return;
+                      }
+                      if (!n.isRead) markRead.mutate(n.id);
+                    }}
+                  >
+                    {selectMode ? (
+                      <Ionicons
+                        name={isSelected ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={isSelected ? '#0F2752' : '#94A3B8'}
+                      />
+                    ) : (
+                      <View style={[styles.iconCircle, !n.isRead && { backgroundColor: '#EEF2FF' }]}>
+                        <Ionicons
+                          name={!n.isRead ? 'notifications' : 'notifications-outline'}
+                          size={19}
+                          color={!n.isRead ? '#4F46E5' : '#64748B'}
+                        />
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.itemTitle} numberOfLines={1}>
+                        {n.title}
+                      </Text>
+                      <Text style={styles.itemDesc} numberOfLines={2}>
+                        {n.body}
+                      </Text>
+                      <Text style={styles.time}>
+                        {formatRelTime((n as { createdAt?: string }).createdAt)}
+                      </Text>
+                    </View>
+                    {!n.isRead && !selectMode && <View style={styles.blueDot} />}
+                    {!selectMode && (
+                      <Pressable
+                        onPress={() => deleteNotif.mutate(n.id)}
+                        hitSlop={8}
+                        style={{ padding: 4 }}
+                      >
+                        <Ionicons name="trash-outline" size={16} color="#94A3B8" />
+                      </Pressable>
+                    )}
+                  </Pressable>
+                </SwipeableNotifRow>
+              );
+            })}
 
             {visibleNotifs.length === 0 && (filter === 'UNREAD' || (newRequestsCount === 0 && (!dash || isApproved))) ? (
               <View style={styles.empty}>

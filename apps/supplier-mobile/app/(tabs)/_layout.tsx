@@ -1,9 +1,14 @@
-import { useState, type ComponentProps } from 'react';
-import { Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Tabs, usePathname, useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { QuickBidSheet } from '../../src/components/QuickBidSheet';
+import { supplierApi } from '../../src/services/api';
+import { connectSupplierOfferSocket } from '../../src/services/offerNotifications';
+import { startOrderRingLoop, stopOrderRingLoop } from '../../src/services/orderRingTone';
+import { useSupplierAuthStore } from '../../src/store/authStore';
 import { COLORS } from '../../src/theme/colors';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -139,7 +144,72 @@ function SupplierTabBar({
 
 export default function SupplierTabsLayout() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const user = useSupplierAuthStore((s) => s.user);
   const [bidSheetOpen, setBidSheetOpen] = useState(false);
+  const [dismissedOfferId, setDismissedOfferId] = useState<string | null>(null);
+
+  const { data: dashRes } = useQuery({
+    queryKey: ['supplier-dashboard'],
+    queryFn: () => supplierApi.suppliers.getDashboard(),
+    enabled: Boolean(user),
+    refetchInterval: 15000,
+  });
+
+  const { data: offersRes } = useQuery({
+    queryKey: ['sup-offers'],
+    queryFn: () => supplierApi.suppliers.listIncomingOffers(),
+    enabled: Boolean(user),
+    refetchInterval: 6000,
+  });
+
+  useEffect(() => {
+    const supplierId = dashRes?.data.profile.id;
+    if (!supplierId) return;
+    let active = true;
+    let cleanup: (() => void) | undefined;
+    void connectSupplierOfferSocket(supplierId, () => {
+      if (!active) return;
+      setDismissedOfferId(null);
+      void queryClient.invalidateQueries({ queryKey: ['sup-offers'] });
+      void queryClient.invalidateQueries({ queryKey: ['supplier-dashboard'] });
+    }).then((fn) => {
+      if (!active) {
+        fn?.();
+        return;
+      }
+      cleanup = fn;
+    });
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, [dashRes?.data.profile.id, queryClient]);
+
+  const offers = (offersRes?.data as Array<{
+    _id?: string;
+    id?: string;
+    bookingId?: { bookingCode?: string; deliveryAddress?: { contactName?: string; houseOrFlat?: string; localityName?: string } };
+    bookingItemId?: { capacityLiters?: number; waterCategory?: string };
+  }>) ?? [];
+
+  useEffect(() => {
+    if (offers.length > 0) {
+      void startOrderRingLoop();
+    } else {
+      stopOrderRingLoop();
+    }
+    return () => {
+      stopOrderRingLoop();
+    };
+  }, [offers.length]);
+
+  const firstOffer = offers[0];
+  const firstOfferId = firstOffer ? String(firstOffer._id || firstOffer.id || '') : '';
+  const isOnBookingsTab = pathname.includes('/bookings');
+  const showHomeOfferPopup = Boolean(firstOffer && firstOfferId !== dismissedOfferId && !isOnBookingsTab);
 
   return (
     <>
@@ -162,6 +232,95 @@ export default function SupplierTabsLayout() {
         <Tabs.Screen name="wallet" options={{ href: null }} />
       </Tabs>
       <QuickBidSheet visible={bidSheetOpen} onClose={() => setBidSheetOpen(false)} />
+
+      {/* Global Incoming Booking Popup (shows on Home & all other tabs too) */}
+      <Modal
+        visible={showHomeOfferPopup}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDismissedOfferId(firstOfferId)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 380,
+              borderRadius: 22,
+              backgroundColor: '#FFFDF7',
+              borderWidth: 1.5,
+              borderColor: '#D4AF37',
+              padding: 20,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="flash" size={20} color="#0F2752" />
+                <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F2752' }}>
+                  New Booking Request!
+                </Text>
+              </View>
+              <Pressable onPress={() => setDismissedOfferId(firstOfferId)} hitSlop={8}>
+                <Ionicons name="close" size={20} color="#64748B" />
+              </Pressable>
+            </View>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>
+              #{firstOffer?.bookingId?.bookingCode || 'NEW'} ·{' '}
+              {(firstOffer?.bookingItemId?.capacityLiters ?? 3000).toLocaleString('en-IN')} L{' '}
+              {firstOffer?.bookingItemId?.waterCategory || 'STANDARD'}
+            </Text>
+            <Text style={{ fontSize: 12.5, color: '#475569' }} numberOfLines={2}>
+              {firstOffer?.bookingId?.deliveryAddress?.contactName || 'Customer'} —{' '}
+              {[
+                firstOffer?.bookingId?.deliveryAddress?.houseOrFlat,
+                firstOffer?.bookingId?.deliveryAddress?.localityName,
+              ]
+                .filter(Boolean)
+                .join(', ') || 'Delivery address ready'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+              <Pressable
+                onPress={() => setDismissedOfferId(firstOfferId)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#475569' }}>Later</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setDismissedOfferId(firstOfferId);
+                  router.push('/(tabs)/bookings');
+                }}
+                style={{
+                  flex: 1.5,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: '#0F2752',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>
+                  View &amp; Accept →
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }

@@ -151,6 +151,27 @@ export function SuppliersPage() {
     },
   });
 
+  const toggleAvailabilityMutation = useMutation({
+    mutationFn: ({ id, availability }: { id: string; availability: 'ONLINE' | 'OFFLINE' }) =>
+      adminHttpClient.patch(`/admin/suppliers/${id}/availability`, { availability }),
+    onSuccess: (_res, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-suppliers'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-supplier-detail', vars.id] });
+      setActionToast({
+        message: `Supplier marked ${vars.availability}.`,
+        targetTab: statusTab,
+        tone: vars.availability === 'ONLINE' ? 'green' : 'amber',
+      });
+    },
+    onError: (err) => {
+      setActionToast({
+        message: err instanceof Error ? err.message : 'Could not toggle availability',
+        targetTab: statusTab,
+        tone: 'rose',
+      });
+    },
+  });
+
   const manualCreateMutation = useMutation({
     mutationFn: async () => {
       const targetCity = cities.find((c) => c.id === cityId) ?? cities[0];
@@ -333,13 +354,37 @@ export function SuppliersPage() {
       header: 'Availability',
       cell: ({ row }) => {
         const online = row.original.availability === 'ONLINE';
+        const isApproved = row.original.verificationStatus === 'APPROVED';
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+          <button
+            type="button"
+            disabled={!isApproved || toggleAvailabilityMutation.isPending}
+            title={isApproved ? 'Click to toggle Online / Offline' : 'Approve supplier first'}
+            onClick={() =>
+              toggleAvailabilityMutation.mutate({
+                id: row.original.id,
+                availability: online ? 'OFFLINE' : 'ONLINE',
+              })
+            }
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-50 ${
+              online
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
             <span
-              className={`h-2 w-2 rounded-full ${online ? 'bg-[#16A34A]' : 'bg-slate-300'}`}
-            />
+              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                online ? 'bg-emerald-500' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ${
+                  online ? 'translate-x-3.5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
             {online ? 'Online' : 'Offline'}
-          </span>
+          </button>
         );
       },
     },
