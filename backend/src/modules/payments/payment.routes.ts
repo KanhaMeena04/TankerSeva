@@ -102,27 +102,31 @@ paymentRouter.get('/payments/cashfree/return', async (req: Request, res: Respons
   const bookingId = typeof req.query.bookingId === 'string' ? req.query.bookingId.trim() : '';
   let verified = false;
   let statusMessage = 'Checking payment status...';
+  let isAdvance = true;
 
   if (orderId) {
     try {
-      await verifyCashfreeOrderByGatewayId(orderId);
+      const verifyRes = await verifyCashfreeOrderByGatewayId(orderId);
       verified = true;
+      isAdvance =
+        (verifyRes?.transaction as { purpose?: string } | undefined)?.purpose !== 'BALANCE';
       statusMessage = 'Payment confirmed! Returning you to TankerSeva...';
     } catch (err) {
       statusMessage = err instanceof Error ? err.message : 'Payment pending verification.';
     }
   }
 
+  const targetRoute = verified && isAdvance ? 'tracking' : 'booking';
   const appDeepLink = bookingId
-    ? `tankerseva-customer://booking/${encodeURIComponent(bookingId)}`
+    ? `tankerseva-customer://${targetRoute}/${encodeURIComponent(bookingId)}`
     : 'tankerseva-customer://';
   const playStoreUrl =
     'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
   const androidIntentUrl = bookingId
-    ? `intent://booking/${encodeURIComponent(bookingId)}#Intent;scheme=tankerseva-customer;package=in.fouroclocktechnologies.tankerseva.customer;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
+    ? `intent://${targetRoute}/${encodeURIComponent(bookingId)}#Intent;scheme=tankerseva-customer;package=in.fouroclocktechnologies.tankerseva.customer;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
     : `intent://#Intent;scheme=tankerseva-customer;package=in.fouroclocktechnologies.tankerseva.customer;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
   const webFallback = bookingId
-    ? `${env.PUBLIC_WEB_URL.replace(/\/$/, '')}/bookings/${encodeURIComponent(bookingId)}`
+    ? `${env.PUBLIC_WEB_URL.replace(/\/$/, '')}/${verified && isAdvance ? 'tracking' : 'bookings'}/${encodeURIComponent(bookingId)}`
     : env.PUBLIC_WEB_URL;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
