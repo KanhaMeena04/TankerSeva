@@ -116,6 +116,11 @@ paymentRouter.get('/payments/cashfree/return', async (req: Request, res: Respons
   const appDeepLink = bookingId
     ? `tankerseva-customer://booking/${encodeURIComponent(bookingId)}`
     : 'tankerseva-customer://';
+  const playStoreUrl =
+    'https://play.google.com/store/apps/details?id=in.fouroclocktechnologies.tankerseva.customer';
+  const androidIntentUrl = bookingId
+    ? `intent://booking/${encodeURIComponent(bookingId)}#Intent;scheme=tankerseva-customer;package=in.fouroclocktechnologies.tankerseva.customer;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
+    : `intent://#Intent;scheme=tankerseva-customer;package=in.fouroclocktechnologies.tankerseva.customer;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
   const webFallback = bookingId
     ? `${env.PUBLIC_WEB_URL.replace(/\/$/, '')}/bookings/${encodeURIComponent(bookingId)}`
     : env.PUBLIC_WEB_URL;
@@ -134,7 +139,7 @@ paymentRouter.get('/payments/cashfree/return', async (req: Request, res: Respons
     h1 { font-size: 20px; margin: 0 0 8px; }
     p { font-size: 13px; color: #475569; margin: 0 0 20px; line-height: 1.5; }
     .btn { display: block; background: #0F2752; color: #fff; text-decoration: none; font-weight: 700; padding: 13px 18px; border-radius: 12px; font-size: 14px; margin-bottom: 10px; }
-    .sub { display: block; color: #0F2752; font-size: 12px; font-weight: 600; text-decoration: underline; }
+    .sub { display: inline-block; color: #0F2752; font-size: 12px; font-weight: 600; text-decoration: underline; margin: 4px 8px; }
   </style>
 </head>
 <body>
@@ -142,11 +147,20 @@ paymentRouter.get('/payments/cashfree/return', async (req: Request, res: Respons
     <div class="badge">${verified ? 'PAYMENT CONFIRMED' : 'PAYMENT STATUS'}</div>
     <h1>${verified ? 'Booking Confirmed!' : 'Payment Processing'}</h1>
     <p>${statusMessage}</p>
-    <a class="btn" href="${appDeepLink}">Open TankerSeva App</a>
-    <a class="sub" href="${webFallback}">Continue on Website</a>
+    <a id="open-app-btn" class="btn" href="${appDeepLink}">Open TankerSeva App</a>
+    <div>
+      <a class="sub" href="${playStoreUrl}">Google Play Store</a>
+      <a class="sub" href="${webFallback}">Continue on Website</a>
+    </div>
   </div>
   <script>
-    setTimeout(function () { window.location.href = ${JSON.stringify(appDeepLink)}; }, 400);
+    (function () {
+      var isAndroid = /Android/i.test(navigator.userAgent || '');
+      var target = isAndroid ? ${JSON.stringify(androidIntentUrl)} : ${JSON.stringify(appDeepLink)};
+      var btn = document.getElementById('open-app-btn');
+      if (btn) btn.setAttribute('href', target);
+      setTimeout(function () { window.location.href = target; }, 350);
+    })();
   </script>
 </body>
 </html>`);
