@@ -127,7 +127,7 @@ export async function createPaymentOrder(params: {
     const orderAmountInr = Number((amountMinor / 100).toFixed(2));
     const cleanPhone = (customer?.mobile || '9999999999').replace(/[^\d]/g, '').slice(-10) || '9999999999';
     const apiPublicBase =
-      env.NODE_ENV === 'production'
+      cfg.cashfreeEnv === 'production' || env.NODE_ENV === 'production'
         ? 'https://tankerseva.onrender.com'
         : `http://localhost:${env.PORT || 5000}`;
 
